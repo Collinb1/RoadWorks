@@ -906,6 +906,103 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Email processing endpoint - accepts email content via webhook
+  app.post('/api/email/process', async (req, res) => {
+    try {
+      const { text, subject, from, html } = req.body;
+
+      if (!text && !html) {
+        return res.status(400).json({ message: "Email tekst of HTML is vereist" });
+      }
+
+      // Use text content, fallback to HTML if no text
+      const emailContent = text || html;
+
+      // Create a default user if not exists
+      const defaultUserId = 'default-user';
+      let user = await storage.getUser(defaultUserId);
+      if (!user) {
+        user = await storage.upsertUser({
+          id: defaultUserId,
+          firstName: 'Default',
+          lastName: 'User',
+          email: 'default@example.com',
+        });
+      }
+
+      // Process email content with AI
+      const processedData = await aiService.processEmailText(emailContent);
+
+      // Add email metadata
+      const notification = await storage.createNotification({
+        ...processedData,
+        createdById: defaultUserId,
+        source: 'email',
+        // Add subject to special notes if available
+        specialNotes: subject ? `Email onderwerp: ${subject}\n\n${processedData.specialNotes || ''}` : processedData.specialNotes,
+      });
+
+      res.json({
+        success: true,
+        notification,
+        message: "Email succesvol verwerkt en melding aangemaakt"
+      });
+    } catch (error) {
+      console.error("Error processing email:", error);
+      res.status(500).json({
+        success: false,
+        message: "Fout bij verwerken van email: " + (error instanceof Error ? error.message : String(error))
+      });
+    }
+  });
+
+  // Simple email text processing - for direct email forwarding
+  app.post('/api/email/simple', async (req, res) => {
+    try {
+      const { body: emailText } = req.body;
+
+      if (!emailText || emailText.trim().length < 10) {
+        return res.status(400).json({ 
+          message: "Email tekst is te kort (minimaal 10 karakters)" 
+        });
+      }
+
+      // Create a default user if not exists
+      const defaultUserId = 'default-user';
+      let user = await storage.getUser(defaultUserId);
+      if (!user) {
+        user = await storage.upsertUser({
+          id: defaultUserId,
+          firstName: 'Default',
+          lastName: 'User',
+          email: 'default@example.com',
+        });
+      }
+
+      // Process the email text with AI
+      const processedData = await aiService.processEmailText(emailText);
+
+      // Create notification from processed data
+      const notification = await storage.createNotification({
+        ...processedData,
+        createdById: defaultUserId,
+        source: 'email-simple',
+      });
+
+      res.json({
+        success: true,
+        notification,
+        message: "Email succesvol verwerkt en melding aangemaakt"
+      });
+    } catch (error) {
+      console.error("Error processing simple email:", error);
+      res.status(500).json({
+        success: false,
+        message: "Fout bij verwerken van email: " + (error instanceof Error ? error.message : String(error))
+      });
+    }
+  });
+
   // JSON feeds for external consumption
   app.get('/api/feed/json', async (req, res) => {
     try {
