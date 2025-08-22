@@ -139,7 +139,10 @@ export class DatabaseStorage implements IStorage {
       .where(eq(notifications.status, 'active'));
 
     if (userId) {
-      activeWorksQuery = activeWorksQuery.where(eq(notifications.createdById, userId));
+      activeWorksQuery = db
+        .select()
+        .from(notifications)
+        .where(and(eq(notifications.status, 'active'), eq(notifications.createdById, userId)));
     }
 
     const activeWorks = await activeWorksQuery;
@@ -162,7 +165,16 @@ export class DatabaseStorage implements IStorage {
       );
 
     if (userId) {
-      completedThisWeekQuery = completedThisWeekQuery.where(eq(notifications.createdById, userId));
+      completedThisWeekQuery = db
+        .select()
+        .from(notifications)
+        .where(
+          and(
+            eq(notifications.status, 'completed'),
+            gte(notifications.updatedAt, oneWeekAgo),
+            eq(notifications.createdById, userId)
+          )
+        );
     }
 
     const completedThisWeek = await completedThisWeekQuery;

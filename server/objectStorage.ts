@@ -221,6 +221,48 @@ export class ObjectStorageService {
     return normalizedPath;
   }
 
+  // Uploads a buffer to object storage and returns the object path
+  async uploadBuffer({
+    buffer,
+    originalName,
+    mimeType,
+    size,
+    userId,
+  }: {
+    buffer: Buffer;
+    originalName: string;
+    mimeType: string;
+    size: number;
+    userId: string;
+  }): Promise<{ objectPath: string; objectName: string }> {
+    const privateObjectDir = this.getPrivateObjectDir();
+    const objectId = randomUUID();
+    const extension = originalName.split('.').pop() || 'bin';
+    const objectName = `uploads/${objectId}.${extension}`;
+    const fullPath = `${privateObjectDir}/${objectName}`;
+
+    const { bucketName, objectName: gcsObjectName } = parseObjectPath(fullPath);
+    const bucket = objectStorageClient.bucket(bucketName);
+    const file = bucket.file(gcsObjectName);
+
+    // Upload the buffer to the file
+    await file.save(buffer, {
+      metadata: {
+        contentType: mimeType,
+        metadata: {
+          originalName,
+          uploadedBy: userId,
+          uploadedAt: new Date().toISOString(),
+        },
+      },
+    });
+
+    return {
+      objectPath: `/objects/${objectName}`,
+      objectName: gcsObjectName,
+    };
+  }
+
   // Checks if the user can access the object entity.
   async canAccessObjectEntity({
     userId,

@@ -75,7 +75,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!user) {
         user = await storage.upsertUser({
           id: defaultUserId,
-          name: 'Default User',
+          firstName: 'Default',
+          lastName: 'User',
           email: 'default@example.com',
         });
       }
@@ -129,7 +130,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!user) {
         user = await storage.upsertUser({
           id: defaultUserId,
-          name: 'Default User',
+          firstName: 'Default',
+          lastName: 'User',
           email: 'default@example.com',
         });
       }
@@ -172,7 +174,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!user) {
         user = await storage.upsertUser({
           id: defaultUserId,
-          name: 'Default User',
+          firstName: 'Default',
+          lastName: 'User',
           email: 'default@example.com',
         });
       }
@@ -205,7 +208,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Store the original file as a document for this notification
       console.log("Uploading original file to storage...");
       const objectStorageService = new ObjectStorageService();
-      const uploadedDocument = await objectStorageService.uploadObject({
+      const uploadedDocument = await objectStorageService.uploadBuffer({
         buffer: await fs.readFile(req.file.path),
         originalName: req.file.originalname,
         mimeType: req.file.mimetype,
@@ -237,8 +240,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       console.error("Detailed error processing file with AI:", {
-        error: error.message,
-        stack: error.stack,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
         file: req.file ? {
           originalname: req.file.originalname,
           mimetype: req.file.mimetype,
@@ -252,8 +255,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       res.status(500).json({ 
-        message: "Fout bij verwerken van het bestand: " + error.message,
-        error: error.message 
+        message: "Fout bij verwerken van het bestand: " + (error instanceof Error ? error.message : String(error)),
+        error: error instanceof Error ? error.message : String(error) 
       });
     }
   });
