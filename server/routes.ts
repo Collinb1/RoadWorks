@@ -152,10 +152,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // AI file processing
   app.post('/api/ai/process-file', upload.single('file'), async (req: any, res) => {
+    console.log("File processing request received");
     try {
       if (!req.file) {
-        return res.status(400).json({ message: "File is required" });
+        console.log("No file received");
+        return res.status(400).json({ message: "Bestand is vereist" });
       }
+
+      console.log("File received:", {
+        originalname: req.file.originalname,
+        mimetype: req.file.mimetype,
+        size: req.file.size,
+        path: req.file.path
+      });
 
       // Create a default user if not exists
       const defaultUserId = 'default-user';
@@ -168,17 +177,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
+      console.log("Extracting text from file...");
       // Extract text from uploaded file
       const extractedText = await aiService.extractTextFromFile(req.file.path);
+      console.log("Extracted text length:", extractedText?.length || 0);
 
       if (!extractedText || extractedText.trim().length < 10) {
+        console.log("Insufficient text extracted");
         // Clean up uploaded file
         await fs.unlink(req.file.path).catch(() => {});
-        return res.status(400).json({ message: "Kon geen bruikbare tekst uit het bestand halen" });
+        return res.status(400).json({ message: "Kon geen bruikbare tekst uit het bestand halen. Controleer of het bestand tekst bevat en niet beschadigd is." });
       }
 
+      console.log("Processing text with AI...");
       // Process the extracted text with AI
       const processedData = await aiService.processEmailText(extractedText);
+      console.log("AI processing completed");
 
       // Create notification from processed data
       const notification = await storage.createNotification({
@@ -186,8 +200,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         createdById: defaultUserId,
         source: 'ai-file',
       });
+      console.log("Notification created:", notification.id);
 
       // Store the original file as a document for this notification
+      console.log("Uploading original file to storage...");
       const objectStorageService = new ObjectStorageService();
       const uploadedDocument = await objectStorageService.uploadObject({
         buffer: await fs.readFile(req.file.path),
@@ -196,6 +212,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         size: req.file.size,
         userId: defaultUserId,
       });
+      console.log("File uploaded to object storage");
 
       // Create document record
       await storage.createDocument({
@@ -206,22 +223,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
         notificationId: notification.id,
         uploadedById: defaultUserId,
       });
+      console.log("Document record created");
 
       // Clean up temporary file
       await fs.unlink(req.file.path).catch(() => {});
+      console.log("Temporary file cleaned up");
 
       res.json({ 
         notification, 
         extractedText: extractedText.substring(0, 500) + (extractedText.length > 500 ? '...' : ''),
-        documentUploaded: true 
+        documentUploaded: true,
+        success: true
       });
     } catch (error) {
-      console.error("Error processing file with AI:", error);
+      console.error("Detailed error processing file with AI:", {
+        error: error.message,
+        stack: error.stack,
+        file: req.file ? {
+          originalname: req.file.originalname,
+          mimetype: req.file.mimetype,
+          size: req.file.size
+        } : null
+      });
+      
       // Clean up temporary file on error
       if (req.file?.path) {
         await fs.unlink(req.file.path).catch(() => {});
       }
-      res.status(500).json({ message: "Failed to process file" });
+      
+      res.status(500).json({ 
+        message: "Fout bij verwerken van het bestand: " + error.message,
+        error: error.message 
+      });
     }
   });
 
