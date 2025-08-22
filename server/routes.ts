@@ -10,7 +10,7 @@ import { ndwService } from "./ndwService";
 import { insertNotificationSchema, insertDocumentSchema, insertNdwImportSchema } from "@shared/schema";
 import multer from 'multer';
 import fs from 'fs/promises'; // Use promises for async file operations
-import { UrlShortenerService } from "./urlShortenerService"; // Assuming UrlShortenerService is in ./urlShortenerService
+import { UrlShortenerService } from "./urlShortener";
 
 // Configure multer for file uploads
 const upload = multer({ dest: 'uploads/' }); // Store uploaded files temporarily

@@ -11,7 +11,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
-import { createInsertSchema } from "drizzle-zod";
+import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { z } from "zod";
 
 // Session storage table (mandatory for Replit Auth)
@@ -168,7 +168,6 @@ export const insertCommunicationMessageSchema = createInsertSchema(communication
 
 // Insert schemas for short URLs
 export const insertShortUrlSchema = createInsertSchema(shortUrls);
-export const selectShortUrlSchema = createSelectSchema(shortUrls);
 
 // Types
 export type UpsertUser = typeof users.$inferInsert;
