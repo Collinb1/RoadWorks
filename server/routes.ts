@@ -386,6 +386,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Short URL redirect route
+  app.get("/s/:shortCode", async (req, res) => {
+    try {
+      const documentId = await UrlShortenerService.getDocumentIdFromShortCode(req.params.shortCode);
+      if (!documentId) {
+        return res.status(404).json({ message: "Short URL not found" });
+      }
+
+      const document = await storage.getDocumentById(documentId);
+      if (!document) {
+        return res.status(404).json({ message: "Document not found" });
+      }
+
+      const objectStorageService = new ObjectStorageService();
+      const objectFile = await objectStorageService.getObjectEntityFile(`/objects/${document.objectPath}`);
+
+      // Set proper headers for download
+      res.setHeader('Content-Disposition', `attachment; filename="${document.originalName}"`);
+      res.setHeader('Content-Type', 'application/octet-stream');
+
+      objectStorageService.downloadObject(objectFile, res);
+    } catch (error) {
+      console.error("Error downloading document via short URL:", error);
+      if (error instanceof ObjectNotFoundError) {
+        return res.status(404).json({ message: "Document file not found" });
+      }
+      return res.status(500).json({ message: "Failed to download document" });
+    }
+  });
+
   // Serve protected documents
   app.get("/objects/:objectPath(*)", async (req: any, res) => {
     const objectStorageService = new ObjectStorageService();
@@ -416,10 +446,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const documents = await storage.getDocumentsByNotificationId(notification.id);
           return {
             id: notification.id,
-            name: notification.name,
-            originalName: notification.originalName,
-            size: notification.size,
-            downloadUrl: `${req.protocol}://${req.get('host')}/f/${notification.id}`
+            title: notification.title,
+            description: notification.description,
+            location: notification.location,
+            startDate: notification.startDate,
+            endDate: notification.endDate,
+            workType: notification.workType,
+            status: notification.status,
+            alternativeRoute: notification.alternativeRoute,
+            specialNotes: notification.specialNotes,
+            emergencyServicesAccess: notification.emergencyServicesAccess,
+            coordinates: notification.latitude && notification.longitude ? {
+              lat: parseFloat(notification.latitude),
+              lng: parseFloat(notification.longitude)
+            } : null,
+            documents: await Promise.all(documents.map(async (doc: any) => {
+              let shortCode = await UrlShortenerService.getDocumentIdFromShortCode(doc.id);
+              if (!shortCode) {
+                shortCode = await UrlShortenerService.createShortUrl(doc.id);
+              }
+              return {
+                id: doc.id,
+                name: doc.name,
+                originalName: doc.originalName,
+                size: doc.size,
+                downloadUrl: `${req.protocol}://${req.get('host')}/s/${shortCode}`
+              };
+            })),
+            source: notification.source || 'manual',
+            createdAt: notification.createdAt,
+            updatedAt: notification.updatedAt
           };
         }))
       };
