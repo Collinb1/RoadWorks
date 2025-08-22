@@ -39,6 +39,7 @@ export interface IStorage {
   // Document operations
   createDocument(document: InsertDocument): Promise<Document>;
   getDocumentsByNotificationId(notificationId: string): Promise<Document[]>;
+  getDocumentById(id: string): Promise<Document | undefined>;
   deleteDocument(id: string): Promise<void>;
 
   // NDW Import operations
@@ -205,6 +206,14 @@ export class DatabaseStorage implements IStorage {
       .select()
       .from(documents)
       .where(eq(documents.notificationId, notificationId));
+  }
+
+  async getDocumentById(id: string): Promise<Document | undefined> {
+    const [document] = await db
+      .select()
+      .from(documents)
+      .where(eq(documents.id, id));
+    return document;
   }
 
   async deleteDocument(id: string): Promise<void> {

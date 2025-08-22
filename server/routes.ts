@@ -113,7 +113,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (processedData.endDate && typeof processedData.endDate === 'string') {
         processedData.endDate = new Date(processedData.endDate);
       }
-      
+
       const validatedData = insertNotificationSchema.partial().parse(processedData);
       const notification = await storage.updateNotification(req.params.id, validatedData);
       res.json(notification);
@@ -250,8 +250,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await fs.unlink(req.file.path).catch(() => {});
       console.log("Temporary file cleaned up");
 
-      res.json({ 
-        notification, 
+      res.json({
+        notification,
         extractedText: extractedText.substring(0, 500) + (extractedText.length > 500 ? '...' : ''),
         documentUploaded: true,
         success: true
@@ -266,15 +266,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
           size: req.file.size
         } : null
       });
-      
+
       // Clean up temporary file on error
       if (req.file?.path) {
         await fs.unlink(req.file.path).catch(() => {});
       }
-      
-      res.status(500).json({ 
+
+      res.status(500).json({
         message: "Fout bij verwerken van het bestand: " + (error instanceof Error ? error.message : String(error)),
-        error: error instanceof Error ? error.message : String(error) 
+        error: error instanceof Error ? error.message : String(error)
       });
     }
   });
@@ -409,7 +409,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               name: doc.name,
               originalName: doc.originalName,
               size: doc.size,
-              downloadUrl: `/objects${doc.objectPath}`
+              downloadUrl: `/d/${doc.id}`
             })),
             source: notification.source || 'manual',
             createdAt: notification.createdAt,
@@ -423,10 +423,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(feedData);
     } catch (error) {
       console.error("Error generating iPhone feed:", error);
-      res.status(500).json({ 
+      res.status(500).json({
         error: "Failed to generate iPhone feed",
         version: "1.0",
-        title: "Wegbeheer Meldingen", 
+        title: "Wegbeheer Meldingen",
         items: []
       });
     }
@@ -476,7 +476,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               name: doc.name,
               originalName: doc.originalName,
               size: doc.size,
-              downloadUrl: `/objects${doc.objectPath}`
+              downloadUrl: `/d/${doc.id}`
             })),
             source: notification.source || 'manual',
             createdAt: notification.createdAt,
@@ -490,10 +490,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(feedData);
     } catch (error) {
       console.error("Error generating today's iPhone feed:", error);
-      res.status(500).json({ 
+      res.status(500).json({
         error: "Failed to generate today's iPhone feed",
         version: "1.0",
-        title: "Wegbeheer Meldingen - Vandaag", 
+        title: "Wegbeheer Meldingen - Vandaag",
         items: []
       });
     }
@@ -544,7 +544,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               name: doc.name,
               originalName: doc.originalName,
               size: doc.size,
-              downloadUrl: `/objects${doc.objectPath}`
+              downloadUrl: `/d/${doc.id}`
             })),
             source: notification.source || 'manual',
             createdAt: notification.createdAt,
@@ -558,10 +558,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(feedData);
     } catch (error) {
       console.error("Error generating tomorrow's iPhone feed:", error);
-      res.status(500).json({ 
+      res.status(500).json({
         error: "Failed to generate tomorrow's iPhone feed",
         version: "1.0",
-        title: "Wegbeheer Meldingen - Morgen", 
+        title: "Wegbeheer Meldingen - Morgen",
         items: []
       });
     }
@@ -681,7 +681,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               name: doc.name,
               originalName: doc.originalName,
               size: doc.size,
-              downloadUrl: `/objects${doc.objectPath}`
+              downloadUrl: `/d/${doc.id}`
             })),
           };
         })),
