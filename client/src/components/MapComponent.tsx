@@ -1,13 +1,61 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { MapContainer, TileLayer, Marker, Popup, useMapEvents } from 'react-leaflet';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 
-// Simple map interface for location selection and display
-// In a real implementation, you would use react-leaflet or similar
+// Fix for default markers
+delete (L.Icon.Default.prototype as any)._getIconUrl;
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTEyIDJDOC4xMyAwIDUgNS4xMyA1IDlDNSAxNC4yNSAxMiAyMiAxMiAyMkMxMiAyMiAxOSAxNC4yNSAxOSA5QzE5IDUuMTMgMTUuODcgMiAxMiAyWk0xMiAxMS41QzEwLjYyIDExLjUgOS41IDEwLjM4IDkuNSA5QzkuNSA3LjYyIDEwLjYyIDYuNSAxMiA2LjVDMTMuMzggNi41IDE0LjUgNy42MiAxNC41IDlDMTQuNSAxMC4zOCAxMy4zOCAxMS41IDEyIDExLjVaIiBmaWxsPSIjRUY0NDQ0Ii8+Cjwvc3ZnPgo=',
+  iconUrl: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTEyIDJDOC4xMyAwIDUgNS4xMyA1IDlDNSAxNC4yNSAxMiAyMiAxMiAyMkMxMiAyMiAxOSAxNC4yNSAxOSA5QzE5IDUuMTMgMTUuODcgMiAxMiAyWk0xMiAxMS41QzEwLjYyIDExLjUgOS41IDEwLjM4IDkuNSA5QzkuNSA3LjYyIDEwLjYyIDYuNSAxMiA2LjVDMTMuMzggNi41IDE0LjUgNy42MiAxNC41IDlDMTQuNSAxMC4zOCAxMy4zOCAxMS41IDEyIDExLjVaIiBmaWxsPSIjMzMzIi8+Cjwvc3ZnPgo=',
+  shadowUrl: '',
+});
+
+// Custom markers voor verschillende statussen
+const createCustomIcon = (status: string) => {
+  const colors = {
+    'active': '#ef4444',
+    'planned': '#3b82f6',
+    'review': '#f59e0b',
+    'default': '#6b7280'
+  };
+
+  const color = colors[status as keyof typeof colors] || colors.default;
+
+  return L.divIcon({
+    html: `<div style="
+      width: 20px; 
+      height: 20px; 
+      background-color: ${color}; 
+      border: 2px solid white; 
+      border-radius: 50%; 
+      box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+      ${status === 'active' ? 'animation: pulse 2s infinite;' : ''}
+    "></div>`,
+    className: 'custom-marker',
+    iconSize: [20, 20],
+    iconAnchor: [10, 10]
+  });
+};
+
 interface MapComponentProps {
   onMapClick?: (coordinates: { lat: number; lng: number }) => void;
   selectedCoordinates?: { lat: number; lng: number } | null;
   notifications?: any[];
   className?: string;
+}
+
+// Component voor map clicks
+function MapClickHandler({ onMapClick }: { onMapClick?: (coords: { lat: number; lng: number }) => void }) {
+  useMapEvents({
+    click(e) {
+      if (onMapClick) {
+        onMapClick({ lat: e.latlng.lat, lng: e.latlng.lng });
+      }
+    },
+  });
+  return null;
 }
 
 export default function MapComponent({ 
@@ -16,9 +64,8 @@ export default function MapComponent({
   notifications,
   className = "w-full h-full"
 }: MapComponentProps) {
-  const mapRef = useRef<HTMLDivElement>(null);
-  const [mapCenter] = useState({ lat: 52.3676, lng: 4.9041 }); // Amsterdam center
-  const [isMapLoaded, setIsMapLoaded] = useState(false);
+  const mapRef = useRef<L.Map | null>(null);
+  const [mapCenter] = useState<[number, number]>([52.3676, 4.9041]); // Amsterdam center
 
   // Fetch notifications for map markers if not provided
   const { data: mapNotifications } = useQuery({
@@ -28,267 +75,149 @@ export default function MapComponent({
 
   const displayNotifications = notifications || mapNotifications || [];
 
-  useEffect(() => {
-    // Simulate map loading
-    const timer = setTimeout(() => {
-      setIsMapLoaded(true);
-    }, 500);
-
-    return () => clearTimeout(timer);
-  }, []);
-
-  const handleMapClick = (event: React.MouseEvent<HTMLDivElement>) => {
-    if (!onMapClick) return;
-
-    const rect = event.currentTarget.getBoundingClientRect();
-    const x = event.clientX - rect.left;
-    const y = event.clientY - rect.top;
-    
-    // Convert pixel coordinates to approximate lat/lng (simplified)
-    // In a real implementation, this would use proper map projection
-    const lat = mapCenter.lat + (0.5 - y / rect.height) * 0.1;
-    const lng = mapCenter.lng + (x / rect.width - 0.5) * 0.1;
-    
-    onMapClick({ lat, lng });
-  };
-
-  const getMarkerPosition = (notification: any) => {
-    if (notification.latitude && notification.longitude) {
-      const lat = parseFloat(notification.latitude);
-      const lng = parseFloat(notification.longitude);
-      
-      if (!mapRef.current) return null;
-      
-      // Convert lat/lng to pixel position (simplified)
-      const rect = mapRef.current.getBoundingClientRect();
-      if (!rect) return null;
-      
-      const x = ((lng - mapCenter.lng) / 0.1 + 0.5) * rect.width;
-      const y = (0.5 - (lat - mapCenter.lat) / 0.1) * rect.height;
-      
-      // Ensure coordinates are within bounds
-      if (x >= 0 && x <= rect.width && y >= 0 && y <= rect.height) {
-        return { x, y };
-      }
-    }
-    return null;
-  };
-
-  const getMarkerColor = (status: string) => {
-    switch (status) {
-      case 'active': return 'bg-red-500';
-      case 'planned': return 'bg-blue-500';
-      case 'review': return 'bg-orange-500';
-      default: return 'bg-gray-500';
-    }
-  };
-
-  const handleExportMap = () => {
+  const handleExportMap = async () => {
     if (!mapRef.current) return;
-    
-    // Create a canvas to capture the map
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
 
-    const rect = mapRef.current.getBoundingClientRect();
-    canvas.width = Math.max(800, rect.width);
-    canvas.height = Math.max(600, rect.height);
+    try {
+      // Use html2canvas for map export
+      const { default: html2canvas } = await import('html2canvas');
+      const mapElement = mapRef.current.getContainer();
 
-    // Draw map background with gradient
-    const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-    gradient.addColorStop(0, '#dbeafe');
-    gradient.addColorStop(1, '#dcfce7');
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const canvas = await html2canvas(mapElement, {
+        useCORS: true,
+        allowTaint: true,
+        backgroundColor: '#f8f9fa'
+      });
 
-    // Draw grid pattern
-    ctx.strokeStyle = 'rgba(0,0,0,0.1)';
-    ctx.lineWidth = 1;
-    for (let x = 0; x <= canvas.width; x += 20) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, canvas.height);
-      ctx.stroke();
+      // Add title and legend to exported image
+      const finalCanvas = document.createElement('canvas');
+      const ctx = finalCanvas.getContext('2d');
+      if (!ctx) return;
+
+      finalCanvas.width = canvas.width;
+      finalCanvas.height = canvas.height + 100; // Extra space for title
+
+      // White background
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, finalCanvas.width, finalCanvas.height);
+
+      // Draw map
+      ctx.drawImage(canvas, 0, 80);
+
+      // Add title
+      ctx.fillStyle = '#1f2937';
+      ctx.font = 'bold 24px Arial';
+      ctx.fillText('Wegwerkzaamheden Kaart', 20, 40);
+
+      // Add date
+      ctx.font = '14px Arial';
+      ctx.fillStyle = '#6b7280';
+      ctx.fillText(`Gegenereerd: ${new Date().toLocaleDateString('nl-NL')}`, 20, 65);
+
+      // Export
+      finalCanvas.toBlob((blob) => {
+        if (blob) {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `wegwerkzaamheden-kaart-${new Date().toISOString().split('T')[0]}.png`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }
+      });
+    } catch (error) {
+      console.error('Export failed:', error);
     }
-    for (let y = 0; y <= canvas.height; y += 20) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(canvas.width, y);
-      ctx.stroke();
-    }
-
-    // Add title
-    ctx.fillStyle = '#1f2937';
-    ctx.font = 'bold 24px Arial';
-    ctx.fillText('Wegwerkzaamheden Kaart', 30, 40);
-
-    // Add current date
-    ctx.font = '14px Arial';
-    ctx.fillStyle = '#6b7280';
-    ctx.fillText(`Gegenereerd: ${new Date().toLocaleDateString('nl-NL')}`, 30, 70);
-
-    // Add legend
-    ctx.font = '12px Arial';
-    ctx.fillStyle = '#374151';
-    ctx.fillText('Legenda:', canvas.width - 200, 40);
-    
-    // Active marker
-    ctx.fillStyle = '#ef4444';
-    ctx.beginPath();
-    ctx.arc(canvas.width - 180, 60, 6, 0, 2 * Math.PI);
-    ctx.fill();
-    ctx.fillStyle = '#374151';
-    ctx.fillText('Actief', canvas.width - 160, 65);
-    
-    // Planned marker
-    ctx.fillStyle = '#3b82f6';
-    ctx.beginPath();
-    ctx.arc(canvas.width - 180, 80, 6, 0, 2 * Math.PI);
-    ctx.fill();
-    ctx.fillStyle = '#374151';
-    ctx.fillText('Gepland', canvas.width - 160, 85);
-
-    // Draw notification markers
-    displayNotifications.forEach((notification: any, index: number) => {
-      const position = getMarkerPosition(notification);
-      if (position && position.x >= 0 && position.y >= 0) {
-        // Scale position to canvas size
-        const scaledX = (position.x / rect.width) * canvas.width;
-        const scaledY = (position.y / rect.height) * canvas.height;
-        
-        ctx.fillStyle = notification.status === 'active' ? '#ef4444' : '#3b82f6';
-        ctx.beginPath();
-        ctx.arc(scaledX, scaledY, 8, 0, 2 * Math.PI);
-        ctx.fill();
-        
-        // Add white border
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        
-        // Add number label
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 10px Arial';
-        ctx.textAlign = 'center';
-        ctx.fillText((index + 1).toString(), scaledX, scaledY + 3);
-        ctx.textAlign = 'left';
-      }
-    });
-
-    // Add Amsterdam center reference
-    ctx.fillStyle = '#10b981';
-    ctx.beginPath();
-    ctx.arc(canvas.width / 2, canvas.height / 2, 4, 0, 2 * Math.PI);
-    ctx.fill();
-    ctx.fillStyle = '#374151';
-    ctx.font = '10px Arial';
-    ctx.fillText('Amsterdam', canvas.width / 2 + 10, canvas.height / 2 + 3);
-
-    // Export as image
-    canvas.toBlob((blob) => {
-      if (blob) {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `wegwerkzaamheden-kaart-${new Date().toISOString().split('T')[0]}.png`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-      }
-    });
   };
 
   return (
     <div className={className}>
-      <div 
-        ref={mapRef}
-        className="relative w-full h-full bg-gray-200 rounded-lg overflow-hidden cursor-pointer"
-        onClick={handleMapClick}
-        data-testid="map-container"
-      >
-        {/* Map background - using a subtle pattern to simulate map tiles */}
-        <div className="absolute inset-0">
-          <div className="w-full h-full bg-gradient-to-br from-blue-100 to-green-100 opacity-30"></div>
-          {/* Grid pattern to simulate map */}
-          <div 
-            className="absolute inset-0 opacity-10"
-            style={{
-              backgroundImage: `
-                linear-gradient(rgba(0,0,0,0.1) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(0,0,0,0.1) 1px, transparent 1px)
-              `,
-              backgroundSize: '20px 20px'
-            }}
-          ></div>
-        </div>
+      <div className="relative w-full h-full rounded-lg overflow-hidden">
+        <MapContainer
+          center={mapCenter}
+          zoom={11}
+          scrollWheelZoom={true}
+          className="w-full h-full z-0"
+          ref={mapRef}
+          data-testid="map-container"
+        >
+          <TileLayer
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          />
 
-        {/* Loading overlay */}
-        {!isMapLoaded && (
-          <div className="absolute inset-0 bg-white/90 flex items-center justify-center backdrop-blur-sm">
-            <div className="text-center bg-white p-6 rounded-lg shadow-lg">
-              <i className="fas fa-map text-3xl text-primary mb-3"></i>
-              <div className="text-lg font-medium text-gray-900 mb-2">Kaart laden...</div>
-              <div className="text-sm text-gray-600">Een moment geduld</div>
-              <div className="mt-3">
-                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary mx-auto"></div>
-              </div>
-            </div>
-          </div>
-        )}
+          {/* Map click handler */}
+          <MapClickHandler onMapClick={onMapClick} />
 
-        {/* Map overlay with blue tint */}
-        <div className="absolute inset-0 bg-primary/20"></div>
+          {/* Notification markers */}
+          {displayNotifications.map((notification: any, index: number) => {
+            if (!notification.latitude || !notification.longitude) return null;
 
-        {/* Notification markers */}
-        {isMapLoaded && displayNotifications.map((notification: any, index: number) => {
-          const position = getMarkerPosition(notification);
-          if (!position) return null;
+            const lat = parseFloat(notification.latitude);
+            const lng = parseFloat(notification.longitude);
 
-          return (
-            <div
-              key={notification.id || index}
-              className={`absolute w-3 h-3 rounded-full border-2 border-white shadow-lg transform -translate-x-1/2 -translate-y-1/2 ${getMarkerColor(notification.status)} ${
-                notification.status === 'active' ? 'animate-pulse' : ''
-              }`}
-              style={{
-                left: `${Math.max(0, Math.min(100, (position.x / (mapRef.current?.clientWidth || 1)) * 100))}%`,
-                top: `${Math.max(0, Math.min(100, (position.y / (mapRef.current?.clientHeight || 1)) * 100))}%`
-              }}
-              title={`${notification.title} - ${notification.location}`}
-              data-testid={`map-marker-${notification.id}`}
-            ></div>
-          );
-        })}
+            if (isNaN(lat) || isNaN(lng)) return null;
 
-        {/* Selected coordinates marker */}
-        {isMapLoaded && selectedCoordinates && (
-          <div
-            className="absolute w-4 h-4 bg-green-500 border-2 border-white rounded-full shadow-lg transform -translate-x-1/2 -translate-y-1/2 animate-pulse"
-            style={{
-              left: `${((selectedCoordinates.lng - mapCenter.lng) / 0.1 + 0.5) * 100}%`,
-              top: `${(0.5 - (selectedCoordinates.lat - mapCenter.lat) / 0.1) * 100}%`
-            }}
-            data-testid="selected-location-marker"
-          ></div>
-        )}
+            return (
+              <Marker
+                key={notification.id || index}
+                position={[lat, lng]}
+                icon={createCustomIcon(notification.status)}
+                data-testid={`map-marker-${notification.id}`}
+              >
+                <Popup>
+                  <div className="p-2">
+                    <h3 className="font-semibold text-sm">{notification.title}</h3>
+                    <p className="text-xs text-gray-600 mt-1">{notification.location}</p>
+                    <p className="text-xs text-gray-500 mt-1">Status: {notification.status}</p>
+                    {notification.startDate && (
+                      <p className="text-xs text-gray-500">
+                        Start: {new Date(notification.startDate).toLocaleDateString('nl-NL')}
+                      </p>
+                    )}
+                  </div>
+                </Popup>
+              </Marker>
+            );
+          })}
+
+          {/* Selected coordinates marker */}
+          {selectedCoordinates && (
+            <Marker
+              position={[selectedCoordinates.lat, selectedCoordinates.lng]}
+              icon={L.divIcon({
+                html: `<div style="
+                  width: 16px; 
+                  height: 16px; 
+                  background-color: #10b981; 
+                  border: 2px solid white; 
+                  border-radius: 50%; 
+                  box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+                  animation: pulse 2s infinite;
+                "></div>`,
+                className: 'selected-marker',
+                iconSize: [16, 16],
+                iconAnchor: [8, 8]
+              })}
+              data-testid="selected-location-marker"
+            >
+              <Popup>
+                <div className="p-2">
+                  <h3 className="font-semibold text-sm">Geselecteerde locatie</h3>
+                  <p className="text-xs text-gray-600">
+                    {selectedCoordinates.lat.toFixed(6)}, {selectedCoordinates.lng.toFixed(6)}
+                  </p>
+                </div>
+              </Popup>
+            </Marker>
+          )}
+        </MapContainer>
 
         {/* Map controls */}
-        <div className="absolute top-4 right-4 bg-white rounded-lg shadow-lg">
+        <div className="absolute top-4 right-4 bg-white rounded-lg shadow-lg z-[1000]">
           <div className="flex flex-col">
-            <button 
-              className="p-2 hover:bg-gray-100 border-b"
-              data-testid="button-zoom-in"
-            >
-              <i className="fas fa-plus text-gray-600"></i>
-            </button>
-            <button 
-              className="p-2 hover:bg-gray-100 border-b"
-              data-testid="button-zoom-out"
-            >
-              <i className="fas fa-minus text-gray-600"></i>
-            </button>
             <button 
               className="p-2 hover:bg-gray-100"
               onClick={handleExportMap}
@@ -300,19 +229,22 @@ export default function MapComponent({
           </div>
         </div>
 
-        {/* Map attribution */}
-        <div className="absolute bottom-2 right-2 text-xs text-gray-500 bg-white/80 px-2 py-1 rounded">
-          Interactieve kaart
-        </div>
-
         {/* Click instruction for interactive mode */}
         {onMapClick && (
-          <div className="absolute bottom-2 left-2 text-xs text-gray-600 bg-white/90 px-3 py-2 rounded-lg shadow">
+          <div className="absolute bottom-2 left-2 text-xs text-gray-600 bg-white/90 px-3 py-2 rounded-lg shadow z-[1000]">
             <i className="fas fa-mouse-pointer mr-1"></i>
             Klik om locatie te selecteren
           </div>
         )}
       </div>
+
+      {/* Pulse animation styles */}
+      <style jsx>{`
+        @keyframes pulse {
+          0%, 100% { opacity: 1; transform: scale(1); }
+          50% { opacity: 0.5; transform: scale(1.1); }
+        }
+      `}</style>
     </div>
   );
 }
