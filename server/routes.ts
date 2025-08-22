@@ -10,7 +10,6 @@ import { ndwService } from "./ndwService";
 import { insertNotificationSchema, insertDocumentSchema, insertNdwImportSchema } from "@shared/schema";
 import multer from 'multer';
 import fs from 'fs/promises'; // Use promises for async file operations
-import { UrlShortenerService } from "./urlShortener";
 
 // Configure multer for file uploads
 const upload = multer({ dest: 'uploads/' }); // Store uploaded files temporarily
@@ -416,10 +415,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const documents = await storage.getDocumentsByNotificationId(notification.id);
           return {
             id: notification.id,
-            name: notification.name,
-            originalName: notification.originalName,
-            size: notification.size,
-            downloadUrl: `${req.protocol}://${req.get('host')}/f/${notification.id}`
+            title: notification.title,
+            description: notification.description,
+            location: notification.location,
+            startDate: notification.startDate,
+            endDate: notification.endDate,
+            workType: notification.workType,
+            status: notification.status,
+            alternativeRoute: notification.alternativeRoute,
+            specialNotes: notification.specialNotes,
+            emergencyServicesAccess: notification.emergencyServicesAccess,
+            coordinates: notification.latitude && notification.longitude ? {
+              lat: parseFloat(notification.latitude),
+              lng: parseFloat(notification.longitude)
+            } : null,
+            documents: documents.map((doc: any) => ({
+              id: doc.id,
+              name: doc.name,
+              originalName: doc.originalName,
+              size: doc.size,
+              downloadUrl: `${req.protocol}://${req.get('host')}/f/${doc.id}`
+            })),
+            source: notification.source || 'manual',
+            createdAt: notification.createdAt,
+            updatedAt: notification.updatedAt
           };
         }))
       };
@@ -477,18 +496,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
               lat: parseFloat(notification.latitude),
               lng: parseFloat(notification.longitude)
             } : null,
-            documents: await Promise.all(documents.map(async (doc: any) => {
-              let shortCode = await UrlShortenerService.getDocumentIdFromShortCode(doc.id);
-              if (!shortCode) {
-                shortCode = await UrlShortenerService.createShortUrl(doc.id);
-              }
-              return {
-                id: doc.id,
-                name: doc.name,
-                originalName: doc.originalName,
-                size: doc.size,
-                downloadUrl: `${req.protocol}://${req.get('host')}/s/${shortCode}`
-              };
+            documents: documents.map((doc: any) => ({
+              id: doc.id,
+              name: doc.name,
+              originalName: doc.originalName,
+              size: doc.size,
+              downloadUrl: `${req.protocol}://${req.get('host')}/f/${doc.id}`
             })),
             source: notification.source || 'manual',
             createdAt: notification.createdAt,
@@ -551,18 +564,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
               lat: parseFloat(notification.latitude),
               lng: parseFloat(notification.longitude)
             } : null,
-            documents: await Promise.all(documents.map(async (doc: any) => {
-              let shortCode = await UrlShortenerService.getDocumentIdFromShortCode(doc.id);
-              if (!shortCode) {
-                shortCode = await UrlShortenerService.createShortUrl(doc.id);
-              }
-              return {
-                id: doc.id,
-                name: doc.name,
-                originalName: doc.originalName,
-                size: doc.size,
-                downloadUrl: `${req.protocol}://${req.get('host')}/s/${shortCode}`
-              };
+            documents: documents.map((doc: any) => ({
+              id: doc.id,
+              name: doc.name,
+              originalName: doc.originalName,
+              size: doc.size,
+              downloadUrl: `${req.protocol}://${req.get('host')}/f/${doc.id}`
             })),
             source: notification.source || 'manual',
             createdAt: notification.createdAt,
@@ -694,18 +701,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
               lat: parseFloat(notification.latitude),
               lng: parseFloat(notification.longitude)
             } : null,
-            documents: await Promise.all(documents.map(async (doc: any) => {
-              let shortCode = await UrlShortenerService.getDocumentIdFromShortCode(doc.id);
-              if (!shortCode) {
-                shortCode = await UrlShortenerService.createShortUrl(doc.id);
-              }
-              return {
-                id: doc.id,
-                name: doc.name,
-                originalName: doc.originalName,
-                size: doc.size,
-                downloadUrl: `${req.protocol}://${req.get('host')}/s/${shortCode}`
-              };
+            documents: documents.map((doc: any) => ({
+              id: doc.id,
+              name: doc.name,
+              originalName: doc.originalName,
+              size: doc.size,
+              downloadUrl: `${req.protocol}://${req.get('host')}/f/${doc.id}`
             })),
           };
         })),

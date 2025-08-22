@@ -11,7 +11,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
-import { createInsertSchema, createSelectSchema } from "drizzle-zod";
+import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
 // Session storage table (mandatory for Replit Auth)
@@ -92,14 +92,6 @@ export const communicationMessages = pgTable("communication_messages", {
   generatedAt: timestamp("generated_at").defaultNow(),
 });
 
-// Short URLs for sharing
-export const shortUrls = pgTable("short_urls", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  shortCode: varchar("short_code", { length: 10 }).notNull().unique(),
-  documentId: uuid("document_id").notNull().references(() => documents.id, { onDelete: "cascade" }),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
 // Define relations
 export const notificationsRelations = relations(notifications, ({ many, one }) => ({
   documents: many(documents),
@@ -166,9 +158,6 @@ export const insertCommunicationMessageSchema = createInsertSchema(communication
   generatedAt: true,
 });
 
-// Insert schemas for short URLs
-export const insertShortUrlSchema = createInsertSchema(shortUrls);
-
 // Types
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
@@ -180,5 +169,3 @@ export type InsertNdwImport = z.infer<typeof insertNdwImportSchema>;
 export type NdwImport = typeof ndwImports.$inferSelect;
 export type InsertCommunicationMessage = z.infer<typeof insertCommunicationMessageSchema>;
 export type CommunicationMessage = typeof communicationMessages.$inferSelect;
-export type InsertShortUrl = z.infer<typeof insertShortUrlSchema>;
-export type ShortUrl = typeof shortUrls.$inferSelect;
