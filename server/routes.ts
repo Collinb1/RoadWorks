@@ -370,6 +370,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const objectStorageService = new ObjectStorageService();
+      
+      // Check if objectPath exists and is valid
+      if (!document.objectPath) {
+        console.error(`Document ${req.params.documentId} has no objectPath`);
+        return res.status(404).json({ message: "Document file not found - no file path" });
+      }
+
       const objectFile = await objectStorageService.getObjectEntityFile(`/objects/${document.objectPath}`);
 
       // Set proper headers for download
@@ -380,7 +387,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error downloading document:", error);
       if (error instanceof ObjectNotFoundError) {
-        return res.status(404).json({ message: "Document file not found" });
+        return res.status(404).json({ message: "Document file not found in storage" });
       }
       return res.status(500).json({ message: "Failed to download document" });
     }
@@ -399,6 +406,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Document not found" });
       }
 
+      // Check if objectPath exists and is valid
+      if (!document.objectPath) {
+        console.error(`Document ${documentId} has no objectPath`);
+        return res.status(404).json({ message: "Document file not found - no file path" });
+      }
+
       const objectStorageService = new ObjectStorageService();
       const objectFile = await objectStorageService.getObjectEntityFile(`/objects/${document.objectPath}`);
 
@@ -410,7 +423,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error downloading document via short URL:", error);
       if (error instanceof ObjectNotFoundError) {
-        return res.status(404).json({ message: "Document file not found" });
+        return res.status(404).json({ message: "Document file not found in storage" });
       }
       return res.status(500).json({ message: "Failed to download document" });
     }
