@@ -1,0 +1,355 @@
+
+import nodemailer from 'nodemailer';
+import Imap from 'imap';
+import { simpleParser } from 'mailparser';
+import { aiService } from './aiService';
+import { storage } from './storage';
+import { InsertNotification } from '@shared/schema';
+
+interface EmailConfig {
+  smtp: {
+    host: string;
+    port: number;
+    secure: boolean;
+    auth: {
+      user: string;
+      pass: string;
+    };
+  };
+  imap: {
+    host: string;
+    port: number;
+    tls: boolean;
+    user: string;
+    password: string;
+  };
+}
+
+interface SendEmailOptions {
+  to: string | string[];
+  subject: string;
+  text?: string;
+  html?: string;
+  attachments?: any[];
+}
+
+interface IncomingEmail {
+  from: string;
+  subject?: string;
+  text: string;
+  html?: string;
+  attachments?: any[];
+}
+
+class EmailService {
+  private transporter: nodemailer.Transporter | null = null;
+  private imap: Imap | null = null;
+  private isMonitoring = false;
+  private monitoringInterval: NodeJS.Timeout | null = null;
+
+  constructor() {
+    this.initializeTransporter();
+  }
+
+  private getEmailConfig(): EmailConfig {
+    return {
+      smtp: {
+        host: process.env.SMTP_HOST || 'smtp.gmail.com',
+        port: parseInt(process.env.SMTP_PORT || '587'),
+        secure: process.env.SMTP_SECURE === 'true',
+        auth: {
+          user: process.env.EMAIL_USER || '',
+          pass: process.env.EMAIL_PASS || '',
+        },
+      },
+      imap: {
+        host: process.env.IMAP_HOST || 'imap.gmail.com',
+        port: parseInt(process.env.IMAP_PORT || '993'),
+        tls: process.env.IMAP_TLS !== 'false',
+        user: process.env.EMAIL_USER || '',
+        password: process.env.EMAIL_PASS || '',
+      },
+    };
+  }
+
+  private initializeTransporter() {
+    const config = this.getEmailConfig();
+    
+    if (!config.smtp.auth.user || !config.smtp.auth.pass) {
+      console.warn('Email credentials not configured. Set EMAIL_USER and EMAIL_PASS environment variables.');
+      return;
+    }
+
+    this.transporter = nodemailer.createTransporter(config.smtp);
+    
+    // Verify connection
+    this.transporter.verify((error, success) => {
+      if (error) {
+        console.error('SMTP connection failed:', error);
+      } else {
+        console.log('SMTP server is ready to take our messages');
+      }
+    });
+  }
+
+  async sendEmail(options: SendEmailOptions): Promise<{ messageId: string }> {
+    if (!this.transporter) {
+      throw new Error('Email transporter not initialized. Check email configuration.');
+    }
+
+    const config = this.getEmailConfig();
+    const mailOptions = {
+      from: config.smtp.auth.user,
+      to: options.to,
+      subject: options.subject,
+      text: options.text,
+      html: options.html,
+      attachments: options.attachments,
+    };
+
+    const info = await this.transporter.sendMail(mailOptions);
+    console.log('Email sent:', info.messageId);
+    
+    return { messageId: info.messageId };
+  }
+
+  async processIncomingEmail(email: IncomingEmail): Promise<{ notification: any }> {
+    try {
+      // Create a default user if not exists
+      const defaultUserId = 'default-user';
+      let user = await storage.getUser(defaultUserId);
+      if (!user) {
+        user = await storage.upsertUser({
+          id: defaultUserId,
+          firstName: 'Default',
+          lastName: 'User',
+          email: 'default@example.com',
+        });
+      }
+
+      // Process email content with AI
+      const emailContent = email.text || email.html || '';
+      const processedData = await aiService.processEmailText(emailContent);
+
+      // Add email metadata to special notes
+      let specialNotes = processedData.specialNotes || '';
+      if (email.subject) {
+        specialNotes = `Email onderwerp: ${email.subject}\nAfzender: ${email.from}\n\n${specialNotes}`;
+      } else {
+        specialNotes = `Afzender: ${email.from}\n\n${specialNotes}`;
+      }
+
+      // Create notification from processed data
+      const notification = await storage.createNotification({
+        ...processedData,
+        specialNotes,
+        createdById: defaultUserId,
+        source: 'email-auto',
+      });
+
+      console.log(`Created notification ${notification.id} from email from ${email.from}`);
+      
+      return { notification };
+    } catch (error) {
+      console.error('Error processing incoming email:', error);
+      throw error;
+    }
+  }
+
+  async startEmailMonitoring(): Promise<void> {
+    if (this.isMonitoring) {
+      console.log('Email monitoring is already running');
+      return;
+    }
+
+    const config = this.getEmailConfig();
+    
+    if (!config.imap.user || !config.imap.password) {
+      throw new Error('IMAP credentials not configured. Set EMAIL_USER and EMAIL_PASS environment variables.');
+    }
+
+    this.imap = new Imap({
+      user: config.imap.user,
+      password: config.imap.password,
+      host: config.imap.host,
+      port: config.imap.port,
+      tls: config.imap.tls,
+      authTimeout: 3000,
+      connTimeout: 10000,
+    });
+
+    this.imap.once('ready', () => {
+      console.log('IMAP connection ready');
+      this.imap!.openBox('INBOX', false, (err) => {
+        if (err) {
+          console.error('Error opening INBOX:', err);
+          return;
+        }
+        console.log('INBOX opened successfully');
+        this.isMonitoring = true;
+        this.startPolling();
+      });
+    });
+
+    this.imap.once('error', (err: Error) => {
+      console.error('IMAP connection error:', err);
+      this.isMonitoring = false;
+    });
+
+    this.imap.once('end', () => {
+      console.log('IMAP connection ended');
+      this.isMonitoring = false;
+    });
+
+    this.imap.connect();
+  }
+
+  private startPolling() {
+    if (!this.imap || !this.isMonitoring) return;
+
+    // Check for new emails every 30 seconds
+    this.monitoringInterval = setInterval(async () => {
+      try {
+        await this.checkForNewEmails();
+      } catch (error) {
+        console.error('Error checking for new emails:', error);
+      }
+    }, 30000);
+
+    // Also listen for real-time notifications if supported
+    this.imap.on('mail', async () => {
+      console.log('New email notification received');
+      try {
+        await this.checkForNewEmails();
+      } catch (error) {
+        console.error('Error processing new email notification:', error);
+      }
+    });
+  }
+
+  private async checkForNewEmails(): Promise<void> {
+    if (!this.imap || !this.isMonitoring) return;
+
+    return new Promise((resolve, reject) => {
+      // Search for unseen emails
+      this.imap!.search(['UNSEEN'], (err, results) => {
+        if (err) {
+          reject(err);
+          return;
+        }
+
+        if (!results || results.length === 0) {
+          resolve();
+          return;
+        }
+
+        console.log(`Found ${results.length} new emails`);
+        
+        const fetch = this.imap!.fetch(results, { bodies: '' });
+        
+        fetch.on('message', (msg) => {
+          msg.on('body', (stream) => {
+            simpleParser(stream, async (err, parsed) => {
+              if (err) {
+                console.error('Error parsing email:', err);
+                return;
+              }
+
+              try {
+                if (parsed.from && parsed.text) {
+                  await this.processIncomingEmail({
+                    from: Array.isArray(parsed.from) ? parsed.from[0].text || '' : parsed.from.text || '',
+                    subject: parsed.subject,
+                    text: parsed.text,
+                    html: parsed.html || undefined,
+                  });
+                }
+              } catch (error) {
+                console.error('Error processing parsed email:', error);
+              }
+            });
+          });
+        });
+
+        fetch.once('end', () => {
+          resolve();
+        });
+
+        fetch.once('error', (err) => {
+          reject(err);
+        });
+      });
+    });
+  }
+
+  stopEmailMonitoring(): void {
+    this.isMonitoring = false;
+    
+    if (this.monitoringInterval) {
+      clearInterval(this.monitoringInterval);
+      this.monitoringInterval = null;
+    }
+
+    if (this.imap) {
+      this.imap.end();
+      this.imap = null;
+    }
+    
+    console.log('Email monitoring stopped');
+  }
+
+  getMonitoringStatus() {
+    const config = this.getEmailConfig();
+    return {
+      isMonitoring: this.isMonitoring,
+      configured: !!(config.smtp.auth.user && config.smtp.auth.pass),
+      smtpReady: !!this.transporter,
+      imapConnected: this.imap?.state === 'authenticated',
+      config: {
+        smtpHost: config.smtp.host,
+        smtpPort: config.smtp.port,
+        imapHost: config.imap.host,
+        imapPort: config.imap.port,
+        user: config.smtp.auth.user ? '***' + config.smtp.auth.user.slice(-10) : 'Not set',
+      }
+    };
+  }
+
+  // Utility method for testing email configuration
+  async testEmailConfiguration(): Promise<{ smtp: boolean; imap: boolean }> {
+    const results = { smtp: false, imap: false };
+    
+    // Test SMTP
+    try {
+      if (this.transporter) {
+        await this.transporter.verify();
+        results.smtp = true;
+      }
+    } catch (error) {
+      console.error('SMTP test failed:', error);
+    }
+
+    // Test IMAP
+    try {
+      const config = this.getEmailConfig();
+      if (config.imap.user && config.imap.password) {
+        const testImap = new Imap(config.imap);
+        await new Promise<void>((resolve, reject) => {
+          testImap.once('ready', () => {
+            testImap.end();
+            results.imap = true;
+            resolve();
+          });
+          testImap.once('error', reject);
+          testImap.connect();
+        });
+      }
+    } catch (error) {
+      console.error('IMAP test failed:', error);
+    }
+
+    return results;
+  }
+}
+
+export const emailService = new EmailService();

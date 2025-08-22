@@ -11,6 +11,7 @@ import DocumentManager from "@/pages/DocumentManager";
 import NdwImport from "@/pages/NdwImport";
 import ViewNotification from "@/pages/ViewNotification";
 import Settings from "@/pages/Settings";
+import Email from "./pages/Email";
 import Landing from "@/pages/Landing";
 import NotFound from "@/pages/not-found";
 import EditNotification from "@/pages/EditNotification";
@@ -32,7 +33,8 @@ function Router() {
           <Route path="/notifications/:id" component={ViewNotification} />
           <Route path="/notifications/:id/edit" component={EditNotification} />
           <Route path="/notifications/new" component={NewNotification} />
-          <Route path="/settings" component={Settings} />
+          <Route path="/email" element={<Email />} />
+          <Route path="/settings" element={<Settings />} />
         </>
       )}
       <Route component={NotFound} />

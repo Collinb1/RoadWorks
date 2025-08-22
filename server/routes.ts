@@ -11,6 +11,7 @@ import { insertNotificationSchema, insertDocumentSchema, insertNdwImportSchema }
 import multer from 'multer';
 import fs from 'fs/promises'; // Use promises for async file operations
 import { UrlShortenerService } from "./urlShortener";
+import { emailService } from "./emailService";
 
 // Configure multer for file uploads
 const upload = multer({ dest: 'uploads/' }); // Store uploaded files temporarily
@@ -1087,6 +1088,106 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error generating Yodeck feed:", error);
       res.status(500).json({ message: "Failed to generate Yodeck feed" });
+    }
+  });
+
+  // Email sending endpoint
+  app.post('/api/email/send', async (req, res) => {
+    try {
+      const { to, subject, text, html } = req.body;
+
+      if (!to || !subject || (!text && !html)) {
+        return res.status(400).json({ message: 'To, subject, en text/html zijn vereist' });
+      }
+
+      const result = await emailService.sendEmail({
+        to,
+        subject,
+        text,
+        html,
+      });
+
+      res.json({ success: true, messageId: result.messageId });
+    } catch (error) {
+      console.error("Error sending email:", error);
+      res.status(500).json({ 
+        success: false,
+        message: "Fout bij versturen email: " + (error instanceof Error ? error.message : String(error))
+      });
+    }
+  });
+
+  // Email webhook endpoint - for receiving emails from external services
+  app.post('/api/email/webhook', async (req, res) => {
+    try {
+      const { from, subject, text, html, attachments } = req.body;
+
+      if (!from || (!text && !html)) {
+        return res.status(400).json({ message: 'From en text/html zijn vereist' });
+      }
+
+      // Process email with AI and create notification
+      const result = await emailService.processIncomingEmail({
+        from,
+        subject,
+        text: text || html,
+        html,
+        attachments,
+      });
+
+      res.json({
+        success: true,
+        notification: result.notification,
+        message: "Email succesvol verwerkt en melding aangemaakt"
+      });
+    } catch (error) {
+      console.error("Error processing webhook email:", error);
+      res.status(500).json({
+        success: false,
+        message: "Fout bij verwerken email webhook: " + (error instanceof Error ? error.message : String(error))
+      });
+    }
+  });
+
+  // Start email monitoring
+  app.post('/api/email/start-monitoring', async (req, res) => {
+    try {
+      await emailService.startEmailMonitoring();
+      res.json({ success: true, message: "Email monitoring gestart" });
+    } catch (error) {
+      console.error("Error starting email monitoring:", error);
+      res.status(500).json({
+        success: false,
+        message: "Fout bij starten email monitoring: " + (error instanceof Error ? error.message : String(error))
+      });
+    }
+  });
+
+  // Stop email monitoring
+  app.post('/api/email/stop-monitoring', async (req, res) => {
+    try {
+      emailService.stopEmailMonitoring();
+      res.json({ success: true, message: "Email monitoring gestopt" });
+    } catch (error) {
+      console.error("Error stopping email monitoring:", error);
+      res.status(500).json({
+        success: false,
+        message: "Fout bij stoppen email monitoring: " + (error instanceof Error ? error.message : String(error))
+      });
+    }
+  });
+
+  // Email status check
+  app.get('/api/email/status', async (req, res) => {
+    try {
+      const status = emailService.getMonitoringStatus();
+      res.json(status);
+    } catch (error) {
+      console.error("Error getting email status:", error);
+      res.status(500).json({
+        success: false,
+        message: "Fout bij ophalen email status: " + (error instanceof Error ? error.message : String(error))
+      });
     }
   });
 
