@@ -241,6 +241,12 @@ export class DatabaseStorage implements IStorage {
     return document;
   }
 
+  async getAllDocuments(): Promise<Document[]> {
+    return await db
+      .select()
+      .from(documents);
+  }
+
   async deleteDocument(id: string): Promise<void> {
     await db.delete(documents).where(eq(documents.id, id));
   }

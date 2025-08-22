@@ -31,6 +31,89 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Check for orphaned documents (documents in DB but not in storage)
+  app.get('/api/documents/orphaned', async (req, res) => {
+    try {
+      const allDocuments = await storage.getAllDocuments();
+      const objectStorageService = new ObjectStorageService();
+      const orphanedDocuments = [];
+
+      for (const doc of allDocuments) {
+        if (!doc.objectPath) {
+          orphanedDocuments.push({
+            ...doc,
+            issue: 'No object path'
+          });
+          continue;
+        }
+
+        try {
+          await objectStorageService.getObjectEntityFile(`/objects/${doc.objectPath}`);
+        } catch (error) {
+          if (error instanceof ObjectNotFoundError) {
+            orphanedDocuments.push({
+              ...doc,
+              issue: 'File not found in storage'
+            });
+          }
+        }
+      }
+
+      res.json({
+        totalDocuments: allDocuments.length,
+        orphanedCount: orphanedDocuments.length,
+        orphanedDocuments
+      });
+    } catch (error) {
+      console.error("Error checking orphaned documents:", error);
+      res.status(500).json({
+        message: "Failed to check orphaned documents",
+        error: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Delete orphaned documents
+  app.delete('/api/documents/orphaned', async (req, res) => {
+    try {
+      const allDocuments = await storage.getAllDocuments();
+      const objectStorageService = new ObjectStorageService();
+      const deletedDocuments = [];
+
+      for (const doc of allDocuments) {
+        let shouldDelete = false;
+
+        if (!doc.objectPath) {
+          shouldDelete = true;
+        } else {
+          try {
+            await objectStorageService.getObjectEntityFile(`/objects/${doc.objectPath}`);
+          } catch (error) {
+            if (error instanceof ObjectNotFoundError) {
+              shouldDelete = true;
+            }
+          }
+        }
+
+        if (shouldDelete) {
+          await storage.deleteDocument(doc.id);
+          deletedDocuments.push(doc);
+        }
+      }
+
+      res.json({
+        deletedCount: deletedDocuments.length,
+        deletedDocuments
+      });
+    } catch (error) {
+      console.error("Error deleting orphaned documents:", error);
+      res.status(500).json({
+        message: "Failed to delete orphaned documents",
+        error: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
   // Object storage health check
   app.get('/api/object-storage/health', async (req, res) => {
     try {
