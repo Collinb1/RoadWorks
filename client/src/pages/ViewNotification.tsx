@@ -1,0 +1,291 @@
+
+import { useQuery } from "@tanstack/react-query";
+import { useParams, useNavigate } from "react-router-dom";
+import Layout from "@/components/Layout";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import MapComponent from "@/components/MapComponent";
+
+export default function ViewNotification() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+
+  const { data: notification, isLoading, error } = useQuery({
+    queryKey: [`/api/notifications/${id}`],
+  });
+
+  const { data: documents = [] } = useQuery({
+    queryKey: [`/api/notifications/${id}/documents`],
+    enabled: !!id,
+  });
+
+  if (isLoading) {
+    return (
+      <Layout>
+        <div className="max-w-4xl mx-auto py-6 px-4">
+          <div className="text-center">Melding laden...</div>
+        </div>
+      </Layout>
+    );
+  }
+
+  if (error || !notification) {
+    return (
+      <Layout>
+        <div className="max-w-4xl mx-auto py-6 px-4">
+          <Card>
+            <CardContent className="py-8 text-center">
+              <i className="fas fa-exclamation-triangle text-4xl text-yellow-500 mb-4"></i>
+              <div className="text-lg font-medium mb-2">Melding niet gevonden</div>
+              <p className="text-muted-foreground mb-4">De gevraagde melding bestaat niet of is niet toegankelijk.</p>
+              <Button onClick={() => navigate('/dashboard')}>
+                Terug naar Dashboard
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      </Layout>
+    );
+  }
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case 'active':
+        return <Badge className="bg-yellow-100 text-yellow-800 hover:bg-yellow-200">Actief</Badge>;
+      case 'planned':
+        return <Badge variant="secondary" className="bg-blue-100 text-blue-800 hover:bg-blue-200">Gepland</Badge>;
+      case 'completed':
+        return <Badge className="bg-green-100 text-green-800 hover:bg-green-200">Voltooid</Badge>;
+      case 'cancelled':
+        return <Badge variant="destructive">Geannuleerd</Badge>;
+      default:
+        return <Badge variant="outline">{status}</Badge>;
+    }
+  };
+
+  const formatDateTime = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleString('nl-NL', {
+      day: '2-digit',
+      month: 'long',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  };
+
+  const coordinates = notification.latitude && notification.longitude ? {
+    lat: parseFloat(notification.latitude),
+    lng: parseFloat(notification.longitude)
+  } : null;
+
+  return (
+    <Layout>
+      <div className="max-w-6xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+        {/* Header */}
+        <div className="mb-6">
+          <div className="flex items-center justify-between mb-4">
+            <Button variant="ghost" onClick={() => navigate('/dashboard')} className="text-primary">
+              <i className="fas fa-arrow-left mr-2"></i>
+              Terug naar Dashboard
+            </Button>
+            <div className="flex items-center space-x-2">
+              {getStatusBadge(notification.status)}
+              {notification.source && (
+                <Badge variant="outline" className="text-blue-600 border-blue-300">
+                  <i className="fas fa-tag mr-1 text-xs"></i>
+                  {notification.source.toUpperCase()}
+                </Badge>
+              )}
+            </div>
+          </div>
+          <h1 className="text-3xl font-bold text-gray-900" data-testid="notification-title">
+            {notification.title}
+          </h1>
+          <p className="mt-2 text-gray-600" data-testid="notification-location">
+            <i className="fas fa-map-marker-alt mr-2"></i>
+            {notification.location}
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Main Content */}
+          <div className="lg:col-span-2 space-y-6">
+            {/* Details */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Details</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">Beschrijving</label>
+                  <p className="mt-1" data-testid="notification-description">
+                    {notification.description || 'Geen beschrijving beschikbaar'}
+                  </p>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-sm font-medium text-muted-foreground">Startdatum</label>
+                    <p className="mt-1" data-testid="notification-start-date">
+                      {formatDateTime(notification.startDate)}
+                    </p>
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium text-muted-foreground">Einddatum</label>
+                    <p className="mt-1" data-testid="notification-end-date">
+                      {formatDateTime(notification.endDate)}
+                    </p>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">Type werkzaamheden</label>
+                  <p className="mt-1" data-testid="notification-work-type">
+                    {notification.workType}
+                  </p>
+                </div>
+
+                {notification.alternativeRoute && (
+                  <div>
+                    <label className="text-sm font-medium text-muted-foreground">Alternatieve route</label>
+                    <p className="mt-1" data-testid="notification-alternative-route">
+                      {notification.alternativeRoute}
+                    </p>
+                  </div>
+                )}
+
+                {notification.specialNotes && (
+                  <div>
+                    <label className="text-sm font-medium text-muted-foreground">Bijzonderheden</label>
+                    <p className="mt-1" data-testid="notification-special-notes">
+                      {notification.specialNotes}
+                    </p>
+                  </div>
+                )}
+
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">Toegang hulpdiensten</label>
+                  <p className="mt-1" data-testid="notification-emergency-access">
+                    {notification.emergencyServicesAccess ? 'Mogelijk' : 'Niet mogelijk'}
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Documents */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Documenten ({documents.length})</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {documents.length > 0 ? (
+                  <div className="space-y-3">
+                    {documents.map((document: any) => (
+                      <div
+                        key={document.id}
+                        className="flex items-center justify-between p-3 border rounded-lg"
+                      >
+                        <div className="flex items-center space-x-3">
+                          <i className="fas fa-file-alt text-muted-foreground"></i>
+                          <div>
+                            <div className="font-medium">{document.name}</div>
+                            <div className="text-sm text-muted-foreground">
+                              {document.originalName} {document.size && `• ${document.size}`}
+                            </div>
+                          </div>
+                        </div>
+                        <Button variant="outline" size="sm">
+                          <i className="fas fa-download mr-1"></i>
+                          Download
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-8 text-muted-foreground">
+                    <i className="fas fa-folder-open text-3xl mb-3"></i>
+                    <p>Geen documenten beschikbaar</p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Sidebar */}
+          <div className="space-y-6">
+            {/* Actions */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Acties</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <Button className="w-full" variant="outline">
+                  <i className="fas fa-edit mr-2"></i>
+                  Bewerken
+                </Button>
+                <Button className="w-full" variant="outline">
+                  <i className="fas fa-comment-alt mr-2"></i>
+                  Bericht Genereren
+                </Button>
+                <Button className="w-full" variant="outline">
+                  <i className="fas fa-file-pdf mr-2"></i>
+                  PDF Export
+                </Button>
+                <Button className="w-full" variant="outline">
+                  <i className="fas fa-share-alt mr-2"></i>
+                  Delen
+                </Button>
+              </CardContent>
+            </Card>
+
+            {/* Map */}
+            {coordinates && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Locatie</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="aspect-square">
+                    <MapComponent
+                      selectedCoordinates={coordinates}
+                      notifications={[notification]}
+                      className="w-full h-full rounded-lg"
+                    />
+                  </div>
+                  <div className="mt-3 text-sm text-muted-foreground">
+                    Coördinaten: {coordinates.lat.toFixed(6)}, {coordinates.lng.toFixed(6)}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Metadata */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Informatie</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">Aangemaakt</label>
+                  <p className="text-sm">{formatDateTime(notification.createdAt)}</p>
+                </div>
+                {notification.updatedAt !== notification.createdAt && (
+                  <div>
+                    <label className="text-sm font-medium text-muted-foreground">Laatst bijgewerkt</label>
+                    <p className="text-sm">{formatDateTime(notification.updatedAt)}</p>
+                  </div>
+                )}
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">ID</label>
+                  <p className="text-sm font-mono">{notification.id}</p>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </div>
+    </Layout>
+  );
+}

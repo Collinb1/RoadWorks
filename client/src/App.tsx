@@ -5,11 +5,12 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/useAuth";
 import Dashboard from "@/pages/Dashboard";
-import Landing from "@/pages/Landing";
 import NewNotification from "@/pages/NewNotification";
 import MapView from "@/pages/MapView";
 import DocumentManager from "@/pages/DocumentManager";
 import NdwImport from "@/pages/NdwImport";
+import ViewNotification from "@/pages/ViewNotification";
+import Landing from "@/pages/Landing";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -26,6 +27,7 @@ function Router() {
           <Route path="/map" component={MapView} />
           <Route path="/documents" component={DocumentManager} />
           <Route path="/ndw-import" component={NdwImport} />
+          <Route path="/notifications/:id" component={ViewNotification} />
         </>
       )}
       <Route component={NotFound} />
