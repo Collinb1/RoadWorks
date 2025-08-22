@@ -1,16 +1,46 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Layout from "@/components/Layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
 
 export default function Settings() {
   const { toast } = useToast();
   const [selectedFeedType, setSelectedFeedType] = useState("all");
+  const [emailSettings, setEmailSettings] = useState({
+    smtpHost: "smtp.gmail.com",
+    smtpPort: "587",
+    imapHost: "imap.gmail.com",
+    imapPort: "993",
+    emailUser: "",
+    emailPass: ""
+  });
+
+  // Get email status
+  const { data: emailStatus } = useQuery({
+    queryKey: ["/api/email/status"],
+    queryFn: async () => {
+      const response = await fetch("/api/email/status");
+      if (!response.ok) throw new Error("Failed to fetch email status");
+      return response.json();
+    },
+    refetchInterval: 5000,
+  });
+
+  const saveEmailSettings = () => {
+    // In een echte implementatie zou je dit naar de backend sturen
+    // Voor nu tonen we alleen een melding dat gebruikers environment variables moeten instellen
+    toast({
+      title: "Email Instellingen",
+      description: "Stel EMAIL_USER en EMAIL_PASS environment variables in om email functionaliteit te gebruiken.",
+    });
+  };
 
   const feedOptions = [
     { value: "all", label: "Alle actieve meldingen", endpoint: "/api/feeds/iphone" },
@@ -107,6 +137,127 @@ export default function Settings() {
                   : "Deze feed bevat alleen meldingen waarvan de startdatum morgen is. Handig voor planning van morgenwerkzaamheden."
                 }
               </p>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Email Configuration Settings */}
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <i className="fas fa-envelope text-blue-500 mr-2"></i>
+              Email Configuratie
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="flex items-center justify-between">
+                <span>Email geconfigureerd:</span>
+                <Badge variant={emailStatus?.configured ? "default" : "secondary"}>
+                  {emailStatus?.configured ? "Ja" : "Nee"}
+                </Badge>
+              </div>
+              <div className="flex items-center justify-between">
+                <span>SMTP verbinding:</span>
+                <Badge variant={emailStatus?.smtpReady ? "default" : "secondary"}>
+                  {emailStatus?.smtpReady ? "Verbonden" : "Niet verbonden"}
+                </Badge>
+              </div>
+              <div className="flex items-center justify-between">
+                <span>IMAP verbinding:</span>
+                <Badge variant={emailStatus?.imapConnected ? "default" : "secondary"}>
+                  {emailStatus?.imapConnected ? "Verbonden" : "Niet verbonden"}
+                </Badge>
+              </div>
+              <div className="flex items-center justify-between">
+                <span>Email monitoring:</span>
+                <Badge variant={emailStatus?.isMonitoring ? "default" : "secondary"}>
+                  {emailStatus?.isMonitoring ? "Actief" : "Inactief"}
+                </Badge>
+              </div>
+            </div>
+
+            {emailStatus?.config && (
+              <div className="space-y-2 text-sm text-muted-foreground">
+                <p>SMTP: {emailStatus.config.smtpHost}:{emailStatus.config.smtpPort}</p>
+                <p>IMAP: {emailStatus.config.imapHost}:{emailStatus.config.imapPort}</p>
+                <p>Gebruiker: {emailStatus.config.user}</p>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="smtp-host">SMTP Host</Label>
+                <Input
+                  id="smtp-host"
+                  value={emailSettings.smtpHost}
+                  onChange={(e) => setEmailSettings({...emailSettings, smtpHost: e.target.value})}
+                  placeholder="smtp.gmail.com"
+                />
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="smtp-port">SMTP Poort</Label>
+                <Input
+                  id="smtp-port"
+                  value={emailSettings.smtpPort}
+                  onChange={(e) => setEmailSettings({...emailSettings, smtpPort: e.target.value})}
+                  placeholder="587"
+                />
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="imap-host">IMAP Host</Label>
+                <Input
+                  id="imap-host"
+                  value={emailSettings.imapHost}
+                  onChange={(e) => setEmailSettings({...emailSettings, imapHost: e.target.value})}
+                  placeholder="imap.gmail.com"
+                />
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="imap-port">IMAP Poort</Label>
+                <Input
+                  id="imap-port"
+                  value={emailSettings.imapPort}
+                  onChange={(e) => setEmailSettings({...emailSettings, imapPort: e.target.value})}
+                  placeholder="993"
+                />
+              </div>
+            </div>
+
+            <div className="bg-muted/50 p-4 rounded-lg">
+              <h4 className="font-medium mb-2">Configuratie Instructies</h4>
+              <p className="text-sm text-muted-foreground mb-2">
+                Om email functionaliteit te gebruiken, stel de volgende environment variables in:
+              </p>
+              <div className="space-y-1 text-sm font-mono bg-background p-2 rounded">
+                <div>EMAIL_USER=jouw@email.com</div>
+                <div>EMAIL_PASS=jouw_app_wachtwoord</div>
+                <div>SMTP_HOST={emailSettings.smtpHost}</div>
+                <div>SMTP_PORT={emailSettings.smtpPort}</div>
+                <div>IMAP_HOST={emailSettings.imapHost}</div>
+                <div>IMAP_PORT={emailSettings.imapPort}</div>
+              </div>
+              <p className="text-xs text-muted-foreground mt-2">
+                Voor Gmail: gebruik 2-factor authentication en een app-specific password.
+              </p>
+            </div>
+
+            <div className="flex gap-2">
+              <Button onClick={saveEmailSettings} className="flex-1">
+                <i className="fas fa-save mr-2"></i>
+                Instructies Tonen
+              </Button>
+              <Button 
+                variant="outline" 
+                onClick={() => window.open('/email', '_blank')}
+                className="flex-1"
+              >
+                <i className="fas fa-external-link-alt mr-2"></i>
+                Email Beheer
+              </Button>
             </div>
           </CardContent>
         </Card>
