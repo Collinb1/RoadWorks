@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { MapContainer, TileLayer, Marker, Popup, useMapEvents } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, Polyline, useMapEvents, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
@@ -44,6 +44,9 @@ interface MapComponentProps {
   selectedCoordinates?: { lat: number; lng: number } | null;
   notifications?: any[];
   className?: string;
+  enableLineDrawing?: boolean;
+  roadLines?: Array<{ id: string; coordinates: [number, number][]; color?: string; description?: string }>;
+  onLineComplete?: (coordinates: [number, number][]) => void;
 }
 
 // Component voor map clicks
@@ -58,14 +61,55 @@ function MapClickHandler({ onMapClick }: { onMapClick?: (coords: { lat: number; 
   return null;
 }
 
+// Component voor lijn tekenen
+function LineDrawer({ 
+  isDrawing, 
+  onLineComplete 
+}: { 
+  isDrawing: boolean; 
+  onLineComplete?: (coordinates: [number, number][]) => void;
+}) {
+  const [currentLine, setCurrentLine] = useState<[number, number][]>([]);
+  const map = useMap();
+
+  useMapEvents({
+    click(e: any) {
+      if (isDrawing) {
+        const newPoint: [number, number] = [e.latlng.lat, e.latlng.lng];
+        setCurrentLine(prev => [...prev, newPoint]);
+      }
+    },
+    dblclick(e: any) {
+      if (isDrawing && currentLine.length > 1) {
+        onLineComplete?.(currentLine);
+        setCurrentLine([]);
+      }
+    }
+  });
+
+  return currentLine.length > 0 ? (
+    <Polyline 
+      positions={currentLine} 
+      color="#ef4444" 
+      weight={4}
+      opacity={0.7}
+      dashArray="10, 10"
+    />
+  ) : null;
+}
+
 export default function MapComponent({ 
   onMapClick, 
   selectedCoordinates, 
   notifications,
-  className = "w-full h-full"
+  className = "w-full h-full",
+  enableLineDrawing = false,
+  roadLines = [],
+  onLineComplete
 }: MapComponentProps) {
-  const mapRef = useRef<L.Map | null>(null);
+  const mapRef = useRef<any>(null);
   const [mapCenter] = useState<[number, number]>([52.3676, 4.9041]); // Amsterdam center
+  const [isDrawingLine, setIsDrawingLine] = useState(false);
 
   // Fetch notifications for map markers if not provided
   const { data: mapNotifications } = useQuery({
@@ -76,12 +120,12 @@ export default function MapComponent({
   const displayNotifications = notifications || mapNotifications || [];
 
   const handleExportMap = async () => {
-    if (!mapRef.current) return;
-
     try {
       // Use html2canvas for map export
       const { default: html2canvas } = await import('html2canvas');
-      const mapElement = mapRef.current.getContainer();
+      const mapElement = document.querySelector('.leaflet-container') as HTMLElement;
+      
+      if (!mapElement) return;
 
       const canvas = await html2canvas(mapElement, {
         useCORS: true,
@@ -149,7 +193,38 @@ export default function MapComponent({
           />
 
           {/* Map click handler */}
-          <MapClickHandler onMapClick={onMapClick} />
+          <MapClickHandler onMapClick={isDrawingLine ? undefined : onMapClick} />
+          
+          {/* Line drawer */}
+          {enableLineDrawing && (
+            <LineDrawer 
+              isDrawing={isDrawingLine} 
+              onLineComplete={(coords) => {
+                setIsDrawingLine(false);
+                onLineComplete?.(coords);
+              }} 
+            />
+          )}
+
+          {/* Existing road lines */}
+          {roadLines.map((line, index) => (
+            <Polyline
+              key={line.id || index}
+              positions={line.coordinates}
+              color={line.color || '#2563eb'}
+              weight={4}
+              opacity={0.8}
+            >
+              {line.description && (
+                <Popup>
+                  <div className="p-2">
+                    <h3 className="font-semibold text-sm">Wegwerkzaamheden Route</h3>
+                    <p className="text-xs text-gray-600 mt-1">{line.description}</p>
+                  </div>
+                </Popup>
+              )}
+            </Polyline>
+          ))}
 
           {/* Notification markers */}
           {displayNotifications && displayNotifications.map((notification: any, index: number) => {
@@ -218,6 +293,16 @@ export default function MapComponent({
         {/* Map controls */}
         <div className="absolute top-4 right-4 bg-white rounded-lg shadow-lg z-[1000]">
           <div className="flex flex-col">
+            {enableLineDrawing && (
+              <button 
+                className={`p-2 hover:bg-gray-100 border-b ${isDrawingLine ? 'bg-blue-100 text-blue-600' : ''}`}
+                onClick={() => setIsDrawingLine(!isDrawingLine)}
+                title={isDrawingLine ? "Stop met tekenen" : "Lijn tekenen"}
+                data-testid="button-draw-line"
+              >
+                <i className={`fas ${isDrawingLine ? 'fa-stop' : 'fa-pencil-alt'} text-gray-600`}></i>
+              </button>
+            )}
             <button 
               className="p-2 hover:bg-gray-100"
               onClick={handleExportMap}
@@ -230,10 +315,18 @@ export default function MapComponent({
         </div>
 
         {/* Click instruction for interactive mode */}
-        {onMapClick && (
+        {onMapClick && !isDrawingLine && (
           <div className="absolute bottom-2 left-2 text-xs text-gray-600 bg-white/90 px-3 py-2 rounded-lg shadow z-[1000]">
             <i className="fas fa-mouse-pointer mr-1"></i>
             Klik om locatie te selecteren
+          </div>
+        )}
+        
+        {/* Line drawing instructions */}
+        {isDrawingLine && (
+          <div className="absolute bottom-2 left-2 text-xs text-gray-600 bg-blue-50 px-3 py-2 rounded-lg shadow z-[1000] border border-blue-200">
+            <i className="fas fa-pencil-alt mr-1 text-blue-600"></i>
+            Klik om punten toe te voegen, dubbelklik om te voltooien
           </div>
         )}
       </div>

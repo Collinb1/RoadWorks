@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
@@ -38,7 +37,12 @@ export default function EditNotification() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
-  const [selectedCoordinates, setSelectedCoordinates] = useState<{ lat: number; lng: number } | null>(null);
+  const [selectedCoordinates, setSelectedCoordinates] = useState<{ lat: number; lng: number } | null>(
+    notification?.latitude && notification?.longitude
+      ? { lat: parseFloat(notification.latitude), lng: parseFloat(notification.longitude) }
+      : null
+  );
+  const [roadLines, setRoadLines] = useState<Array<{ id: string; coordinates: [number, number][]; description?: string }>>([]);
 
   const { data: notification, isLoading, error } = useQuery<Notification>({
     queryKey: [`/api/notifications/${id}`],
@@ -66,7 +70,7 @@ export default function EditNotification() {
     if (notification) {
       const startDate = notification.startDate ? new Date(notification.startDate).toISOString().slice(0, 16) : "";
       const endDate = notification.endDate ? new Date(notification.endDate).toISOString().slice(0, 16) : "";
-      
+
       form.reset({
         title: notification.title || "",
         description: notification.description || "",
@@ -88,6 +92,16 @@ export default function EditNotification() {
           lng: parseFloat(notification.longitude)
         });
       }
+
+      if (notification.route && notification.route.length > 0) {
+        setRoadLines(
+          notification.route.map((line, index) => ({
+            id: line.id || `route-${index}`,
+            coordinates: line.coordinates as [number, number][],
+            description: line.description,
+          }))
+        );
+      }
     }
   }, [notification, form]);
 
@@ -99,8 +113,13 @@ export default function EditNotification() {
         endDate: new Date(data.endDate).toISOString(),
         latitude: data.latitude || selectedCoordinates?.lat?.toString(),
         longitude: data.longitude || selectedCoordinates?.lng?.toString(),
+        route: roadLines.map(line => ({
+          id: line.id,
+          coordinates: line.coordinates,
+          description: line.description
+        })),
       };
-      
+
       return await apiRequest("PUT", `/api/notifications/${id}`, formattedData);
     },
     onSuccess: () => {
@@ -130,6 +149,10 @@ export default function EditNotification() {
     setSelectedCoordinates(coordinates);
     form.setValue("latitude", coordinates.lat.toString());
     form.setValue("longitude", coordinates.lng.toString());
+  };
+
+  const handleLineAdd = (newLines: Array<{ id: string; coordinates: [number, number][]; description?: string }>) => {
+    setRoadLines(newLines);
   };
 
   if (isLoading) {
@@ -434,6 +457,8 @@ export default function EditNotification() {
                     onMapClick={handleMapClick}
                     selectedCoordinates={selectedCoordinates}
                     notifications={notification ? [notification] : []}
+                    roadLines={roadLines}
+                    onLineAdd={handleLineAdd}
                   />
                 </div>
                 <p className="text-sm text-muted-foreground mt-2">
