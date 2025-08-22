@@ -132,6 +132,14 @@ export default function Layout({ children }: LayoutProps) {
                     {item.label}
                   </button>
                 ))}
+                <a
+                  href="/settings"
+                  className="text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium flex items-center"
+                  data-testid="nav-settings"
+                >
+                  <i className="fas fa-cog mr-2"></i>
+                  Instellingen
+                </a>
               </div>
             </div>
             <div className="flex items-center">
@@ -158,8 +166,8 @@ export default function Layout({ children }: LayoutProps) {
                           </AvatarFallback>
                         </Avatar>
                         <span className="ml-2 text-gray-700 text-sm font-medium">
-                          {user?.firstName && user?.lastName 
-                            ? `${user.firstName} ${user.lastName}` 
+                          {user?.firstName && user?.lastName
+                            ? `${user.firstName} ${user.lastName}`
                             : user?.firstName || user?.email || "Gebruiker"}
                         </span>
                         <i className="fas fa-chevron-down ml-2 text-gray-400"></i>

@@ -10,6 +10,7 @@ import MapView from "@/pages/MapView";
 import DocumentManager from "@/pages/DocumentManager";
 import NdwImport from "@/pages/NdwImport";
 import ViewNotification from "@/pages/ViewNotification";
+import Settings from "@/pages/Settings";
 import Landing from "@/pages/Landing";
 import NotFound from "@/pages/not-found";
 
@@ -28,6 +29,7 @@ function Router() {
           <Route path="/documents" component={DocumentManager} />
           <Route path="/ndw-import" component={NdwImport} />
           <Route path="/notifications/:id" component={ViewNotification} />
+          <Route path="/settings" component={Settings} />
         </>
       )}
       <Route component={NotFound} />
