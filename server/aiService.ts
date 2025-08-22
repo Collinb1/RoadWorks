@@ -19,8 +19,8 @@ class AIService {
       
       if (ext === 'pdf') {
         // Extract text from PDF using pdf-parse
-        const pdfParse = await import("pdf-parse");
-        const data = await pdfParse.default(dataBuffer);
+        const pdfParse = require("pdf-parse");
+        const data = await pdfParse(dataBuffer);
         return data.text;
       } else if (ext === 'txt') {
         // For text files, just read and return content
