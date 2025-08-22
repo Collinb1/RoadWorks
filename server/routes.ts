@@ -28,8 +28,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Dashboard stats
   app.get('/api/dashboard/stats', async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
-      const stats = await storage.getNotificationStats(userId);
+      // Don't filter by user for now, get all stats
+      const stats = await storage.getNotificationStats();
       res.json(stats);
     } catch (error) {
       console.error("Error fetching stats:", error);
@@ -40,8 +40,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Notification CRUD
   app.get('/api/notifications', async (req: any, res) => {
     try {
-      const userId = 'test-user'; // Temporary test user
-      const notifications = await storage.getNotifications(userId);
+      // Get all notifications for now, don't filter by user
+      const notifications = await storage.getNotifications();
       res.json(notifications);
     } catch (error) {
       console.error("Error fetching notifications:", error);
@@ -64,10 +64,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/notifications', async (req: any, res) => {
     try {
-      const userId = 'test-user'; // Temporary test user
+      // Create a default user if not exists
+      const defaultUserId = 'default-user';
+      let user = await storage.getUser(defaultUserId);
+      if (!user) {
+        user = await storage.upsertUser({
+          id: defaultUserId,
+          name: 'Default User',
+          email: 'default@example.com',
+        });
+      }
+
       const validatedData = insertNotificationSchema.parse({
         ...req.body,
-        createdById: userId,
+        createdById: defaultUserId,
       });
       
       const notification = await storage.createNotification(validatedData);
@@ -107,13 +117,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Text is required" });
       }
 
-      const userId = 'test-user'; // Temporary test user
+      // Create a default user if not exists
+      const defaultUserId = 'default-user';
+      let user = await storage.getUser(defaultUserId);
+      if (!user) {
+        user = await storage.upsertUser({
+          id: defaultUserId,
+          name: 'Default User',
+          email: 'default@example.com',
+        });
+      }
+
       const processedData = await aiService.processEmailText(text);
       
       // Create notification from processed data
       const notification = await storage.createNotification({
         ...processedData,
-        createdById: userId,
+        createdById: defaultUserId,
         source: 'ai',
       });
 
