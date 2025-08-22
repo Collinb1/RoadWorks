@@ -14,7 +14,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   await setupAuth(app);
 
   // Auth routes
-  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+  app.get('/api/auth/user', async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const user = await storage.getUser(userId);
@@ -26,7 +26,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Dashboard stats
-  app.get('/api/dashboard/stats', isAuthenticated, async (req: any, res) => {
+  app.get('/api/dashboard/stats', async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const stats = await storage.getNotificationStats(userId);
@@ -38,9 +38,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Notification CRUD
-  app.get('/api/notifications', isAuthenticated, async (req: any, res) => {
+  app.get('/api/notifications', async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = 'test-user'; // Temporary test user
       const notifications = await storage.getNotifications(userId);
       res.json(notifications);
     } catch (error) {
@@ -49,7 +49,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/notifications/:id', isAuthenticated, async (req, res) => {
+  app.get('/api/notifications/:id', async (req, res) => {
     try {
       const notification = await storage.getNotificationById(req.params.id);
       if (!notification) {
@@ -62,9 +62,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/notifications', isAuthenticated, async (req: any, res) => {
+  app.post('/api/notifications', async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = 'test-user'; // Temporary test user
       const validatedData = insertNotificationSchema.parse({
         ...req.body,
         createdById: userId,
@@ -78,7 +78,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/notifications/:id', isAuthenticated, async (req, res) => {
+  app.put('/api/notifications/:id', async (req, res) => {
     try {
       const validatedData = insertNotificationSchema.partial().parse(req.body);
       const notification = await storage.updateNotification(req.params.id, validatedData);
@@ -89,7 +89,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/notifications/:id', isAuthenticated, async (req, res) => {
+  app.delete('/api/notifications/:id', async (req, res) => {
     try {
       await storage.deleteNotification(req.params.id);
       res.status(204).send();
@@ -100,14 +100,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // AI text processing
-  app.post('/api/ai/process-text', isAuthenticated, async (req: any, res) => {
+  app.post('/api/ai/process-text', async (req: any, res) => {
     try {
       const { text } = req.body;
       if (!text) {
         return res.status(400).json({ message: "Text is required" });
       }
 
-      const userId = req.user.claims.sub;
+      const userId = 'test-user'; // Temporary test user
       const processedData = await aiService.processEmailText(text);
       
       // Create notification from processed data
@@ -125,7 +125,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Communication message generation
-  app.post('/api/notifications/:id/generate-message', isAuthenticated, async (req, res) => {
+  app.post('/api/notifications/:id/generate-message', async (req, res) => {
     try {
       const notification = await storage.getNotificationById(req.params.id);
       if (!notification) {

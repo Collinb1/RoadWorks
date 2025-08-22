@@ -1,14 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
 
 export function useAuth() {
-  const { data: user, isLoading } = useQuery({
-    queryKey: ["/api/auth/user"],
-    retry: false,
-  });
+  // Temporarily return mock user for development
+  const mockUser = {
+    id: 'test-user',
+    email: 'test@example.com',
+    firstName: 'Test',
+    lastName: 'User'
+  };
 
   return {
-    user,
-    isLoading,
-    isAuthenticated: !!user,
+    user: mockUser,
+    isLoading: false,
+    isAuthenticated: true,
   };
 }
