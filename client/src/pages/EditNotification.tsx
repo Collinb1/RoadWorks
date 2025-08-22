@@ -37,12 +37,12 @@ export default function EditNotification() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
-  const [selectedCoordinates, setSelectedCoordinates] = useState<{ lat: number; lng: number } | null>(
-    notification?.latitude && notification?.longitude
-      ? { lat: parseFloat(notification.latitude), lng: parseFloat(notification.longitude) }
-      : null
-  );
+  const [selectedCoordinates, setSelectedCoordinates] = useState<{ lat: number; lng: number } | null>(null);
   const [roadLines, setRoadLines] = useState<Array<{ id: string; coordinates: [number, number][]; description?: string }>>([]);
+
+  const handleLineAdd = (newLines: Array<{ id: string; coordinates: [number, number][]; description?: string }>) => {
+    setRoadLines(newLines);
+  };
 
   const { data: notification, isLoading, error } = useQuery<Notification>({
     queryKey: [`/api/notifications/${id}`],
@@ -149,10 +149,6 @@ export default function EditNotification() {
     setSelectedCoordinates(coordinates);
     form.setValue("latitude", coordinates.lat.toString());
     form.setValue("longitude", coordinates.lng.toString());
-  };
-
-  const handleLineAdd = (newLines: Array<{ id: string; coordinates: [number, number][]; description?: string }>) => {
-    setRoadLines(newLines);
   };
 
   if (isLoading) {
