@@ -1,4 +1,3 @@
-
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useLocation } from "wouter";
 import Layout from "@/components/Layout";
@@ -52,7 +51,7 @@ export default function ViewNotification() {
 
   const getStatusBadge = (status: string | null) => {
     if (!status) return <Badge variant="outline">Onbekend</Badge>;
-    
+
     switch (status) {
       case 'active':
         return <Badge className="bg-yellow-100 text-yellow-800 hover:bg-yellow-200">Actief</Badge>;
@@ -128,7 +127,7 @@ export default function ViewNotification() {
                     {notification.description || 'Geen beschrijving beschikbaar'}
                   </p>
                 </div>
-                
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <label className="text-sm font-medium text-muted-foreground">Startdatum</label>
@@ -200,7 +199,11 @@ export default function ViewNotification() {
                             </div>
                           </div>
                         </div>
-                        <Button variant="outline" size="sm">
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={() => window.open(`/d/${document.id}`, '_blank')}
+                        >
                           <i className="fas fa-download mr-1"></i>
                           Download
                         </Button>

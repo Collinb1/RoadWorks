@@ -113,11 +113,28 @@ function DocumentNotificationCard({ notification }: { notification: any }) {
                   </div>
                 </div>
                 <div className="flex items-center space-x-2">
-                  <Button variant="outline" size="sm" data-testid={`button-download-${document.id}`}>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={() => window.open(`/d/${document.id}`, '_blank')}
+                    data-testid={`button-download-${document.id}`}
+                  >
                     <i className="fas fa-download mr-1"></i>
                     Download
                   </Button>
-                  <Button variant="outline" size="sm" data-testid={`button-share-${document.id}`}>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={() => {
+                      const shortUrl = `${window.location.origin}/d/${document.id}`;
+                      navigator.clipboard.writeText(shortUrl);
+                      toast({
+                        title: "Link gekopieerd",
+                        description: "Download link is naar klembord gekopieerd",
+                      });
+                    }}
+                    data-testid={`button-share-${document.id}`}
+                  >
                     <i className="fas fa-share-alt mr-1"></i>
                     Delen
                   </Button>
