@@ -509,7 +509,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         publicSearchPaths: process.env.PUBLIC_OBJECT_SEARCH_PATHS
       });
 
-      const objectFile = await objectStorageService.getObjectEntityFile(`/objects/${document.objectPath}`);
+      const objectFile = await objectStorageService.getObjectEntityFile(document.objectPath);
 
       // Set proper headers for download
       res.setHeader('Content-Disposition', `attachment; filename="${document.originalName}"`);
@@ -555,7 +555,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const objectStorageService = new ObjectStorageService();
-      const objectFile = await objectStorageService.getObjectEntityFile(`/objects/${document.objectPath}`);
+      const objectFile = await objectStorageService.getObjectEntityFile(document.objectPath);
 
       // Set proper headers for download
       res.setHeader('Content-Disposition', `attachment; filename="${document.originalName}"`);
