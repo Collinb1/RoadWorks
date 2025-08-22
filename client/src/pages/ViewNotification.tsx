@@ -1,7 +1,8 @@
 
 import { useQuery } from "@tanstack/react-query";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useLocation } from "wouter";
 import Layout from "@/components/Layout";
+import type { Notification, Document } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -9,13 +10,13 @@ import MapComponent from "@/components/MapComponent";
 
 export default function ViewNotification() {
   const { id } = useParams();
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
 
-  const { data: notification, isLoading, error } = useQuery({
+  const { data: notification, isLoading, error } = useQuery<Notification>({
     queryKey: [`/api/notifications/${id}`],
   });
 
-  const { data: documents = [] } = useQuery({
+  const { data: documents = [] } = useQuery<Document[]>({
     queryKey: [`/api/notifications/${id}/documents`],
     enabled: !!id,
   });
@@ -39,7 +40,7 @@ export default function ViewNotification() {
               <i className="fas fa-exclamation-triangle text-4xl text-yellow-500 mb-4"></i>
               <div className="text-lg font-medium mb-2">Melding niet gevonden</div>
               <p className="text-muted-foreground mb-4">De gevraagde melding bestaat niet of is niet toegankelijk.</p>
-              <Button onClick={() => navigate('/dashboard')}>
+              <Button onClick={() => setLocation('/dashboard')}>
                 Terug naar Dashboard
               </Button>
             </CardContent>
@@ -49,7 +50,9 @@ export default function ViewNotification() {
     );
   }
 
-  const getStatusBadge = (status: string) => {
+  const getStatusBadge = (status: string | null) => {
+    if (!status) return <Badge variant="outline">Onbekend</Badge>;
+    
     switch (status) {
       case 'active':
         return <Badge className="bg-yellow-100 text-yellow-800 hover:bg-yellow-200">Actief</Badge>;
@@ -64,9 +67,10 @@ export default function ViewNotification() {
     }
   };
 
-  const formatDateTime = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleString('nl-NL', {
+  const formatDateTime = (date: Date | string | null) => {
+    if (!date) return 'Onbekend';
+    const dateObj = typeof date === 'string' ? new Date(date) : date;
+    return dateObj.toLocaleString('nl-NL', {
       day: '2-digit',
       month: 'long',
       year: 'numeric',
@@ -86,7 +90,7 @@ export default function ViewNotification() {
         {/* Header */}
         <div className="mb-6">
           <div className="flex items-center justify-between mb-4">
-            <Button variant="ghost" onClick={() => navigate('/dashboard')} className="text-primary">
+            <Button variant="ghost" onClick={() => setLocation('/dashboard')} className="text-primary">
               <i className="fas fa-arrow-left mr-2"></i>
               Terug naar Dashboard
             </Button>
@@ -182,7 +186,7 @@ export default function ViewNotification() {
               <CardContent>
                 {documents.length > 0 ? (
                   <div className="space-y-3">
-                    {documents.map((document: any) => (
+                    {documents.map((document: Document) => (
                       <div
                         key={document.id}
                         className="flex items-center justify-between p-3 border rounded-lg"
@@ -271,7 +275,7 @@ export default function ViewNotification() {
                   <label className="text-sm font-medium text-muted-foreground">Aangemaakt</label>
                   <p className="text-sm">{formatDateTime(notification.createdAt)}</p>
                 </div>
-                {notification.updatedAt !== notification.createdAt && (
+                {notification.updatedAt && notification.createdAt && notification.updatedAt !== notification.createdAt && (
                   <div>
                     <label className="text-sm font-medium text-muted-foreground">Laatst bijgewerkt</label>
                     <p className="text-sm">{formatDateTime(notification.updatedAt)}</p>
