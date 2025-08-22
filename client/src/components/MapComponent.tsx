@@ -49,7 +49,7 @@ interface MapComponentProps {
 // Component voor map clicks
 function MapClickHandler({ onMapClick }: { onMapClick?: (coords: { lat: number; lng: number }) => void }) {
   useMapEvents({
-    click(e) {
+    click(e: any) {
       if (onMapClick) {
         onMapClick({ lat: e.latlng.lat, lng: e.latlng.lng });
       }
@@ -152,7 +152,7 @@ export default function MapComponent({
           <MapClickHandler onMapClick={onMapClick} />
 
           {/* Notification markers */}
-          {displayNotifications.map((notification: any, index: number) => {
+          {displayNotifications && displayNotifications.map((notification: any, index: number) => {
             if (!notification.latitude || !notification.longitude) return null;
 
             const lat = parseFloat(notification.latitude);
@@ -239,12 +239,14 @@ export default function MapComponent({
       </div>
 
       {/* Pulse animation styles */}
-      <style jsx>{`
-        @keyframes pulse {
-          0%, 100% { opacity: 1; transform: scale(1); }
-          50% { opacity: 0.5; transform: scale(1.1); }
-        }
-      `}</style>
+      <style dangerouslySetInnerHTML={{
+        __html: `
+          @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.1); }
+          }
+        `
+      }} />
     </div>
   );
 }
