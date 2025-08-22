@@ -135,6 +135,33 @@ class PDFService {
           doc.fontSize(10).fillColor('gray').text(`Melding ID: ${notification.id}`);
         });
 
+        // Add simple map representation
+        if (notifications.some(n => n.latitude && n.longitude)) {
+          doc.addPage();
+          doc.fontSize(16).fillColor('black').text('Kaart Overzicht', { align: 'center' });
+          doc.moveDown();
+          
+          // Draw a simple map rectangle
+          const mapX = 50;
+          const mapY = 100;
+          const mapWidth = 500;
+          const mapHeight = 400;
+          
+          doc.rect(mapX, mapY, mapWidth, mapHeight).stroke();
+          doc.fontSize(12).text('Overzichtskaart met werkzaamheden', mapX, mapY + mapHeight + 10);
+          
+          // Add markers for notifications with coordinates
+          notifications.forEach((notification, index) => {
+            if (notification.latitude && notification.longitude) {
+              const x = mapX + (mapWidth * 0.5) + (index * 20) - 40;
+              const y = mapY + (mapHeight * 0.5) + (index * 15) - 30;
+              
+              doc.circle(x, y, 5).fill(notification.status === 'active' ? 'red' : 'blue');
+              doc.fontSize(8).fillColor('black').text(`${index + 1}`, x - 2, y - 3);
+            }
+          });
+        }
+
         // Footer
         doc.fontSize(10);
         doc.text(`Gegenereerd op: ${new Date().toLocaleString('nl-NL')}`, { align: 'right' });

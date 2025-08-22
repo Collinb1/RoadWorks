@@ -78,6 +78,61 @@ export default function MapComponent({
     }
   };
 
+  const handleExportMap = () => {
+    if (!mapRef.current) return;
+    
+    // Create a canvas to capture the map
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const rect = mapRef.current.getBoundingClientRect();
+    canvas.width = rect.width;
+    canvas.height = rect.height;
+
+    // Draw map background
+    ctx.fillStyle = '#f3f4f6';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Add title
+    ctx.fillStyle = '#1f2937';
+    ctx.font = 'bold 16px Arial';
+    ctx.fillText('Wegwerkzaamheden Kaart', 20, 30);
+
+    // Add current date
+    ctx.font = '12px Arial';
+    ctx.fillStyle = '#6b7280';
+    ctx.fillText(`Gegenereerd: ${new Date().toLocaleDateString('nl-NL')}`, 20, 50);
+
+    // Draw notification markers
+    displayNotifications.forEach((notification: any) => {
+      const position = getMarkerPosition(notification);
+      if (position) {
+        ctx.fillStyle = notification.status === 'active' ? '#ef4444' : '#3b82f6';
+        ctx.beginPath();
+        ctx.arc(position.x, position.y, 6, 0, 2 * Math.PI);
+        ctx.fill();
+        
+        // Add border
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    });
+
+    // Export as image
+    canvas.toBlob((blob) => {
+      if (blob) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `wegwerkzaamheden-kaart-${new Date().toISOString().split('T')[0]}.png`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+    });
+  };
+
   return (
     <div className={className}>
       <div 
@@ -158,10 +213,18 @@ export default function MapComponent({
               <i className="fas fa-plus text-gray-600"></i>
             </button>
             <button 
-              className="p-2 hover:bg-gray-100"
+              className="p-2 hover:bg-gray-100 border-b"
               data-testid="button-zoom-out"
             >
               <i className="fas fa-minus text-gray-600"></i>
+            </button>
+            <button 
+              className="p-2 hover:bg-gray-100"
+              onClick={handleExportMap}
+              title="Kaart exporteren"
+              data-testid="button-export-map"
+            >
+              <i className="fas fa-download text-gray-600"></i>
             </button>
           </div>
         </div>
