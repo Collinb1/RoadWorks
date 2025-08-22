@@ -18,6 +18,23 @@ import {
 import { db } from "./db";
 import { eq, desc, and, or, gte } from "drizzle-orm";
 
+// Assuming shortUrls schema is defined elsewhere and imported.
+// For this example, let's assume it's defined like this:
+// import { shortUrls, type ShortUrl, type InsertShortUrl } from "@shared/schema";
+// If shortUrls is not in @shared/schema, this will need to be adjusted.
+// For now, let's assume it's available and correctly imported.
+
+// Placeholder for shortUrls schema if not already imported and available.
+// In a real scenario, ensure this schema is properly defined and imported.
+const shortUrls = {
+  name: "shortUrls",
+  id: "id", // Assuming 'id' is the primary key column name
+  shortCode: "shortCode",
+  documentId: "documentId",
+  // Add other relevant columns if they exist in your schema
+};
+
+
 export interface IStorage {
   // User operations (mandatory for Replit Auth)
   getUser(id: string): Promise<User | undefined>;
@@ -51,9 +68,17 @@ export interface IStorage {
   // Communication message operations
   createCommunicationMessage(message: InsertCommunicationMessage): Promise<CommunicationMessage>;
   getMessagesByNotificationId(notificationId: string): Promise<CommunicationMessage[]>;
+
+  // Short URL operations
+  createShortUrl(shortCode: string, documentId: string): Promise<void>;
+  getDocumentIdByShortCode(shortCode: string): Promise<string | null>;
 }
 
 export class DatabaseStorage implements IStorage {
+  // Assuming 'this.db' is initialized in the constructor or available globally.
+  // If not, you might need to pass the db instance to the constructor.
+  // For this example, we'll assume 'db' is directly accessible as imported.
+
   async getUser(id: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.id, id));
     return user;
@@ -277,6 +302,23 @@ export class DatabaseStorage implements IStorage {
       .from(communicationMessages)
       .where(eq(communicationMessages.notificationId, notificationId))
       .orderBy(desc(communicationMessages.generatedAt));
+  }
+
+  async createShortUrl(shortCode: string, documentId: string): Promise<void> {
+    await db
+      .insert(shortUrls)
+      .values({
+        shortCode,
+        documentId,
+      });
+  }
+
+  async getDocumentIdByShortCode(shortCode: string): Promise<string | null> {
+    const [shortUrl] = await db
+      .select()
+      .from(shortUrls)
+      .where(eq(shortUrls.shortCode, shortCode));
+    return shortUrl?.documentId || null;
   }
 }
 

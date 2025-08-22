@@ -114,7 +114,7 @@ export default function Layout({ children }: LayoutProps) {
             <div className="flex items-center">
               <div className="flex-shrink-0">
                 <i className="fas fa-road text-primary text-2xl mr-3"></i>
-                <span className="text-xl font-semibold text-gray-900">Jouw App Naam</span>
+                <span className="text-xl font-semibold text-gray-900">Wegbeheer Meldingen</span>
               </div>
               <div className="hidden md:ml-6 md:flex md:space-x-8">
                 {navigationItems.map((item) => (
