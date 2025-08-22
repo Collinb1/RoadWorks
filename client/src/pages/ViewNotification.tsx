@@ -225,7 +225,11 @@ export default function ViewNotification() {
                 <CardTitle>Acties</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
-                <Button className="w-full" variant="outline">
+                <Button 
+                  className="w-full" 
+                  variant="outline"
+                  onClick={() => setLocation(`/notifications/${id}/edit`)}
+                >
                   <i className="fas fa-edit mr-2"></i>
                   Bewerken
                 </Button>

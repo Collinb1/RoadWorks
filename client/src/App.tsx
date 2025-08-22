@@ -13,6 +13,7 @@ import ViewNotification from "@/pages/ViewNotification";
 import Settings from "@/pages/Settings";
 import Landing from "@/pages/Landing";
 import NotFound from "@/pages/not-found";
+import { lazy } from "react";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -29,6 +30,8 @@ function Router() {
           <Route path="/documents" component={DocumentManager} />
           <Route path="/ndw-import" component={NdwImport} />
           <Route path="/notifications/:id" component={ViewNotification} />
+          <Route path="/notifications/:id/edit" component={lazy(() => import("@/pages/EditNotification"))} />
+          <Route path="/notifications/new" component={NewNotification} />
           <Route path="/settings" component={Settings} />
         </>
       )}

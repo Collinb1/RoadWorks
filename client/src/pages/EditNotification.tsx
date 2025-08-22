@@ -1,0 +1,449 @@
+
+import { useState, useEffect } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { useParams, useLocation } from "wouter";
+import Layout from "@/components/Layout";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
+import MapComponent from "@/components/MapComponent";
+import type { Notification } from "@shared/schema";
+
+const notificationSchema = z.object({
+  title: z.string().min(1, "Titel is verplicht"),
+  description: z.string().optional(),
+  location: z.string().min(1, "Locatie is verplicht"),
+  startDate: z.string().min(1, "Startdatum is verplicht"),
+  endDate: z.string().min(1, "Einddatum is verplicht"),
+  workType: z.string().min(1, "Soort werkzaamheden is verplicht"),
+  alternativeRoute: z.string().optional(),
+  specialNotes: z.string().optional(),
+  emergencyServicesAccess: z.boolean().default(true),
+  latitude: z.string().optional(),
+  longitude: z.string().optional(),
+  status: z.string().optional(),
+});
+
+export default function EditNotification() {
+  const { id } = useParams();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [, setLocation] = useLocation();
+  const [selectedCoordinates, setSelectedCoordinates] = useState<{ lat: number; lng: number } | null>(null);
+
+  const { data: notification, isLoading, error } = useQuery<Notification>({
+    queryKey: [`/api/notifications/${id}`],
+  });
+
+  const form = useForm<z.infer<typeof notificationSchema>>({
+    resolver: zodResolver(notificationSchema),
+    defaultValues: {
+      title: "",
+      description: "",
+      location: "",
+      startDate: "",
+      endDate: "",
+      workType: "",
+      alternativeRoute: "",
+      specialNotes: "",
+      emergencyServicesAccess: true,
+      latitude: "",
+      longitude: "",
+      status: "active",
+    },
+  });
+
+  useEffect(() => {
+    if (notification) {
+      const startDate = notification.startDate ? new Date(notification.startDate).toISOString().slice(0, 16) : "";
+      const endDate = notification.endDate ? new Date(notification.endDate).toISOString().slice(0, 16) : "";
+      
+      form.reset({
+        title: notification.title || "",
+        description: notification.description || "",
+        location: notification.location || "",
+        startDate,
+        endDate,
+        workType: notification.workType || "",
+        alternativeRoute: notification.alternativeRoute || "",
+        specialNotes: notification.specialNotes || "",
+        emergencyServicesAccess: notification.emergencyServicesAccess ?? true,
+        latitude: notification.latitude || "",
+        longitude: notification.longitude || "",
+        status: notification.status || "active",
+      });
+
+      if (notification.latitude && notification.longitude) {
+        setSelectedCoordinates({
+          lat: parseFloat(notification.latitude),
+          lng: parseFloat(notification.longitude)
+        });
+      }
+    }
+  }, [notification, form]);
+
+  const updateNotificationMutation = useMutation({
+    mutationFn: async (data: z.infer<typeof notificationSchema>) => {
+      const formattedData = {
+        ...data,
+        startDate: new Date(data.startDate).toISOString(),
+        endDate: new Date(data.endDate).toISOString(),
+        latitude: data.latitude || selectedCoordinates?.lat?.toString(),
+        longitude: data.longitude || selectedCoordinates?.lng?.toString(),
+      };
+      
+      return await apiRequest("PUT", `/api/notifications/${id}`, formattedData);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Succes",
+        description: "Melding succesvol bijgewerkt",
+      });
+      queryClient.invalidateQueries({ queryKey: [`/api/notifications/${id}`] });
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
+      setLocation(`/notifications/${id}`);
+    },
+    onError: (error) => {
+      toast({
+        title: "Fout",
+        description: "Kon melding niet bijwerken: " + error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const onSubmit = (data: z.infer<typeof notificationSchema>) => {
+    updateNotificationMutation.mutate(data);
+  };
+
+  const handleMapClick = (coordinates: { lat: number; lng: number }) => {
+    setSelectedCoordinates(coordinates);
+    form.setValue("latitude", coordinates.lat.toString());
+    form.setValue("longitude", coordinates.lng.toString());
+  };
+
+  if (isLoading) {
+    return (
+      <Layout>
+        <div className="max-w-4xl mx-auto py-6 px-4">
+          <div className="text-center">Melding laden...</div>
+        </div>
+      </Layout>
+    );
+  }
+
+  if (error || !notification) {
+    return (
+      <Layout>
+        <div className="max-w-4xl mx-auto py-6 px-4">
+          <Card>
+            <CardContent className="py-8 text-center">
+              <i className="fas fa-exclamation-triangle text-4xl text-yellow-500 mb-4"></i>
+              <div className="text-lg font-medium mb-2">Melding niet gevonden</div>
+              <p className="text-muted-foreground mb-4">De gevraagde melding bestaat niet of is niet toegankelijk.</p>
+              <Button onClick={() => setLocation('/dashboard')}>
+                Terug naar Dashboard
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      </Layout>
+    );
+  }
+
+  const workTypes = [
+    { value: "asfaltering", label: "Asfaltering" },
+    { value: "reparatie", label: "Reparatie" },
+    { value: "onderhoud", label: "Onderhoud" },
+    { value: "renovatie", label: "Renovatie" },
+    { value: "rioolwerkzaamheden", label: "Rioolwerkzaamheden" },
+    { value: "waterleiding", label: "Waterleiding" },
+    { value: "gasleiding", label: "Gasleiding" },
+    { value: "elektriciteit", label: "Elektriciteit" },
+    { value: "overig", label: "Overig" },
+  ];
+
+  const statusOptions = [
+    { value: "active", label: "Actief" },
+    { value: "planned", label: "Gepland" },
+    { value: "completed", label: "Voltooid" },
+    { value: "cancelled", label: "Geannuleerd" },
+  ];
+
+  return (
+    <Layout>
+      <div className="max-w-6xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+        <div className="mb-8">
+          <div className="flex items-center justify-between mb-4">
+            <Button variant="ghost" onClick={() => setLocation(`/notifications/${id}`)} className="text-primary">
+              <i className="fas fa-arrow-left mr-2"></i>
+              Terug naar melding
+            </Button>
+          </div>
+          <h1 className="text-3xl font-bold text-gray-900">Melding bewerken</h1>
+          <p className="mt-2 text-gray-600">Pas de gegevens van de wegwerkzaamheden aan</p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {/* Form */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Melding Details</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                  <FormField
+                    control={form.control}
+                    name="title"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Titel *</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Bijv. Wegwerkzaamheden Hoofdstraat" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="location"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Locatie *</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Bijv. Hoofdstraat 120-150, Amsterdam" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="workType"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Soort Werkzaamheden *</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Selecteer soort werkzaamheden" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {workTypes.map((type) => (
+                              <SelectItem key={type.value} value={type.value}>
+                                {type.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="status"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Status *</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Selecteer status" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {statusOptions.map((status) => (
+                              <SelectItem key={status.value} value={status.value}>
+                                {status.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="startDate"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Startdatum *</FormLabel>
+                          <FormControl>
+                            <Input type="datetime-local" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="endDate"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Einddatum *</FormLabel>
+                          <FormControl>
+                            <Input type="datetime-local" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <FormField
+                    control={form.control}
+                    name="description"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Beschrijving</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder="Uitgebreide beschrijving van de werkzaamheden"
+                            className="min-h-[100px]"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="alternativeRoute"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Alternatieve Route</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder="Beschrijf de alternatieve route voor verkeer"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="specialNotes"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Bijzonderheden</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder="Bijv. éénrichtingsafsluiting, alleen voor fietsers toegankelijk, hinder voor OV"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="emergencyServicesAccess"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                        <FormControl>
+                          <Checkbox
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                          />
+                        </FormControl>
+                        <div className="space-y-1 leading-none">
+                          <FormLabel>Hulpdiensten kunnen er nog langs</FormLabel>
+                          <p className="text-sm text-muted-foreground">
+                            Kunnen nood- en hulpdiensten nog gebruik maken van de normale route?
+                          </p>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+
+                  {selectedCoordinates && (
+                    <div className="text-sm text-muted-foreground">
+                      <p>Geselecteerde coördinaten:</p>
+                      <p>Breedtegraad: {selectedCoordinates.lat.toFixed(6)}</p>
+                      <p>Lengtegraad: {selectedCoordinates.lng.toFixed(6)}</p>
+                    </div>
+                  )}
+
+                  <div className="flex gap-4">
+                    <Button
+                      type="submit"
+                      disabled={updateNotificationMutation.isPending}
+                    >
+                      {updateNotificationMutation.isPending ? (
+                        <>
+                          <i className="fas fa-spinner fa-spin mr-2"></i>
+                          Bezig met opslaan...
+                        </>
+                      ) : (
+                        <>
+                          <i className="fas fa-save mr-2"></i>
+                          Wijzigingen Opslaan
+                        </>
+                      )}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setLocation(`/notifications/${id}`)}
+                    >
+                      Annuleren
+                    </Button>
+                  </div>
+                </form>
+              </Form>
+            </CardContent>
+          </Card>
+
+          {/* Map */}
+          <div className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Locatie op Kaart</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="h-64 rounded-lg overflow-hidden">
+                  <MapComponent
+                    onMapClick={handleMapClick}
+                    selectedCoordinates={selectedCoordinates}
+                    notifications={notification ? [notification] : []}
+                  />
+                </div>
+                <p className="text-sm text-muted-foreground mt-2">
+                  Klik op de kaart om de locatie van de werkzaamheden aan te passen
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </div>
+    </Layout>
+  );
+}
