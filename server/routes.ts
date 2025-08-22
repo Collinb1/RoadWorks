@@ -386,25 +386,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
         title: "Wegbeheer Meldingen",
         description: "Actuele wegwerkzaamheden en verkeersmeldingen",
         updated: new Date().toISOString(),
-        items: notifications.map((notification: any) => ({
-          id: notification.id,
-          title: notification.title,
-          description: notification.description,
-          location: notification.location,
-          startDate: notification.startDate,
-          endDate: notification.endDate,
-          workType: notification.workType,
-          status: notification.status,
-          alternativeRoute: notification.alternativeRoute,
-          specialNotes: notification.specialNotes,
-          emergencyServicesAccess: notification.emergencyServicesAccess,
-          coordinates: notification.latitude && notification.longitude ? {
-            lat: parseFloat(notification.latitude),
-            lng: parseFloat(notification.longitude)
-          } : null,
-          source: notification.source || 'manual',
-          createdAt: notification.createdAt,
-          updatedAt: notification.updatedAt
+        items: await Promise.all(notifications.map(async (notification: any) => {
+          const documents = await storage.getDocumentsByNotificationId(notification.id);
+          return {
+            id: notification.id,
+            title: notification.title,
+            description: notification.description,
+            location: notification.location,
+            startDate: notification.startDate,
+            endDate: notification.endDate,
+            workType: notification.workType,
+            status: notification.status,
+            alternativeRoute: notification.alternativeRoute,
+            specialNotes: notification.specialNotes,
+            emergencyServicesAccess: notification.emergencyServicesAccess,
+            coordinates: notification.latitude && notification.longitude ? {
+              lat: parseFloat(notification.latitude),
+              lng: parseFloat(notification.longitude)
+            } : null,
+            documents: documents.map((doc: any) => ({
+              id: doc.id,
+              name: doc.name,
+              originalName: doc.originalName,
+              size: doc.size,
+              downloadUrl: `/objects${doc.objectPath}`
+            })),
+            source: notification.source || 'manual',
+            createdAt: notification.createdAt,
+            updatedAt: notification.updatedAt
+          };
         }))
       };
 
@@ -443,25 +453,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
         title: "Wegbeheer Meldingen - Vandaag",
         description: "Wegwerkzaamheden die vandaag beginnen",
         updated: new Date().toISOString(),
-        items: todaysNotifications.map((notification: any) => ({
-          id: notification.id,
-          title: notification.title,
-          description: notification.description,
-          location: notification.location,
-          startDate: notification.startDate,
-          endDate: notification.endDate,
-          workType: notification.workType,
-          status: notification.status,
-          alternativeRoute: notification.alternativeRoute,
-          specialNotes: notification.specialNotes,
-          emergencyServicesAccess: notification.emergencyServicesAccess,
-          coordinates: notification.latitude && notification.longitude ? {
-            lat: parseFloat(notification.latitude),
-            lng: parseFloat(notification.longitude)
-          } : null,
-          source: notification.source || 'manual',
-          createdAt: notification.createdAt,
-          updatedAt: notification.updatedAt
+        items: await Promise.all(todaysNotifications.map(async (notification: any) => {
+          const documents = await storage.getDocumentsByNotificationId(notification.id);
+          return {
+            id: notification.id,
+            title: notification.title,
+            description: notification.description,
+            location: notification.location,
+            startDate: notification.startDate,
+            endDate: notification.endDate,
+            workType: notification.workType,
+            status: notification.status,
+            alternativeRoute: notification.alternativeRoute,
+            specialNotes: notification.specialNotes,
+            emergencyServicesAccess: notification.emergencyServicesAccess,
+            coordinates: notification.latitude && notification.longitude ? {
+              lat: parseFloat(notification.latitude),
+              lng: parseFloat(notification.longitude)
+            } : null,
+            documents: documents.map((doc: any) => ({
+              id: doc.id,
+              name: doc.name,
+              originalName: doc.originalName,
+              size: doc.size,
+              downloadUrl: `/objects${doc.objectPath}`
+            })),
+            source: notification.source || 'manual',
+            createdAt: notification.createdAt,
+            updatedAt: notification.updatedAt
+          };
         }))
       };
 
@@ -501,25 +521,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
         title: "Wegbeheer Meldingen - Morgen",
         description: "Wegwerkzaamheden die morgen beginnen",
         updated: new Date().toISOString(),
-        items: tomorrowNotifications.map((notification: any) => ({
-          id: notification.id,
-          title: notification.title,
-          description: notification.description,
-          location: notification.location,
-          startDate: notification.startDate,
-          endDate: notification.endDate,
-          workType: notification.workType,
-          status: notification.status,
-          alternativeRoute: notification.alternativeRoute,
-          specialNotes: notification.specialNotes,
-          emergencyServicesAccess: notification.emergencyServicesAccess,
-          coordinates: notification.latitude && notification.longitude ? {
-            lat: parseFloat(notification.latitude),
-            lng: parseFloat(notification.longitude)
-          } : null,
-          source: notification.source || 'manual',
-          createdAt: notification.createdAt,
-          updatedAt: notification.updatedAt
+        items: await Promise.all(tomorrowNotifications.map(async (notification: any) => {
+          const documents = await storage.getDocumentsByNotificationId(notification.id);
+          return {
+            id: notification.id,
+            title: notification.title,
+            description: notification.description,
+            location: notification.location,
+            startDate: notification.startDate,
+            endDate: notification.endDate,
+            workType: notification.workType,
+            status: notification.status,
+            alternativeRoute: notification.alternativeRoute,
+            specialNotes: notification.specialNotes,
+            emergencyServicesAccess: notification.emergencyServicesAccess,
+            coordinates: notification.latitude && notification.longitude ? {
+              lat: parseFloat(notification.latitude),
+              lng: parseFloat(notification.longitude)
+            } : null,
+            documents: documents.map((doc: any) => ({
+              id: doc.id,
+              name: doc.name,
+              originalName: doc.originalName,
+              size: doc.size,
+              downloadUrl: `/objects${doc.objectPath}`
+            })),
+            source: notification.source || 'manual',
+            createdAt: notification.createdAt,
+            updatedAt: notification.updatedAt
+          };
         }))
       };
 
@@ -630,20 +660,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
         title: "Wegbeheer Meldingen",
         description: "Actuele wegwerkzaamheden en meldingen",
         lastUpdated: new Date().toISOString(),
-        items: notifications.map(notification => ({
-          id: notification.id,
-          title: notification.title,
-          description: notification.description,
-          location: notification.location,
-          startDate: notification.startDate,
-          endDate: notification.endDate,
-          workType: notification.workType,
-          status: notification.status,
-          alternativeRoute: notification.alternativeRoute,
-          coordinates: notification.latitude && notification.longitude ? {
-            lat: parseFloat(notification.latitude),
-            lng: parseFloat(notification.longitude)
-          } : null,
+        items: await Promise.all(notifications.map(async notification => {
+          const documents = await storage.getDocumentsByNotificationId(notification.id);
+          return {
+            id: notification.id,
+            title: notification.title,
+            description: notification.description,
+            location: notification.location,
+            startDate: notification.startDate,
+            endDate: notification.endDate,
+            workType: notification.workType,
+            status: notification.status,
+            alternativeRoute: notification.alternativeRoute,
+            coordinates: notification.latitude && notification.longitude ? {
+              lat: parseFloat(notification.latitude),
+              lng: parseFloat(notification.longitude)
+            } : null,
+            documents: documents.map((doc: any) => ({
+              id: doc.id,
+              name: doc.name,
+              originalName: doc.originalName,
+              size: doc.size,
+              downloadUrl: `/objects${doc.objectPath}`
+            })),
+          };
         })),
       };
 
