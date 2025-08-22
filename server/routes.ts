@@ -490,7 +490,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const objectStorageService = new ObjectStorageService();
-      
+
       // Check if objectPath exists and is valid
       if (!document.objectPath) {
         console.error(`Document ${req.params.documentId} has no objectPath`, {
@@ -520,14 +520,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error downloading document:", error);
       if (error instanceof ObjectNotFoundError) {
-        return res.status(404).json({ 
+        return res.status(404).json({
           message: "Document file not found in storage",
           details: "The file exists in the database but not in object storage. Check bucket configuration.",
           troubleshooting: "Verify PRIVATE_OBJECT_DIR environment variable and bucket setup"
         });
       }
       if (error instanceof Error && error.message.includes("PRIVATE_OBJECT_DIR not set")) {
-        return res.status(500).json({ 
+        return res.status(500).json({
           message: "Object storage not configured",
           details: "Create a bucket in Object Storage tool and set PRIVATE_OBJECT_DIR environment variable"
         });
@@ -626,7 +626,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 shortCode = null;
               }
 
-              const downloadUrl = shortCode 
+              const downloadUrl = shortCode
                 ? `${req.protocol}://${req.get('host')}/s/${shortCode}`
                 : `${req.protocol}://${req.get('host')}/d/${doc.id}`;
 
@@ -707,7 +707,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 shortCode = null;
               }
 
-              const downloadUrl = shortCode 
+              const downloadUrl = shortCode
                 ? `${req.protocol}://${req.get('host')}/s/${shortCode}`
                 : `${req.protocol}://${req.get('host')}/d/${doc.id}`;
 
@@ -789,7 +789,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 shortCode = null;
               }
 
-              const downloadUrl = shortCode 
+              const downloadUrl = shortCode
                 ? `${req.protocol}://${req.get('host')}/s/${shortCode}`
                 : `${req.protocol}://${req.get('host')}/d/${doc.id}`;
 
@@ -963,8 +963,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { body: emailText } = req.body;
 
       if (!emailText || emailText.trim().length < 10) {
-        return res.status(400).json({ 
-          message: "Email tekst is te kort (minimaal 10 karakters)" 
+        return res.status(400).json({
+          message: "Email tekst is te kort (minimaal 10 karakters)"
         });
       }
 
@@ -1038,7 +1038,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 shortCode = null;
               }
 
-              const downloadUrl = shortCode 
+              const downloadUrl = shortCode
                 ? `${req.protocol}://${req.get('host')}/s/${shortCode}`
                 : `${req.protocol}://${req.get('host')}/d/${doc.id}`;
 
@@ -1110,7 +1110,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ success: true, messageId: result.messageId });
     } catch (error) {
       console.error("Error sending email:", error);
-      res.status(500).json({ 
+      res.status(500).json({
         success: false,
         message: "Fout bij versturen email: " + (error instanceof Error ? error.message : String(error))
       });
@@ -1188,6 +1188,67 @@ export async function registerRoutes(app: Express): Promise<Server> {
         success: false,
         message: "Fout bij ophalen email status: " + (error instanceof Error ? error.message : String(error))
       });
+    }
+  });
+
+  // Email configuration endpoint
+  app.post('/api/email/configure', async (req, res) => {
+    try {
+      const { smtpHost, smtpPort, imapHost, imapPort, emailUser, emailPass } = req.body;
+
+      // Validate required fields
+      if (!emailUser || !emailPass) {
+        return res.status(400).json({
+          message: 'Email gebruiker en wachtwoord zijn verplicht'
+        });
+      }
+
+      // Set environment variables (in production deze zouden via Replit Secrets worden ingesteld)
+      process.env.EMAIL_USER = emailUser;
+      process.env.EMAIL_PASS = emailPass;
+      process.env.SMTP_HOST = smtpHost || 'smtp.gmail.com';
+      process.env.SMTP_PORT = smtpPort || '587';
+      process.env.IMAP_HOST = imapHost || 'imap.gmail.com';
+      process.env.IMAP_PORT = imapPort || '993';
+
+      // Reinitialize email service with new configuration
+      await emailService.initialize();
+
+      res.json({
+        message: 'Email configuratie succesvol opgeslagen en geïnitialiseerd',
+        configured: true
+      });
+    } catch (error) {
+      console.error('Error configuring email:', error);
+      res.status(500).json({
+        message: 'Fout bij het configureren van email instellingen'
+      });
+    }
+  });
+
+  // Test email endpoint
+  app.post('/api/email/test', async (req, res) => {
+    try {
+      if (!emailService.isConfigured()) {
+        return res.status(400).json({
+          message: 'Email service is niet geconfigureerd. Stel eerst je email instellingen in.'
+        });
+      }
+
+      const testResult = await emailService.sendEmail(
+        process.env.EMAIL_USER!,
+        'Wegbeheer Email Test',
+        'Dit is een test email vanuit je Wegbeheer applicatie. Als je dit ontvangt, werkt je email configuratie correct!'
+      );
+
+      if (testResult.success) {
+        res.json({ message: 'Test email succesvol verstuurd!' });
+      } else {
+        res.status(500).json({ message: `Test email gefaald: ${testResult.error}` });
+      }
+    } catch (error) {
+      console.error('Error sending test email:', error);
+      res.status(500).json({ message: 'Fout bij het versturen van test email' });
     }
   });
 

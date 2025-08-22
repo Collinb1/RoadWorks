@@ -33,13 +33,33 @@ export default function Settings() {
     refetchInterval: 5000,
   });
 
-  const saveEmailSettings = () => {
-    // In een echte implementatie zou je dit naar de backend sturen
-    // Voor nu tonen we alleen een melding dat gebruikers environment variables moeten instellen
-    toast({
-      title: "Email Instellingen",
-      description: "Stel EMAIL_USER en EMAIL_PASS environment variables in om email functionaliteit te gebruiken.",
-    });
+  const saveEmailSettings = async () => {
+    try {
+      const response = await fetch("/api/email/configure", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(emailSettings),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to save email settings");
+      }
+
+      const result = await response.json();
+      
+      toast({
+        title: "Email Instellingen Opgeslagen",
+        description: result.message || "Email configuratie is bijgewerkt.",
+      });
+    } catch (error) {
+      toast({
+        title: "Fout",
+        description: "Kon email instellingen niet opslaan. Probeer opnieuw.",
+        variant: "destructive",
+      });
+    }
   };
 
   const feedOptions = [
@@ -248,7 +268,31 @@ export default function Settings() {
             <div className="flex gap-2">
               <Button onClick={saveEmailSettings} className="flex-1">
                 <i className="fas fa-save mr-2"></i>
-                Instructies Tonen
+                Configuratie Opslaan
+              </Button>
+              <Button 
+                variant="outline" 
+                onClick={async () => {
+                  try {
+                    const response = await fetch("/api/email/test", { method: "POST" });
+                    const result = await response.json();
+                    toast({
+                      title: response.ok ? "Test Geslaagd" : "Test Gefaald",
+                      description: result.message,
+                      variant: response.ok ? "default" : "destructive"
+                    });
+                  } catch (error) {
+                    toast({
+                      title: "Test Fout",
+                      description: "Kon test email niet versturen",
+                      variant: "destructive"
+                    });
+                  }
+                }}
+                className="flex-1"
+              >
+                <i className="fas fa-paper-plane mr-2"></i>
+                Test Email
               </Button>
               <Button 
                 variant="outline" 
