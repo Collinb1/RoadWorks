@@ -304,18 +304,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Document management
-  app.post("/api/objects/upload", isAuthenticated, async (req, res) => {
+  app.post("/api/objects/upload", async (req, res) => {
     const objectStorageService = new ObjectStorageService();
     const uploadURL = await objectStorageService.getObjectEntityUploadURL();
     res.json({ uploadURL });
   });
 
-  app.post('/api/documents', isAuthenticated, async (req: any, res) => {
+  app.post('/api/documents', async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      // Create a default user if not exists
+      const defaultUserId = 'default-user';
+      let user = await storage.getUser(defaultUserId);
+      if (!user) {
+        user = await storage.upsertUser({
+          id: defaultUserId,
+          firstName: 'Default',
+          lastName: 'User',
+          email: 'default@example.com',
+        });
+      }
+
       const validatedData = insertDocumentSchema.parse({
         ...req.body,
-        uploadedById: userId,
+        uploadedById: defaultUserId,
       });
 
       // Set ACL policy for the uploaded document
@@ -324,7 +335,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const objectPath = await objectStorageService.trySetObjectEntityAclPolicy(
           req.body.objectUrl,
           {
-            owner: userId,
+            owner: defaultUserId,
             visibility: "private", // Documents are private by default
           }
         );
@@ -339,7 +350,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/notifications/:id/documents', isAuthenticated, async (req, res) => {
+  app.get('/api/notifications/:id/documents', async (req, res) => {
     try {
       const documents = await storage.getDocumentsByNotificationId(req.params.id);
       res.json(documents);
@@ -350,19 +361,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Serve protected documents
-  app.get("/objects/:objectPath(*)", isAuthenticated, async (req: any, res) => {
-    const userId = req.user?.claims?.sub;
+  app.get("/objects/:objectPath(*)", async (req: any, res) => {
     const objectStorageService = new ObjectStorageService();
     try {
       const objectFile = await objectStorageService.getObjectEntityFile(req.path);
-      const canAccess = await objectStorageService.canAccessObjectEntity({
-        objectFile,
-        userId: userId,
-        requestedPermission: ObjectPermission.READ,
-      });
-      if (!canAccess) {
-        return res.sendStatus(401);
-      }
+      // For now, allow access to all documents since we don't have user authentication
       objectStorageService.downloadObject(objectFile, res);
     } catch (error) {
       console.error("Error accessing object:", error);

@@ -441,6 +441,59 @@ export default function EditNotification() {
             </CardContent>
           </Card>
 
+          {/* Document Upload */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Documenten Uploaden</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ObjectUploader
+                maxNumberOfFiles={5}
+                maxFileSize={10485760} // 10MB
+                onGetUploadParameters={async () => {
+                  const response = await apiRequest("POST", "/api/objects/upload");
+                  const data = await response.json();
+                  return {
+                    method: "PUT" as const,
+                    url: data.uploadURL,
+                  };
+                }}
+                onComplete={async (result) => {
+                  try {
+                    // Create document records for uploaded files
+                    for (const uploadedFile of result.successful) {
+                      await apiRequest("POST", "/api/documents", {
+                        name: "Document",
+                        originalName: "Uploaded Document",
+                        notificationId: id,
+                        objectUrl: uploadedFile.uploadURL,
+                      });
+                    }
+                    
+                    toast({
+                      title: "Documenten geüpload",
+                      description: `${result.successful.length} bestand(en) succesvol geüpload en gekoppeld`,
+                    });
+                    
+                    // Refresh the page to show new documents
+                    queryClient.invalidateQueries({ queryKey: [`/api/notifications/${id}/documents`] });
+                  } catch (error) {
+                    toast({
+                      title: "Fout",
+                      description: "Documenten geüpload maar koppeling mislukt",
+                      variant: "destructive",
+                    });
+                  }
+                }}
+              >
+                <div className="flex items-center gap-2">
+                  <i className="fas fa-cloud-upload-alt"></i>
+                  <span>Documenten Uploaden</span>
+                </div>
+              </ObjectUploader>
+            </CardContent>
+          </Card>
+
           {/* Map */}
           <div className="space-y-6">
             <Card>
