@@ -140,14 +140,14 @@ export default function Layout({ children }: LayoutProps) {
                   <i className="fas fa-envelope mr-2"></i>
                   Email
                 </a>
-                <a
-                  href="/settings"
+                <button
+                  onClick={() => handleNavigation('/settings')}
                   className="text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium flex items-center"
                   data-testid="nav-settings"
                 >
                   <i className="fas fa-cog mr-2"></i>
                   Instellingen
-                </a>
+                </button>
               </div>
             </div>
             <div className="flex items-center">
@@ -186,7 +186,7 @@ export default function Layout({ children }: LayoutProps) {
                         <i className="fas fa-user mr-2"></i>
                         Profiel
                       </DropdownMenuItem>
-                      <DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleNavigation('/settings')}>
                         <i className="fas fa-cog mr-2"></i>
                         Instellingen
                       </DropdownMenuItem>
