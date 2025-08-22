@@ -1,7 +1,9 @@
 import OpenAI from "openai";
 import { InsertNotification } from "@shared/schema";
 import fs from "fs/promises";
-import pdfParse from "pdf-parse";
+import { createRequire } from "module";
+// Dynamic import to handle CommonJS module compatibility
+let pdfParse: any;
 
 // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
 const openai = new OpenAI({ 
@@ -19,7 +21,20 @@ class AIService {
       const ext = fileName.toLowerCase().split('.').pop();
       
       if (ext === 'pdf') {
-        // Extract text from PDF using pdf-parse
+        // Dynamic import of pdf-parse to handle CommonJS compatibility
+        if (!pdfParse) {
+          try {
+            // Try ES module import first
+            const pdfParseModule = await import('pdf-parse');
+            pdfParse = pdfParseModule.default || pdfParseModule;
+          } catch (importError) {
+            // Fallback to require for CommonJS modules
+            const require = createRequire(import.meta.url);
+            pdfParse = require('pdf-parse');
+          }
+        }
+        
+        // Extract text from PDF
         const data = await pdfParse(dataBuffer);
         return data.text;
       } else if (ext === 'txt') {
