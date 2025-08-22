@@ -284,6 +284,63 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // iPhone JSON Feed - Today's notifications only
+  app.get('/api/feeds/iphone/today', async (req, res) => {
+    try {
+      const notifications = await storage.getActiveNotifications();
+      
+      // Filter notifications that start today
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const tomorrow = new Date(today);
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      
+      const todaysNotifications = notifications.filter((notification: any) => {
+        const startDate = new Date(notification.startDate);
+        return startDate >= today && startDate < tomorrow;
+      });
+      
+      const feedData = {
+        version: "1.0",
+        title: "Wegbeheer Meldingen - Vandaag",
+        description: "Wegwerkzaamheden die vandaag beginnen",
+        updated: new Date().toISOString(),
+        items: todaysNotifications.map((notification: any) => ({
+          id: notification.id,
+          title: notification.title,
+          description: notification.description,
+          location: notification.location,
+          startDate: notification.startDate,
+          endDate: notification.endDate,
+          workType: notification.workType,
+          status: notification.status,
+          alternativeRoute: notification.alternativeRoute,
+          specialNotes: notification.specialNotes,
+          emergencyServicesAccess: notification.emergencyServicesAccess,
+          coordinates: notification.latitude && notification.longitude ? {
+            lat: parseFloat(notification.latitude),
+            lng: parseFloat(notification.longitude)
+          } : null,
+          source: notification.source || 'manual',
+          createdAt: notification.createdAt,
+          updatedAt: notification.updatedAt
+        }))
+      };
+
+      res.setHeader('Content-Type', 'application/json');
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.json(feedData);
+    } catch (error) {
+      console.error("Error generating today's iPhone feed:", error);
+      res.status(500).json({ 
+        error: "Failed to generate today's iPhone feed",
+        version: "1.0",
+        title: "Wegbeheer Meldingen - Vandaag", 
+        items: []
+      });
+    }
+  });
+
   // NDW import management
   app.post('/api/ndw/import', isAuthenticated, async (req, res) => {
     try {
