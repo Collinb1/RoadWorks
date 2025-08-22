@@ -1,0 +1,171 @@
+import { sql } from 'drizzle-orm';
+import {
+  index,
+  jsonb,
+  pgTable,
+  timestamp,
+  varchar,
+  text,
+  boolean,
+  decimal,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { relations } from "drizzle-orm";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod";
+
+// Session storage table (mandatory for Replit Auth)
+export const sessions = pgTable(
+  "sessions",
+  {
+    sid: varchar("sid").primaryKey(),
+    sess: jsonb("sess").notNull(),
+    expire: timestamp("expire").notNull(),
+  },
+  (table) => [index("IDX_session_expire").on(table.expire)],
+);
+
+// User storage table (mandatory for Replit Auth)
+export const users = pgTable("users", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  email: varchar("email").unique(),
+  firstName: varchar("first_name"),
+  lastName: varchar("last_name"),
+  profileImageUrl: varchar("profile_image_url"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Road construction notifications/reports
+export const notifications = pgTable("notifications", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: varchar("title", { length: 255 }).notNull(),
+  description: text("description"),
+  location: varchar("location", { length: 255 }).notNull(),
+  startDate: timestamp("start_date").notNull(),
+  endDate: timestamp("end_date").notNull(),
+  workType: varchar("work_type", { length: 100 }).notNull(),
+  status: varchar("status", { length: 50 }).default('active'),
+  alternativeRoute: text("alternative_route"),
+  specialNotes: text("special_notes"),
+  emergencyServicesAccess: boolean("emergency_services_access").default(true),
+  latitude: decimal("latitude", { precision: 10, scale: 8 }),
+  longitude: decimal("longitude", { precision: 11, scale: 8 }),
+  source: varchar("source", { length: 50 }).default('manual'), // manual, ndw, ai
+  isApproved: boolean("is_approved").default(true),
+  createdById: varchar("created_by_id").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Documents related to notifications
+export const documents = pgTable("documents", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  notificationId: uuid("notification_id").references(() => notifications.id, { onDelete: 'cascade' }),
+  name: varchar("name", { length: 255 }).notNull(),
+  originalName: varchar("original_name", { length: 255 }).notNull(),
+  mimeType: varchar("mime_type", { length: 100 }),
+  size: varchar("size", { length: 50 }),
+  objectPath: varchar("object_path", { length: 500 }).notNull(),
+  uploadedById: varchar("uploaded_by_id").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// NDW API import log
+export const ndwImports = pgTable("ndw_imports", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  externalId: varchar("external_id", { length: 100 }).notNull(),
+  rawData: jsonb("raw_data"),
+  status: varchar("status", { length: 50 }).default('pending'), // pending, approved, rejected
+  notificationId: uuid("notification_id").references(() => notifications.id),
+  reviewedById: varchar("reviewed_by_id").references(() => users.id),
+  importedAt: timestamp("imported_at").defaultNow(),
+  reviewedAt: timestamp("reviewed_at"),
+});
+
+// Communication messages generated
+export const communicationMessages = pgTable("communication_messages", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  notificationId: uuid("notification_id").references(() => notifications.id, { onDelete: 'cascade' }),
+  message: text("message").notNull(),
+  messageType: varchar("message_type", { length: 50 }).default('whatsapp'), // whatsapp, email, export
+  generatedAt: timestamp("generated_at").defaultNow(),
+});
+
+// Define relations
+export const notificationsRelations = relations(notifications, ({ many, one }) => ({
+  documents: many(documents),
+  communicationMessages: many(communicationMessages),
+  createdBy: one(users, {
+    fields: [notifications.createdById],
+    references: [users.id],
+  }),
+  ndwImport: one(ndwImports, {
+    fields: [notifications.id],
+    references: [ndwImports.notificationId],
+  }),
+}));
+
+export const documentsRelations = relations(documents, ({ one }) => ({
+  notification: one(notifications, {
+    fields: [documents.notificationId],
+    references: [notifications.id],
+  }),
+  uploadedBy: one(users, {
+    fields: [documents.uploadedById],
+    references: [users.id],
+  }),
+}));
+
+export const ndwImportsRelations = relations(ndwImports, ({ one }) => ({
+  notification: one(notifications, {
+    fields: [ndwImports.notificationId],
+    references: [notifications.id],
+  }),
+  reviewedBy: one(users, {
+    fields: [ndwImports.reviewedById],
+    references: [users.id],
+  }),
+}));
+
+export const communicationMessagesRelations = relations(communicationMessages, ({ one }) => ({
+  notification: one(notifications, {
+    fields: [communicationMessages.notificationId],
+    references: [notifications.id],
+  }),
+}));
+
+// Insert schemas
+export const insertNotificationSchema = createInsertSchema(notifications).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertDocumentSchema = createInsertSchema(documents).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertNdwImportSchema = createInsertSchema(ndwImports).omit({
+  id: true,
+  importedAt: true,
+  reviewedAt: true,
+});
+
+export const insertCommunicationMessageSchema = createInsertSchema(communicationMessages).omit({
+  id: true,
+  generatedAt: true,
+});
+
+// Types
+export type UpsertUser = typeof users.$inferInsert;
+export type User = typeof users.$inferSelect;
+export type InsertNotification = z.infer<typeof insertNotificationSchema>;
+export type Notification = typeof notifications.$inferSelect;
+export type InsertDocument = z.infer<typeof insertDocumentSchema>;
+export type Document = typeof documents.$inferSelect;
+export type InsertNdwImport = z.infer<typeof insertNdwImportSchema>;
+export type NdwImport = typeof ndwImports.$inferSelect;
+export type InsertCommunicationMessage = z.infer<typeof insertCommunicationMessageSchema>;
+export type CommunicationMessage = typeof communicationMessages.$inferSelect;

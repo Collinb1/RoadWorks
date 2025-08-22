@@ -1,0 +1,370 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { setupAuth, isAuthenticated } from "./replitAuth";
+import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
+import { ObjectPermission } from "./objectAcl";
+import { aiService } from "./aiService";
+import { pdfService } from "./pdfService";
+import { ndwService } from "./ndwService";
+import { insertNotificationSchema, insertDocumentSchema, insertNdwImportSchema } from "@shared/schema";
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Auth middleware
+  await setupAuth(app);
+
+  // Auth routes
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // Dashboard stats
+  app.get('/api/dashboard/stats', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const stats = await storage.getNotificationStats(userId);
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching stats:", error);
+      res.status(500).json({ message: "Failed to fetch stats" });
+    }
+  });
+
+  // Notification CRUD
+  app.get('/api/notifications', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const notifications = await storage.getNotifications(userId);
+      res.json(notifications);
+    } catch (error) {
+      console.error("Error fetching notifications:", error);
+      res.status(500).json({ message: "Failed to fetch notifications" });
+    }
+  });
+
+  app.get('/api/notifications/:id', isAuthenticated, async (req, res) => {
+    try {
+      const notification = await storage.getNotificationById(req.params.id);
+      if (!notification) {
+        return res.status(404).json({ message: "Notification not found" });
+      }
+      res.json(notification);
+    } catch (error) {
+      console.error("Error fetching notification:", error);
+      res.status(500).json({ message: "Failed to fetch notification" });
+    }
+  });
+
+  app.post('/api/notifications', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const validatedData = insertNotificationSchema.parse({
+        ...req.body,
+        createdById: userId,
+      });
+      
+      const notification = await storage.createNotification(validatedData);
+      res.status(201).json(notification);
+    } catch (error) {
+      console.error("Error creating notification:", error);
+      res.status(500).json({ message: "Failed to create notification" });
+    }
+  });
+
+  app.put('/api/notifications/:id', isAuthenticated, async (req, res) => {
+    try {
+      const validatedData = insertNotificationSchema.partial().parse(req.body);
+      const notification = await storage.updateNotification(req.params.id, validatedData);
+      res.json(notification);
+    } catch (error) {
+      console.error("Error updating notification:", error);
+      res.status(500).json({ message: "Failed to update notification" });
+    }
+  });
+
+  app.delete('/api/notifications/:id', isAuthenticated, async (req, res) => {
+    try {
+      await storage.deleteNotification(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting notification:", error);
+      res.status(500).json({ message: "Failed to delete notification" });
+    }
+  });
+
+  // AI text processing
+  app.post('/api/ai/process-text', isAuthenticated, async (req: any, res) => {
+    try {
+      const { text } = req.body;
+      if (!text) {
+        return res.status(400).json({ message: "Text is required" });
+      }
+
+      const userId = req.user.claims.sub;
+      const processedData = await aiService.processEmailText(text);
+      
+      // Create notification from processed data
+      const notification = await storage.createNotification({
+        ...processedData,
+        createdById: userId,
+        source: 'ai',
+      });
+
+      res.json(notification);
+    } catch (error) {
+      console.error("Error processing text with AI:", error);
+      res.status(500).json({ message: "Failed to process text" });
+    }
+  });
+
+  // Communication message generation
+  app.post('/api/notifications/:id/generate-message', isAuthenticated, async (req, res) => {
+    try {
+      const notification = await storage.getNotificationById(req.params.id);
+      if (!notification) {
+        return res.status(404).json({ message: "Notification not found" });
+      }
+
+      const documents = await storage.getDocumentsByNotificationId(req.params.id);
+      const message = await aiService.generateCommunicationMessage(notification, documents);
+      
+      const savedMessage = await storage.createCommunicationMessage({
+        notificationId: req.params.id,
+        message,
+        messageType: req.body.type || 'whatsapp',
+      });
+
+      res.json(savedMessage);
+    } catch (error) {
+      console.error("Error generating communication message:", error);
+      res.status(500).json({ message: "Failed to generate message" });
+    }
+  });
+
+  // Document management
+  app.post("/api/objects/upload", isAuthenticated, async (req, res) => {
+    const objectStorageService = new ObjectStorageService();
+    const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+    res.json({ uploadURL });
+  });
+
+  app.post('/api/documents', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const validatedData = insertDocumentSchema.parse({
+        ...req.body,
+        uploadedById: userId,
+      });
+
+      // Set ACL policy for the uploaded document
+      if (req.body.objectUrl) {
+        const objectStorageService = new ObjectStorageService();
+        const objectPath = await objectStorageService.trySetObjectEntityAclPolicy(
+          req.body.objectUrl,
+          {
+            owner: userId,
+            visibility: "private", // Documents are private by default
+          }
+        );
+        validatedData.objectPath = objectPath;
+      }
+
+      const document = await storage.createDocument(validatedData);
+      res.status(201).json(document);
+    } catch (error) {
+      console.error("Error creating document:", error);
+      res.status(500).json({ message: "Failed to create document" });
+    }
+  });
+
+  app.get('/api/notifications/:id/documents', isAuthenticated, async (req, res) => {
+    try {
+      const documents = await storage.getDocumentsByNotificationId(req.params.id);
+      res.json(documents);
+    } catch (error) {
+      console.error("Error fetching documents:", error);
+      res.status(500).json({ message: "Failed to fetch documents" });
+    }
+  });
+
+  // Serve protected documents
+  app.get("/objects/:objectPath(*)", isAuthenticated, async (req: any, res) => {
+    const userId = req.user?.claims?.sub;
+    const objectStorageService = new ObjectStorageService();
+    try {
+      const objectFile = await objectStorageService.getObjectEntityFile(req.path);
+      const canAccess = await objectStorageService.canAccessObjectEntity({
+        objectFile,
+        userId: userId,
+        requestedPermission: ObjectPermission.READ,
+      });
+      if (!canAccess) {
+        return res.sendStatus(401);
+      }
+      objectStorageService.downloadObject(objectFile, res);
+    } catch (error) {
+      console.error("Error accessing object:", error);
+      if (error instanceof ObjectNotFoundError) {
+        return res.sendStatus(404);
+      }
+      return res.sendStatus(500);
+    }
+  });
+
+  // NDW import management
+  app.post('/api/ndw/import', isAuthenticated, async (req, res) => {
+    try {
+      const data = await ndwService.fetchLatestData();
+      const imports = await ndwService.processImportData(data);
+      
+      // Save imports to database
+      const savedImports = await Promise.all(
+        imports.map(importData => storage.createNdwImport(importData))
+      );
+
+      res.json(savedImports);
+    } catch (error) {
+      console.error("Error importing NDW data:", error);
+      res.status(500).json({ message: "Failed to import NDW data" });
+    }
+  });
+
+  app.get('/api/ndw/pending', isAuthenticated, async (req, res) => {
+    try {
+      const pendingImports = await storage.getPendingNdwImports();
+      res.json(pendingImports);
+    } catch (error) {
+      console.error("Error fetching pending imports:", error);
+      res.status(500).json({ message: "Failed to fetch pending imports" });
+    }
+  });
+
+  app.post('/api/ndw/:id/approve', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { notificationData } = req.body;
+      
+      // Create notification from NDW data
+      const notification = await storage.createNotification({
+        ...notificationData,
+        createdById: userId,
+        source: 'ndw',
+      });
+
+      // Approve the import
+      const approvedImport = await storage.approveNdwImport(
+        req.params.id,
+        userId,
+        notification.id
+      );
+
+      res.json({ import: approvedImport, notification });
+    } catch (error) {
+      console.error("Error approving NDW import:", error);
+      res.status(500).json({ message: "Failed to approve import" });
+    }
+  });
+
+  app.post('/api/ndw/:id/reject', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const rejectedImport = await storage.rejectNdwImport(req.params.id, userId);
+      res.json(rejectedImport);
+    } catch (error) {
+      console.error("Error rejecting NDW import:", error);
+      res.status(500).json({ message: "Failed to reject import" });
+    }
+  });
+
+  // PDF export
+  app.get('/api/notifications/:id/pdf', isAuthenticated, async (req, res) => {
+    try {
+      const notification = await storage.getNotificationById(req.params.id);
+      if (!notification) {
+        return res.status(404).json({ message: "Notification not found" });
+      }
+
+      const documents = await storage.getDocumentsByNotificationId(req.params.id);
+      const pdfBuffer = await pdfService.generateNotificationPDF(notification, documents);
+
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="melding-${notification.id}.pdf"`);
+      res.send(pdfBuffer);
+    } catch (error) {
+      console.error("Error generating PDF:", error);
+      res.status(500).json({ message: "Failed to generate PDF" });
+    }
+  });
+
+  // JSON feeds for external consumption
+  app.get('/api/feed/json', async (req, res) => {
+    try {
+      const notifications = await storage.getNotifications();
+      const feed = {
+        title: "Wegbeheer Meldingen",
+        description: "Actuele wegwerkzaamheden en meldingen",
+        lastUpdated: new Date().toISOString(),
+        items: notifications.map(notification => ({
+          id: notification.id,
+          title: notification.title,
+          description: notification.description,
+          location: notification.location,
+          startDate: notification.startDate,
+          endDate: notification.endDate,
+          workType: notification.workType,
+          status: notification.status,
+          alternativeRoute: notification.alternativeRoute,
+          coordinates: notification.latitude && notification.longitude ? {
+            lat: parseFloat(notification.latitude),
+            lng: parseFloat(notification.longitude)
+          } : null,
+        })),
+      };
+      
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.json(feed);
+    } catch (error) {
+      console.error("Error generating JSON feed:", error);
+      res.status(500).json({ message: "Failed to generate feed" });
+    }
+  });
+
+  // Yodeck display feed
+  app.get('/api/feed/yodeck', async (req, res) => {
+    try {
+      const notifications = await storage.getNotifications();
+      const activeNotifications = notifications
+        .filter(n => n.status === 'active')
+        .slice(0, 10); // Limit for display
+
+      const yodeckData = {
+        title: "Actuele Wegwerkzaamheden",
+        updated: new Date().toLocaleString('nl-NL'),
+        notifications: activeNotifications.map(notification => ({
+          title: notification.title,
+          location: notification.location,
+          period: `${new Date(notification.startDate).toLocaleDateString('nl-NL')} - ${new Date(notification.endDate).toLocaleDateString('nl-NL')}`,
+          workType: notification.workType,
+          alternativeRoute: notification.alternativeRoute,
+          status: notification.status,
+        })),
+      };
+
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.json(yodeckData);
+    } catch (error) {
+      console.error("Error generating Yodeck feed:", error);
+      res.status(500).json({ message: "Failed to generate Yodeck feed" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}

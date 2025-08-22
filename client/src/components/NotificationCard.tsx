@@ -1,0 +1,123 @@
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
+interface NotificationCardProps {
+  notification: {
+    id: string;
+    title: string;
+    location: string;
+    startDate: string;
+    endDate: string;
+    status: string;
+    workType?: string;
+    source?: string;
+  };
+}
+
+export default function NotificationCard({ notification }: NotificationCardProps) {
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case 'active':
+        return <Badge className="bg-yellow-100 text-yellow-800 hover:bg-yellow-200">Actief</Badge>;
+      case 'planned':
+        return <Badge variant="secondary" className="bg-blue-100 text-blue-800 hover:bg-blue-200">Gepland</Badge>;
+      case 'completed':
+        return <Badge className="bg-green-100 text-green-800 hover:bg-green-200">Voltooid</Badge>;
+      case 'cancelled':
+        return <Badge variant="destructive">Geannuleerd</Badge>;
+      default:
+        return <Badge variant="outline">{status}</Badge>;
+    }
+  };
+
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('nl-NL', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
+  };
+
+  const formatTime = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleTimeString('nl-NL', {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  };
+
+  return (
+    <div className="px-6 py-4 hover:bg-muted/50 border-b border-border last:border-b-0">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center min-w-0 flex-1">
+          <div className="flex-shrink-0">
+            {getStatusBadge(notification.status)}
+            {notification.source === 'ndw' && (
+              <Badge variant="outline" className="ml-2 text-blue-600 border-blue-300">
+                <i className="fas fa-cloud-download-alt mr-1 text-xs"></i>
+                NDW
+              </Badge>
+            )}
+          </div>
+          <div className="ml-4 min-w-0 flex-1">
+            <div className="flex items-center">
+              <p className="text-sm font-medium text-foreground truncate" data-testid={`notification-title-${notification.id}`}>
+                {notification.title}
+              </p>
+              <i className="fas fa-map-marker-alt text-muted-foreground ml-2"></i>
+            </div>
+            <p className="text-sm text-muted-foreground" data-testid={`notification-location-${notification.id}`}>
+              {notification.location}
+            </p>
+            <p className="text-xs text-muted-foreground" data-testid={`notification-period-${notification.id}`}>
+              {formatDate(notification.startDate)}, {formatTime(notification.startDate)} - {formatDate(notification.endDate)}, {formatTime(notification.endDate)}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center space-x-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-primary hover:text-primary/80"
+            data-testid={`button-view-${notification.id}`}
+          >
+            <i className="fas fa-eye mr-1"></i>
+            Bekijken
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm" data-testid={`button-actions-${notification.id}`}>
+                <i className="fas fa-ellipsis-v"></i>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem>
+                <i className="fas fa-edit mr-2"></i>
+                Bewerken
+              </DropdownMenuItem>
+              <DropdownMenuItem>
+                <i className="fas fa-share-alt mr-2"></i>
+                Delen
+              </DropdownMenuItem>
+              <DropdownMenuItem>
+                <i className="fas fa-comment-alt mr-2"></i>
+                Bericht Genereren
+              </DropdownMenuItem>
+              <DropdownMenuItem>
+                <i className="fas fa-file-pdf mr-2"></i>
+                PDF Export
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </div>
+    </div>
+  );
+}
