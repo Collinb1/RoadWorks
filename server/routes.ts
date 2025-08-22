@@ -8,6 +8,11 @@ import { aiService } from "./aiService";
 import { pdfService } from "./pdfService";
 import { ndwService } from "./ndwService";
 import { insertNotificationSchema, insertDocumentSchema, insertNdwImportSchema } from "@shared/schema";
+import multer from 'multer';
+import fs from 'fs/promises'; // Use promises for async file operations
+
+// Configure multer for file uploads
+const upload = multer({ dest: 'uploads/' }); // Store uploaded files temporarily
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
@@ -79,7 +84,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...req.body,
         createdById: defaultUserId,
       });
-      
+
       const notification = await storage.createNotification(validatedData);
       res.status(201).json(notification);
     } catch (error) {
@@ -113,6 +118,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/ai/process-text', async (req: any, res) => {
     try {
       const { text } = req.body;
+
       if (!text) {
         return res.status(400).json({ message: "Text is required" });
       }
@@ -129,7 +135,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const processedData = await aiService.processEmailText(text);
-      
+
       // Create notification from processed data
       const notification = await storage.createNotification({
         ...processedData,
@@ -144,6 +150,81 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // AI file processing
+  app.post('/api/ai/process-file', upload.single('file'), async (req: any, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "File is required" });
+      }
+
+      // Create a default user if not exists
+      const defaultUserId = 'default-user';
+      let user = await storage.getUser(defaultUserId);
+      if (!user) {
+        user = await storage.upsertUser({
+          id: defaultUserId,
+          name: 'Default User',
+          email: 'default@example.com',
+        });
+      }
+
+      // Extract text from uploaded file
+      const extractedText = await aiService.extractTextFromFile(req.file.path);
+
+      if (!extractedText || extractedText.trim().length < 10) {
+        // Clean up uploaded file
+        await fs.unlink(req.file.path).catch(() => {});
+        return res.status(400).json({ message: "Kon geen bruikbare tekst uit het bestand halen" });
+      }
+
+      // Process the extracted text with AI
+      const processedData = await aiService.processEmailText(extractedText);
+
+      // Create notification from processed data
+      const notification = await storage.createNotification({
+        ...processedData,
+        createdById: defaultUserId,
+        source: 'ai-file',
+      });
+
+      // Store the original file as a document for this notification
+      const objectStorageService = new ObjectStorageService();
+      const uploadedDocument = await objectStorageService.uploadObject({
+        buffer: await fs.readFile(req.file.path),
+        originalName: req.file.originalname,
+        mimeType: req.file.mimetype,
+        size: req.file.size,
+        userId: defaultUserId,
+      });
+
+      // Create document record
+      await storage.createDocument({
+        name: req.file.originalname,
+        originalName: req.file.originalname,
+        objectPath: uploadedDocument.objectPath,
+        size: req.file.size.toString(),
+        notificationId: notification.id,
+        uploadedById: defaultUserId,
+      });
+
+      // Clean up temporary file
+      await fs.unlink(req.file.path).catch(() => {});
+
+      res.json({ 
+        notification, 
+        extractedText: extractedText.substring(0, 500) + (extractedText.length > 500 ? '...' : ''),
+        documentUploaded: true 
+      });
+    } catch (error) {
+      console.error("Error processing file with AI:", error);
+      // Clean up temporary file on error
+      if (req.file?.path) {
+        await fs.unlink(req.file.path).catch(() => {});
+      }
+      res.status(500).json({ message: "Failed to process file" });
+    }
+  });
+
   // Communication message generation
   app.post('/api/notifications/:id/generate-message', async (req, res) => {
     try {
@@ -154,7 +235,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const documents = await storage.getDocumentsByNotificationId(req.params.id);
       const message = await aiService.generateCommunicationMessage(notification, documents);
-      
+
       const savedMessage = await storage.createCommunicationMessage({
         notificationId: req.params.id,
         message,
@@ -242,7 +323,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/feeds/iphone', async (req, res) => {
     try {
       const notifications = await storage.getActiveNotifications();
-      
+
       const feedData = {
         version: "1.0",
         title: "Wegbeheer Meldingen",
@@ -288,18 +369,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/feeds/iphone/today', async (req, res) => {
     try {
       const notifications = await storage.getActiveNotifications();
-      
+
       // Filter notifications that start today
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       const tomorrow = new Date(today);
       tomorrow.setDate(tomorrow.getDate() + 1);
-      
+
       const todaysNotifications = notifications.filter((notification: any) => {
         const startDate = new Date(notification.startDate);
         return startDate >= today && startDate < tomorrow;
       });
-      
+
       const feedData = {
         version: "1.0",
         title: "Wegbeheer Meldingen - Vandaag",
@@ -345,19 +426,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/feeds/iphone/tomorrow', async (req, res) => {
     try {
       const notifications = await storage.getActiveNotifications();
-      
+
       // Filter notifications that start tomorrow
       const tomorrow = new Date();
       tomorrow.setDate(tomorrow.getDate() + 1);
       tomorrow.setHours(0, 0, 0, 0);
       const dayAfterTomorrow = new Date(tomorrow);
       dayAfterTomorrow.setDate(dayAfterTomorrow.getDate() + 1);
-      
+
       const tomorrowNotifications = notifications.filter((notification: any) => {
         const startDate = new Date(notification.startDate);
         return startDate >= tomorrow && startDate < dayAfterTomorrow;
       });
-      
+
       const feedData = {
         version: "1.0",
         title: "Wegbeheer Meldingen - Morgen",
@@ -404,7 +485,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const data = await ndwService.fetchLatestData();
       const imports = await ndwService.processImportData(data);
-      
+
       // Save imports to database
       const savedImports = await Promise.all(
         imports.map(importData => storage.createNdwImport(importData))
@@ -431,7 +512,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
       const { notificationData } = req.body;
-      
+
       // Create notification from NDW data
       const notification = await storage.createNotification({
         ...notificationData,
@@ -508,7 +589,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           } : null,
         })),
       };
-      
+
       res.setHeader('Access-Control-Allow-Origin', '*');
       res.json(feed);
     } catch (error) {
