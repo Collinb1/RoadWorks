@@ -81,8 +81,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
+      // Convert date strings to Date objects if they exist
+      const processedData = { ...req.body };
+      if (processedData.startDate && typeof processedData.startDate === 'string') {
+        processedData.startDate = new Date(processedData.startDate);
+      }
+      if (processedData.endDate && typeof processedData.endDate === 'string') {
+        processedData.endDate = new Date(processedData.endDate);
+      }
+
       const validatedData = insertNotificationSchema.parse({
-        ...req.body,
+        ...processedData,
         createdById: defaultUserId,
       });
 
@@ -96,7 +105,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put('/api/notifications/:id', async (req, res) => {
     try {
-      const validatedData = insertNotificationSchema.partial().parse(req.body);
+      // Convert date strings to Date objects if they exist
+      const processedData = { ...req.body };
+      if (processedData.startDate && typeof processedData.startDate === 'string') {
+        processedData.startDate = new Date(processedData.startDate);
+      }
+      if (processedData.endDate && typeof processedData.endDate === 'string') {
+        processedData.endDate = new Date(processedData.endDate);
+      }
+      
+      const validatedData = insertNotificationSchema.partial().parse(processedData);
       const notification = await storage.updateNotification(req.params.id, validatedData);
       res.json(notification);
     } catch (error) {
