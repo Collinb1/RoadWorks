@@ -1,7 +1,6 @@
 import OpenAI from "openai";
 import { InsertNotification } from "@shared/schema";
 import fs from "fs/promises";
-import pdfParse from "pdf-parse";
 
 // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
 const openai = new OpenAI({ 
@@ -19,7 +18,8 @@ class AIService {
       const ext = fileName.toLowerCase().split('.').pop();
       
       if (ext === 'pdf') {
-        // Extract text from PDF using pdf-parse
+        // Extract text from PDF using pdf-parse - load dynamically to avoid startup issues
+        const pdfParse = eval('require')("pdf-parse");
         const data = await pdfParse(dataBuffer);
         return data.text;
       } else if (ext === 'txt') {
