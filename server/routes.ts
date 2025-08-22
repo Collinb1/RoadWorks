@@ -434,7 +434,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               name: doc.name,
               originalName: doc.originalName,
               size: doc.size,
-              downloadUrl: `${req.protocol}://${req.get('host')}/f/${doc.id}`
+              downloadUrl: `${req.protocol}://${req.get('host')}/d/${doc.id}`
             })),
             source: notification.source || 'manual',
             createdAt: notification.createdAt,
@@ -501,7 +501,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               name: doc.name,
               originalName: doc.originalName,
               size: doc.size,
-              downloadUrl: `${req.protocol}://${req.get('host')}/f/${doc.id}`
+              downloadUrl: `${req.protocol}://${req.get('host')}/d/${doc.id}`
             })),
             source: notification.source || 'manual',
             createdAt: notification.createdAt,
@@ -569,7 +569,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               name: doc.name,
               originalName: doc.originalName,
               size: doc.size,
-              downloadUrl: `${req.protocol}://${req.get('host')}/f/${doc.id}`
+              downloadUrl: `${req.protocol}://${req.get('host')}/d/${doc.id}`
             })),
             source: notification.source || 'manual',
             createdAt: notification.createdAt,
@@ -706,7 +706,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               name: doc.name,
               originalName: doc.originalName,
               size: doc.size,
-              downloadUrl: `${req.protocol}://${req.get('host')}/f/${doc.id}`
+              downloadUrl: `${req.protocol}://${req.get('host')}/d/${doc.id}`
             })),
           };
         })),
