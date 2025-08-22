@@ -360,6 +360,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Short document download route
+  app.get("/d/:documentId", async (req, res) => {
+    try {
+      const document = await storage.getDocumentById(req.params.documentId);
+      if (!document) {
+        return res.status(404).json({ message: "Document not found" });
+      }
+
+      const objectStorageService = new ObjectStorageService();
+      const objectFile = await objectStorageService.getObjectEntityFile(`/objects/${document.objectPath}`);
+      
+      // Set proper headers for download
+      res.setHeader('Content-Disposition', `attachment; filename="${document.originalName}"`);
+      res.setHeader('Content-Type', 'application/octet-stream');
+      
+      objectStorageService.downloadObject(objectFile, res);
+    } catch (error) {
+      console.error("Error downloading document:", error);
+      if (error instanceof ObjectNotFoundError) {
+        return res.status(404).json({ message: "Document file not found" });
+      }
+      return res.status(500).json({ message: "Failed to download document" });
+    }
+  });
+
   // Serve protected documents
   app.get("/objects/:objectPath(*)", async (req: any, res) => {
     const objectStorageService = new ObjectStorageService();
