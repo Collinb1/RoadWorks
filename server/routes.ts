@@ -31,6 +31,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Object storage health check
+  app.get('/api/object-storage/health', async (req, res) => {
+    try {
+      const objectStorageService = new ObjectStorageService();
+      const health = {
+        configured: {
+          privateObjectDir: !!process.env.PRIVATE_OBJECT_DIR,
+          publicSearchPaths: !!process.env.PUBLIC_OBJECT_SEARCH_PATHS,
+        },
+        values: {
+          privateObjectDir: process.env.PRIVATE_OBJECT_DIR || 'Not set',
+          publicSearchPaths: process.env.PUBLIC_OBJECT_SEARCH_PATHS || 'Not set',
+        },
+        status: 'ok'
+      };
+
+      if (!process.env.PRIVATE_OBJECT_DIR) {
+        health.status = 'error';
+      }
+
+      res.json(health);
+    } catch (error) {
+      console.error("Object storage health check failed:", error);
+      res.status(500).json({
+        status: 'error',
+        message: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
   // Dashboard stats
   app.get('/api/dashboard/stats', async (req: any, res) => {
     try {
@@ -369,13 +399,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Document not found" });
       }
 
+      // Check object storage environment setup
+      if (!process.env.PRIVATE_OBJECT_DIR) {
+        console.error("PRIVATE_OBJECT_DIR environment variable not set");
+        return res.status(500).json({ message: "Object storage not configured - missing PRIVATE_OBJECT_DIR" });
+      }
+
       const objectStorageService = new ObjectStorageService();
       
       // Check if objectPath exists and is valid
       if (!document.objectPath) {
-        console.error(`Document ${req.params.documentId} has no objectPath`);
+        console.error(`Document ${req.params.documentId} has no objectPath`, {
+          documentId: document.id,
+          name: document.name,
+          originalName: document.originalName,
+          uploadedAt: document.createdAt
+        });
         return res.status(404).json({ message: "Document file not found - no file path" });
       }
+
+      // Log diagnostic information
+      console.log(`Attempting to download document:`, {
+        documentId: document.id,
+        objectPath: document.objectPath,
+        privateObjectDir: process.env.PRIVATE_OBJECT_DIR,
+        publicSearchPaths: process.env.PUBLIC_OBJECT_SEARCH_PATHS
+      });
 
       const objectFile = await objectStorageService.getObjectEntityFile(`/objects/${document.objectPath}`);
 
@@ -387,7 +436,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error downloading document:", error);
       if (error instanceof ObjectNotFoundError) {
-        return res.status(404).json({ message: "Document file not found in storage" });
+        return res.status(404).json({ 
+          message: "Document file not found in storage",
+          details: "The file exists in the database but not in object storage. Check bucket configuration.",
+          troubleshooting: "Verify PRIVATE_OBJECT_DIR environment variable and bucket setup"
+        });
+      }
+      if (error instanceof Error && error.message.includes("PRIVATE_OBJECT_DIR not set")) {
+        return res.status(500).json({ 
+          message: "Object storage not configured",
+          details: "Create a bucket in Object Storage tool and set PRIVATE_OBJECT_DIR environment variable"
+        });
       }
       return res.status(500).json({ message: "Failed to download document" });
     }
