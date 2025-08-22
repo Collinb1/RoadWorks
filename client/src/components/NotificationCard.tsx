@@ -6,7 +6,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useNavigate } from "react-router-dom";
+import { useLocation } from "wouter";
 
 interface NotificationCardProps {
   notification: {
@@ -22,7 +22,7 @@ interface NotificationCardProps {
 }
 
 export default function NotificationCard({ notification }: NotificationCardProps) {
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -89,7 +89,7 @@ export default function NotificationCard({ notification }: NotificationCardProps
             variant="ghost"
             size="sm"
             className="text-primary hover:text-primary/80"
-            onClick={() => navigate(`/notifications/${notification.id}`)}
+            onClick={() => setLocation(`/notifications/${notification.id}`)}
             data-testid={`button-view-${notification.id}`}
           >
             <i className="fas fa-eye mr-1"></i>
