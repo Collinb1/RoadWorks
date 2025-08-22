@@ -370,11 +370,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const objectStorageService = new ObjectStorageService();
       const objectFile = await objectStorageService.getObjectEntityFile(`/objects/${document.objectPath}`);
-      
+
       // Set proper headers for download
       res.setHeader('Content-Disposition', `attachment; filename="${document.originalName}"`);
       res.setHeader('Content-Type', 'application/octet-stream');
-      
+
       objectStorageService.downloadObject(objectFile, res);
     } catch (error) {
       console.error("Error downloading document:", error);
@@ -434,7 +434,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               name: doc.name,
               originalName: doc.originalName,
               size: doc.size,
-              downloadUrl: `/d/${doc.id}`
+              downloadUrl: `${req.protocol}://${req.get('host')}/d/${doc.id}`
             })),
             source: notification.source || 'manual',
             createdAt: notification.createdAt,
@@ -501,7 +501,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               name: doc.name,
               originalName: doc.originalName,
               size: doc.size,
-              downloadUrl: `/d/${doc.id}`
+              downloadUrl: `${req.protocol}://${req.get('host')}/d/${doc.id}`
             })),
             source: notification.source || 'manual',
             createdAt: notification.createdAt,
@@ -569,7 +569,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               name: doc.name,
               originalName: doc.originalName,
               size: doc.size,
-              downloadUrl: `/d/${doc.id}`
+              downloadUrl: `${req.protocol}://${req.get('host')}/d/${doc.id}`
             })),
             source: notification.source || 'manual',
             createdAt: notification.createdAt,
@@ -706,7 +706,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               name: doc.name,
               originalName: doc.originalName,
               size: doc.size,
-              downloadUrl: `/d/${doc.id}`
+              downloadUrl: `${req.protocol}://${req.get('host')}/d/${doc.id}`
             })),
           };
         })),
