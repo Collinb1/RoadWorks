@@ -1,0 +1,31 @@
+Ik wil een webapp ontwikkelen waarin ik Wegbeheer-opbrekingen kan invoeren, inclusief de bijbehorende documenten.
+
+De webapp moet als uitvoer bieden:
+	•	een overzicht in een duidelijke lay-out die geschikt is voor verticale narrowcasting via Yodeck.com,
+	•	een feed die door de iPhone Opdrachten-app kan worden opgehaald (bijvoorbeeld in JSON- of ICS-formaat),
+	•	interactieve kaarten waarop de ingevoerde wegopbreking kan worden ingetekend en weergegeven,
+	•	documenten die eenvoudig gedeeld kunnen worden via een link, en
+	•	de mogelijkheid om een PDF-export te genereren van één of meerdere meldingen (bijvoorbeeld voor rapportage of archivering).
+
+Daarnaast wil ik de mogelijkheid hebben om tekst vanuit e-mail of andere bronnen te kopiëren. AI moet deze tekst automatisch omzetten naar een gestructureerde invoer in de webapp en daaruit een communicatiebericht genereren volgens een vast template. Dit communicatiebericht moet ook automatisch de link(s) naar de bijbehorende documenten bevatten en eveneens door de iPhone Opdrachten-app kunnen worden opgehaald.
+
+De webapp moet beveiligd worden met een inlogsysteem met wachtwoord. De inlog moet onthouden kunnen worden (via sessies of tokens), zodat gebruikers niet telkens opnieuw hoeven in te loggen.
+
+Tot slot wil ik ook data kunnen ophalen via de NDW Melvin API in GeoJSON-formaat. Voor elke opgehaalde melding moet ik handmatig kunnen aangeven of deze wel of niet verwerkt moet worden in de app (via een “review/approve”-stap). Goedgekeurde meldingen moeten vervolgens verschijnen in het overzicht, op de kaart, in de feeds, in Yodeck narrowcasting, in de communicatieberichten én in de PDF-export.
+
+
+
+Template communicatiebericht (WhatsApp / mail / export)
+
+*Werkzaamheden [Locatie] [Datum] [Tijd]*
+
+Van [datum + tijd start] tot [datum + tijd eind] vinden er [soort werkzaamheden] plaats aan [locatie].
+Hierdoor is de weg richting [bestemming] afgesloten. Het verkeer kan via [alternatieve route/omleiding] zijn weg vervolgen.
+
+Bijzonderheden: [bijvoorbeeld: éénrichtingsafsluiting, alleen voor fietsers toegankelijk, hinder voor OV, etc.]
+
+Documenten:
+	•	[Naam document 1] → [Documentlink 1]
+	•	[Naam document 2] → [Documentlink 2]
+
+_Specifiek voor hulpdiensten: De Nood- en hulpdiensten kunnen onder OGS gebruik [wel/niet] blijven maken van de normale route._
