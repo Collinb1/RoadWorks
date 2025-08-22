@@ -86,12 +86,20 @@ export class DatabaseStorage implements IStorage {
       .select()
       .from(notifications)
       .orderBy(desc(notifications.createdAt));
-    
+
     if (userId) {
       return await query.where(eq(notifications.createdById, userId));
     }
-    
+
     return await query;
+  }
+
+  async getActiveNotifications(): Promise<Notification[]> {
+    return await db
+      .select()
+      .from(notifications)
+      .where(eq(notifications.status, 'active'))
+      .orderBy(desc(notifications.createdAt));
   }
 
   async getNotificationById(id: string): Promise<Notification | undefined> {
@@ -129,11 +137,11 @@ export class DatabaseStorage implements IStorage {
       .select()
       .from(notifications)
       .where(eq(notifications.status, 'active'));
-    
+
     if (userId) {
       activeWorksQuery = activeWorksQuery.where(eq(notifications.createdById, userId));
     }
-    
+
     const activeWorks = await activeWorksQuery;
 
     // Get pending review (NDW imports)
@@ -152,11 +160,11 @@ export class DatabaseStorage implements IStorage {
           gte(notifications.updatedAt, oneWeekAgo)
         )
       );
-    
+
     if (userId) {
       completedThisWeekQuery = completedThisWeekQuery.where(eq(notifications.createdById, userId));
     }
-    
+
     const completedThisWeek = await completedThisWeekQuery;
 
     // Get total documents

@@ -238,6 +238,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // iPhone JSON Feed
+  app.get('/api/feeds/iphone', async (req, res) => {
+    try {
+      const notifications = await storage.getActiveNotifications();
+      
+      const feedData = {
+        version: "1.0",
+        title: "Wegbeheer Meldingen",
+        description: "Actuele wegwerkzaamheden en verkeersmeldingen",
+        updated: new Date().toISOString(),
+        items: notifications.map((notification: any) => ({
+          id: notification.id,
+          title: notification.title,
+          description: notification.description,
+          location: notification.location,
+          startDate: notification.startDate,
+          endDate: notification.endDate,
+          workType: notification.workType,
+          status: notification.status,
+          alternativeRoute: notification.alternativeRoute,
+          specialNotes: notification.specialNotes,
+          emergencyServicesAccess: notification.emergencyServicesAccess,
+          coordinates: notification.latitude && notification.longitude ? {
+            lat: parseFloat(notification.latitude),
+            lng: parseFloat(notification.longitude)
+          } : null,
+          source: notification.source || 'manual',
+          createdAt: notification.createdAt,
+          updatedAt: notification.updatedAt
+        }))
+      };
+
+      res.setHeader('Content-Type', 'application/json');
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.json(feedData);
+    } catch (error) {
+      console.error("Error generating iPhone feed:", error);
+      res.status(500).json({ 
+        error: "Failed to generate iPhone feed",
+        version: "1.0",
+        title: "Wegbeheer Meldingen", 
+        items: []
+      });
+    }
+  });
+
   // NDW import management
   app.post('/api/ndw/import', isAuthenticated, async (req, res) => {
     try {

@@ -234,7 +234,12 @@ export default function Dashboard() {
                       <i className="fas fa-mobile-alt text-muted-foreground mr-2"></i>
                       <span className="text-sm font-medium">iPhone Feed</span>
                     </div>
-                    <Button variant="secondary" size="sm" data-testid="button-json-feed">
+                    <Button 
+                      variant="secondary" 
+                      size="sm" 
+                      data-testid="button-json-feed"
+                      onClick={() => window.open('/api/feeds/iphone', '_blank')}
+                    >
                       JSON
                     </Button>
                   </div>
