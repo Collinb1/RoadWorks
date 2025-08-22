@@ -179,7 +179,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log("Extracting text from file...");
       // Extract text from uploaded file
-      const extractedText = await aiService.extractTextFromFile(req.file.path);
+      const extractedText = await aiService.extractTextFromFile(req.file.path, req.file.originalname);
       console.log("Extracted text length:", extractedText?.length || 0);
 
       if (!extractedText || extractedText.trim().length < 10) {

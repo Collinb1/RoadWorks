@@ -8,12 +8,14 @@ const openai = new OpenAI({
 });
 
 class AIService {
-  async extractTextFromFile(filePath: string): Promise<string> {
+  async extractTextFromFile(filePath: string, originalName?: string): Promise<string> {
     try {
       const dataBuffer = await fs.readFile(filePath);
       
       // Check file extension to determine how to process
-      const ext = filePath.toLowerCase().split('.').pop();
+      // Use original filename if provided (for multer uploads), otherwise use file path
+      const fileName = originalName || filePath;
+      const ext = fileName.toLowerCase().split('.').pop();
       
       if (ext === 'pdf') {
         // Extract text from PDF using pdf-parse
