@@ -57,14 +57,19 @@ export default function MapComponent({
       const lat = parseFloat(notification.latitude);
       const lng = parseFloat(notification.longitude);
       
+      if (!mapRef.current) return null;
+      
       // Convert lat/lng to pixel position (simplified)
-      const rect = mapRef.current?.getBoundingClientRect();
+      const rect = mapRef.current.getBoundingClientRect();
       if (!rect) return null;
       
       const x = ((lng - mapCenter.lng) / 0.1 + 0.5) * rect.width;
       const y = (0.5 - (lat - mapCenter.lat) / 0.1) * rect.height;
       
-      return { x, y };
+      // Ensure coordinates are within bounds
+      if (x >= 0 && x <= rect.width && y >= 0 && y <= rect.height) {
+        return { x, y };
+      }
     }
     return null;
   };
@@ -87,38 +92,98 @@ export default function MapComponent({
     if (!ctx) return;
 
     const rect = mapRef.current.getBoundingClientRect();
-    canvas.width = rect.width;
-    canvas.height = rect.height;
+    canvas.width = Math.max(800, rect.width);
+    canvas.height = Math.max(600, rect.height);
 
-    // Draw map background
-    ctx.fillStyle = '#f3f4f6';
+    // Draw map background with gradient
+    const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+    gradient.addColorStop(0, '#dbeafe');
+    gradient.addColorStop(1, '#dcfce7');
+    ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Draw grid pattern
+    ctx.strokeStyle = 'rgba(0,0,0,0.1)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x <= canvas.width; x += 20) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, canvas.height);
+      ctx.stroke();
+    }
+    for (let y = 0; y <= canvas.height; y += 20) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(canvas.width, y);
+      ctx.stroke();
+    }
 
     // Add title
     ctx.fillStyle = '#1f2937';
-    ctx.font = 'bold 16px Arial';
-    ctx.fillText('Wegwerkzaamheden Kaart', 20, 30);
+    ctx.font = 'bold 24px Arial';
+    ctx.fillText('Wegwerkzaamheden Kaart', 30, 40);
 
     // Add current date
-    ctx.font = '12px Arial';
+    ctx.font = '14px Arial';
     ctx.fillStyle = '#6b7280';
-    ctx.fillText(`Gegenereerd: ${new Date().toLocaleDateString('nl-NL')}`, 20, 50);
+    ctx.fillText(`Gegenereerd: ${new Date().toLocaleDateString('nl-NL')}`, 30, 70);
+
+    // Add legend
+    ctx.font = '12px Arial';
+    ctx.fillStyle = '#374151';
+    ctx.fillText('Legenda:', canvas.width - 200, 40);
+    
+    // Active marker
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.arc(canvas.width - 180, 60, 6, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.fillStyle = '#374151';
+    ctx.fillText('Actief', canvas.width - 160, 65);
+    
+    // Planned marker
+    ctx.fillStyle = '#3b82f6';
+    ctx.beginPath();
+    ctx.arc(canvas.width - 180, 80, 6, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.fillStyle = '#374151';
+    ctx.fillText('Gepland', canvas.width - 160, 85);
 
     // Draw notification markers
-    displayNotifications.forEach((notification: any) => {
+    displayNotifications.forEach((notification: any, index: number) => {
       const position = getMarkerPosition(notification);
-      if (position) {
+      if (position && position.x >= 0 && position.y >= 0) {
+        // Scale position to canvas size
+        const scaledX = (position.x / rect.width) * canvas.width;
+        const scaledY = (position.y / rect.height) * canvas.height;
+        
         ctx.fillStyle = notification.status === 'active' ? '#ef4444' : '#3b82f6';
         ctx.beginPath();
-        ctx.arc(position.x, position.y, 6, 0, 2 * Math.PI);
+        ctx.arc(scaledX, scaledY, 8, 0, 2 * Math.PI);
         ctx.fill();
         
-        // Add border
+        // Add white border
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 2;
         ctx.stroke();
+        
+        // Add number label
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 10px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText((index + 1).toString(), scaledX, scaledY + 3);
+        ctx.textAlign = 'left';
       }
     });
+
+    // Add Amsterdam center reference
+    ctx.fillStyle = '#10b981';
+    ctx.beginPath();
+    ctx.arc(canvas.width / 2, canvas.height / 2, 4, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.fillStyle = '#374151';
+    ctx.font = '10px Arial';
+    ctx.fillText('Amsterdam', canvas.width / 2 + 10, canvas.height / 2 + 3);
 
     // Export as image
     canvas.toBlob((blob) => {
@@ -127,7 +192,9 @@ export default function MapComponent({
         const a = document.createElement('a');
         a.href = url;
         a.download = `wegwerkzaamheden-kaart-${new Date().toISOString().split('T')[0]}.png`;
+        document.body.appendChild(a);
         a.click();
+        document.body.removeChild(a);
         URL.revokeObjectURL(url);
       }
     });
@@ -159,10 +226,14 @@ export default function MapComponent({
 
         {/* Loading overlay */}
         {!isMapLoaded && (
-          <div className="absolute inset-0 bg-white/80 flex items-center justify-center">
-            <div className="text-center">
-              <i className="fas fa-spinner fa-spin text-2xl text-primary mb-2"></i>
-              <div className="text-sm text-muted-foreground">Kaart laden...</div>
+          <div className="absolute inset-0 bg-white/90 flex items-center justify-center backdrop-blur-sm">
+            <div className="text-center bg-white p-6 rounded-lg shadow-lg">
+              <i className="fas fa-map text-3xl text-primary mb-3"></i>
+              <div className="text-lg font-medium text-gray-900 mb-2">Kaart laden...</div>
+              <div className="text-sm text-gray-600">Een moment geduld</div>
+              <div className="mt-3">
+                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary mx-auto"></div>
+              </div>
             </div>
           </div>
         )}
