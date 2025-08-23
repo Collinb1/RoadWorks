@@ -25,7 +25,7 @@ const notificationSchema = z.object({
   workType: z.string().min(1, "Soort werkzaamheden is verplicht"),
   alternativeRoute: z.string().optional(),
   specialNotes: z.string().optional(),
-  emergencyServicesAccess: z.boolean().default(true),
+  emergencyServicesAccess: z.string().optional(),
   latitude: z.string().optional(),
   longitude: z.string().optional(),
 });
@@ -46,7 +46,7 @@ export default function NewNotification() {
       workType: "",
       alternativeRoute: "",
       specialNotes: "",
-      emergencyServicesAccess: true,
+      emergencyServicesAccess: "",
       latitude: "",
       longitude: "",
     },
@@ -265,20 +265,16 @@ export default function NewNotification() {
                     control={form.control}
                     name="emergencyServicesAccess"
                     render={({ field }) => (
-                      <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                      <FormItem>
+                        <FormLabel>Toegang hulpdiensten</FormLabel>
                         <FormControl>
-                          <Checkbox
-                            checked={field.value}
-                            onCheckedChange={field.onChange}
-                            data-testid="checkbox-emergency-access"
+                          <Textarea
+                            placeholder="Beschrijf de toegankelijkheid voor nood- en hulpdiensten, bijv. 'Hulpdiensten kunnen gebruik maken van de parallelle rijbaan' of 'Toegang alleen mogelijk via omleiding'"
+                            {...field}
+                            data-testid="textarea-emergency-access"
                           />
                         </FormControl>
-                        <div className="space-y-1 leading-none">
-                          <FormLabel>Hulpdiensten kunnen er nog langs</FormLabel>
-                          <p className="text-sm text-muted-foreground">
-                            Kunnen nood- en hulpdiensten nog gebruik maken van de normale route?
-                          </p>
-                        </div>
+                        <FormMessage />
                       </FormItem>
                     )}
                   />

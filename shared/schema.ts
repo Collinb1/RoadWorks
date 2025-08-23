@@ -48,7 +48,7 @@ export const notifications = pgTable("notifications", {
   status: varchar("status", { length: 50 }).default('active'),
   alternativeRoute: text("alternative_route"),
   specialNotes: text("special_notes"),
-  emergencyServicesAccess: boolean("emergency_services_access").default(true),
+  emergencyServicesAccess: text("emergency_services_access"),
   latitude: decimal("latitude", { precision: 10, scale: 8 }),
   longitude: decimal("longitude", { precision: 11, scale: 8 }),
   source: varchar("source", { length: 50 }).default('manual'), // manual, ndw, ai

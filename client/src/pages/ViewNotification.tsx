@@ -168,12 +168,14 @@ export default function ViewNotification() {
                   </div>
                 )}
 
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">Toegang hulpdiensten</label>
-                  <p className="mt-1" data-testid="notification-emergency-access">
-                    {notification.emergencyServicesAccess ? 'Mogelijk' : 'Niet mogelijk'}
-                  </p>
-                </div>
+                {notification.emergencyServicesAccess && (
+                  <div>
+                    <label className="text-sm font-medium text-muted-foreground">Toegang hulpdiensten</label>
+                    <p className="mt-1" data-testid="notification-emergency-access">
+                      {notification.emergencyServicesAccess}
+                    </p>
+                  </div>
+                )}
               </CardContent>
             </Card>
 
