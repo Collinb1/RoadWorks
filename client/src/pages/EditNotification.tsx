@@ -541,7 +541,7 @@ export default function EditNotification() {
                       variant: "destructive",
                     });
                   }
-                }
+                }}
               >
                 <div className="flex items-center gap-2">
                   <i className="fas fa-cloud-upload-alt"></i>
