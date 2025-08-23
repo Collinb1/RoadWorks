@@ -220,8 +220,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put('/api/notifications/:id', async (req, res) => {
     try {
-      console.log("Updating notification:", req.params.id, "with data:", req.body);
-      
       // Convert date strings to Date objects if they exist
       const processedData = { ...req.body };
       if (processedData.startDate && typeof processedData.startDate === 'string') {
@@ -231,36 +229,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         processedData.endDate = new Date(processedData.endDate);
       }
 
-      // Remove route data before validation as it's not part of the schema
-      const { route, ...dataToValidate } = processedData;
-
-      const validatedData = insertNotificationSchema.partial().parse(dataToValidate);
-      
-      // Add route data back after validation
-      const updateData = {
-        ...validatedData,
-        updatedAt: new Date()
-      };
-
-      const notification = await storage.updateNotification(req.params.id, updateData);
-      
-      // Handle route data separately if provided
-      if (route && Array.isArray(route)) {
-        await storage.updateNotificationRoute(req.params.id, route);
-      }
-      
-      // Get the updated notification with route data
-      const updatedNotification = await storage.getNotificationById(req.params.id);
-      
-      console.log("Successfully updated notification:", updatedNotification?.id);
-      res.json(updatedNotification);
+      const validatedData = insertNotificationSchema.partial().parse(processedData);
+      const notification = await storage.updateNotification(req.params.id, validatedData);
+      res.json(notification);
     } catch (error) {
       console.error("Error updating notification:", error);
-      if (error instanceof Error) {
-        res.status(500).json({ message: "Failed to update notification: " + error.message });
-      } else {
-        res.status(500).json({ message: "Failed to update notification" });
-      }
+      res.status(500).json({ message: "Failed to update notification" });
     }
   });
 

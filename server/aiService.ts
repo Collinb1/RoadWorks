@@ -64,7 +64,7 @@ Extraheer de volgende informatie en geef het terug in JSON formaat:
 - workType: soort werkzaamheden (bijv. "asfaltering", "reparatie", "onderhoud")
 - alternativeRoute: alternatieve route beschrijving
 - specialNotes: bijzonderheden
-- emergencyServicesAccess: beschrijving van toegankelijkheid voor nood- en hulpdiensten (bijvoorbeeld: "Hulpdiensten kunnen gebruik maken van de parallelle rijbaan" of "Toegang alleen mogelijk via omleiding")
+- emergencyServicesAccess: boolean - kunnen hulpdiensten er nog langs (true/false)
 
 Tekst om te analyseren:
 ${text}
@@ -99,7 +99,7 @@ Geef alleen JSON terug zonder extra uitleg.
         workType: result.workType || "onderhoud",
         alternativeRoute: result.alternativeRoute || "",
         specialNotes: result.specialNotes || "",
-        emergencyServicesAccess: result.emergencyServicesAccess || "Hulpdiensten kunnen onder OGS gebruik maken van de normale route", // default text
+        emergencyServicesAccess: result.emergencyServicesAccess !== false, // default true
         status: 'active',
         isApproved: true, // AI processed items are auto-approved
       };

@@ -48,10 +48,9 @@ export const notifications = pgTable("notifications", {
   status: varchar("status", { length: 50 }).default('active'),
   alternativeRoute: text("alternative_route"),
   specialNotes: text("special_notes"),
-  emergencyServicesAccess: text("emergency_services_access"),
+  emergencyServicesAccess: boolean("emergency_services_access").default(true),
   latitude: decimal("latitude", { precision: 10, scale: 8 }),
   longitude: decimal("longitude", { precision: 11, scale: 8 }),
-  route: jsonb("route"), // Store route data as JSON
   source: varchar("source", { length: 50 }).default('manual'), // manual, ndw, ai
   isApproved: boolean("is_approved").default(true),
   createdById: varchar("created_by_id").references(() => users.id),

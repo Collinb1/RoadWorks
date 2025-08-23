@@ -32,7 +32,7 @@ export interface IStorage {
   createNotification(notification: InsertNotification): Promise<Notification>;
   getNotifications(userId?: string): Promise<Notification[]>;
   getNotificationById(id: string): Promise<Notification | undefined>;
-  updateNotification(id: string, notification: Partial<InsertNotification>): Promise<Notification | undefined>;
+  updateNotification(id: string, notification: Partial<InsertNotification>): Promise<Notification>;
   deleteNotification(id: string): Promise<void>;
   getNotificationStats(userId?: string): Promise<{
     activeWorks: number;
@@ -124,15 +124,10 @@ export class DatabaseStorage implements IStorage {
     return notification;
   }
 
-  async updateNotification(id: string, notification: Partial<InsertNotification>): Promise<Notification | undefined> {
-    const updateData = {
-      ...notification,
-      updatedAt: new Date()
-    };
-
+  async updateNotification(id: string, notification: Partial<InsertNotification>): Promise<Notification> {
     const [updated] = await db
       .update(notifications)
-      .set(updateData)
+      .set({ ...notification, updatedAt: new Date() })
       .where(eq(notifications.id, id))
       .returning();
     return updated;
@@ -318,13 +313,6 @@ export class DatabaseStorage implements IStorage {
       .from(shortUrls)
       .where(eq(shortUrls.shortCode, shortCode));
     return shortUrl?.documentId || null;
-  }
-
-  async updateNotificationRoute(id: string, route: any[]): Promise<void> {
-    await db
-      .update(notifications)
-      .set({ route })
-      .where(eq(notifications.id, id));
   }
 }
 
