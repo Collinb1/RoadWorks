@@ -319,6 +319,13 @@ export class DatabaseStorage implements IStorage {
       .where(eq(shortUrls.shortCode, shortCode));
     return shortUrl?.documentId || null;
   }
+
+  async updateNotificationRoute(id: string, route: any[]): Promise<void> {
+    await db
+      .update(notifications)
+      .set({ route })
+      .where(eq(notifications.id, id));
+  }
 }
 
 export const storage = new DatabaseStorage();
