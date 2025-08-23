@@ -514,11 +514,14 @@ export default function EditNotification() {
                   try {
                     // Create document records for uploaded files
                     for (const uploadedFile of result.successful) {
+                      // Extract the upload URL without query parameters
+                      const uploadUrl = uploadedFile.uploadURL.split('?')[0];
+                      
                       await apiRequest("POST", "/api/documents", {
-                        name: "Document",
+                        name: "Geüpload Document",
                         originalName: "Geüpload Document",
                         notificationId: id,
-                        objectUrl: uploadedFile.uploadURL,
+                        objectUrl: uploadUrl,
                       });
                     }
                     
@@ -538,7 +541,7 @@ export default function EditNotification() {
                       variant: "destructive",
                     });
                   }
-                }}
+                }
               >
                 <div className="flex items-center gap-2">
                   <i className="fas fa-cloud-upload-alt"></i>
