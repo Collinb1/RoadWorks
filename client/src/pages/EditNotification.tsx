@@ -15,6 +15,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import MapComponent from "@/components/MapComponent";
+import ObjectUploader from "@/components/ObjectUploader";
 import type { Notification } from "@shared/schema";
 
 const notificationSchema = z.object({
