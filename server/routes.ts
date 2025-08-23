@@ -441,7 +441,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Set ACL policy for the uploaded document and get objectPath
       let objectPath = '';
+      console.log('Document creation request body:', JSON.stringify(req.body, null, 2));
+      
       if (req.body.objectUrl) {
+        console.log('Processing objectUrl:', req.body.objectUrl);
         const objectStorageService = new ObjectStorageService();
         objectPath = await objectStorageService.trySetObjectEntityAclPolicy(
           req.body.objectUrl,
@@ -450,6 +453,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
             visibility: "private", // Documents are private by default
           }
         );
+        console.log('Resulting objectPath:', objectPath);
+      } else {
+        console.log('No objectUrl provided in request body');
       }
 
       const validatedData = insertDocumentSchema.parse({
