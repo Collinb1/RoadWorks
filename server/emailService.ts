@@ -80,7 +80,7 @@ class EmailService {
       return;
     }
 
-    this.transporter = nodemailer.createTransporter(config.smtp);
+    this.transporter = nodemailer.createTransport(config.smtp);
     
     // Verify connection
     this.transporter.verify((error, success) => {

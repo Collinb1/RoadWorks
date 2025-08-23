@@ -1212,7 +1212,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       process.env.IMAP_PORT = imapPort || '993';
 
       // Reinitialize email service with new configuration
-      await emailService.initialize();
+      emailService['initializeTransporter']();
 
       res.json({
         message: 'Email configuratie succesvol opgeslagen en geïnitialiseerd',
@@ -1229,23 +1229,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Test email endpoint
   app.post('/api/email/test', async (req, res) => {
     try {
-      if (!emailService.isConfigured()) {
+      const status = emailService.getMonitoringStatus();
+      if (!status.configured) {
         return res.status(400).json({
           message: 'Email service is niet geconfigureerd. Stel eerst je email instellingen in.'
         });
       }
 
-      const testResult = await emailService.sendEmail(
-        process.env.EMAIL_USER!,
-        'Wegbeheer Email Test',
-        'Dit is een test email vanuit je Wegbeheer applicatie. Als je dit ontvangt, werkt je email configuratie correct!'
-      );
+      const testResult = await emailService.sendEmail({
+        to: process.env.EMAIL_USER!,
+        subject: 'Wegbeheer Email Test',
+        text: 'Dit is een test email vanuit je Wegbeheer applicatie. Als je dit ontvangt, werkt je email configuratie correct!'
+      });
 
-      if (testResult.success) {
-        res.json({ message: 'Test email succesvol verstuurd!' });
-      } else {
-        res.status(500).json({ message: `Test email gefaald: ${testResult.error}` });
-      }
+      res.json({ 
+        message: 'Test email succesvol verstuurd!', 
+        messageId: testResult.messageId 
+      });
     } catch (error) {
       console.error('Error sending test email:', error);
       res.status(500).json({ message: 'Fout bij het versturen van test email' });
