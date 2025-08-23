@@ -4,6 +4,7 @@ import {
   documents,
   ndwImports,
   communicationMessages,
+  shortUrls,
   type User,
   type UpsertUser,
   type Notification,
@@ -14,25 +15,12 @@ import {
   type InsertNdwImport,
   type CommunicationMessage,
   type InsertCommunicationMessage,
+  type ShortUrl,
+  type InsertShortUrl,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, or, gte } from "drizzle-orm";
 
-// Assuming shortUrls schema is defined elsewhere and imported.
-// For this example, let's assume it's defined like this:
-// import { shortUrls, type ShortUrl, type InsertShortUrl } from "@shared/schema";
-// If shortUrls is not in @shared/schema, this will need to be adjusted.
-// For now, let's assume it's available and correctly imported.
-
-// Placeholder for shortUrls schema if not already imported and available.
-// In a real scenario, ensure this schema is properly defined and imported.
-const shortUrls = {
-  name: "shortUrls",
-  id: "id", // Assuming 'id' is the primary key column name
-  shortCode: "shortCode",
-  documentId: "documentId",
-  // Add other relevant columns if they exist in your schema
-};
 
 
 export interface IStorage {

@@ -33,8 +33,8 @@ function Router() {
           <Route path="/notifications/:id" component={ViewNotification} />
           <Route path="/notifications/:id/edit" component={EditNotification} />
           <Route path="/notifications/new" component={NewNotification} />
-          <Route path="/email" element={<Email />} />
-          <Route path="/settings" element={<Settings />} />
+          <Route path="/email" component={Email} />
+          <Route path="/settings" component={Settings} />
         </>
       )}
       <Route component={NotFound} />
