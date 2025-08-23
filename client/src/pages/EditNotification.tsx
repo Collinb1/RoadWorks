@@ -131,7 +131,7 @@ export default function EditNotification() {
       queryClient.invalidateQueries({ queryKey: [`/api/notifications/${id}`] });
       queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
-      setLocation(`/notifications/${id}`);
+      setLocation('/dashboard');
     },
     onError: (error) => {
       toast({
