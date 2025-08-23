@@ -26,6 +26,7 @@ function Router() {
       ) : (
         <>
           <Route path="/" component={Dashboard} />
+          <Route path="/dashboard" component={Dashboard} />
           <Route path="/new" component={NewNotification} />
           <Route path="/map" component={MapView} />
           <Route path="/documents" component={DocumentManager} />
