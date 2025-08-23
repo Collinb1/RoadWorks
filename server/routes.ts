@@ -600,6 +600,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         updated: new Date().toISOString(),
         items: await Promise.all(notifications.map(async (notification: any) => {
           const documents = await storage.getDocumentsByNotificationId(notification.id);
+          
+          // Get downloadUrl from first document if available
+          let downloadUrl = null;
+          if (documents.length > 0) {
+            const firstDoc = documents[0];
+            let shortCode;
+            try {
+              shortCode = await UrlShortenerService.createShortUrl(firstDoc.id);
+            } catch (error) {
+              console.warn(`Failed to create short URL for document ${firstDoc.id}:`, error);
+              shortCode = null;
+            }
+            downloadUrl = shortCode
+              ? `${req.protocol}://${req.get('host')}/s/${shortCode}`
+              : `${req.protocol}://${req.get('host')}/d/${firstDoc.id}`;
+          }
+
           return {
             id: notification.id,
             title: notification.title,
@@ -612,31 +629,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
             alternativeRoute: notification.alternativeRoute,
             specialNotes: notification.specialNotes,
             emergencyServicesAccess: notification.emergencyServicesAccess,
+            downloadUrl: downloadUrl,
             coordinates: notification.latitude && notification.longitude ? {
               lat: parseFloat(notification.latitude),
               lng: parseFloat(notification.longitude)
             } : null,
-            documents: await Promise.all(documents.map(async (doc: any) => {
-              let shortCode;
-              try {
-                shortCode = await UrlShortenerService.createShortUrl(doc.id);
-              } catch (error) {
-                console.warn(`Failed to create short URL for document ${doc.id}:`, error);
-                // Fallback to direct download link
-                shortCode = null;
-              }
-
-              const downloadUrl = shortCode
-                ? `${req.protocol}://${req.get('host')}/s/${shortCode}`
-                : `${req.protocol}://${req.get('host')}/d/${doc.id}`;
-
-              return {
-                id: doc.id,
-                name: doc.name,
-                originalName: doc.originalName,
-                size: doc.size,
-                downloadUrl
-              };
+            documents: documents.map((doc: any) => ({
+              id: doc.id,
+              name: doc.name,
+              originalName: doc.originalName,
+              size: doc.size
             })),
             source: notification.source || 'manual',
             createdAt: notification.createdAt,
@@ -682,6 +684,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         updated: new Date().toISOString(),
         items: await Promise.all(todaysNotifications.map(async (notification: any) => {
           const documents = await storage.getDocumentsByNotificationId(notification.id);
+          
+          // Get downloadUrl from first document if available
+          let downloadUrl = null;
+          if (documents.length > 0) {
+            const firstDoc = documents[0];
+            let shortCode;
+            try {
+              shortCode = await UrlShortenerService.createShortUrl(firstDoc.id);
+            } catch (error) {
+              console.warn(`Failed to create short URL for document ${firstDoc.id}:`, error);
+              shortCode = null;
+            }
+            downloadUrl = shortCode
+              ? `${req.protocol}://${req.get('host')}/s/${shortCode}`
+              : `${req.protocol}://${req.get('host')}/d/${firstDoc.id}`;
+          }
+
           return {
             id: notification.id,
             title: notification.title,
@@ -694,30 +713,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
             alternativeRoute: notification.alternativeRoute,
             specialNotes: notification.specialNotes,
             emergencyServicesAccess: notification.emergencyServicesAccess,
+            downloadUrl: downloadUrl,
             coordinates: notification.latitude && notification.longitude ? {
               lat: parseFloat(notification.latitude),
               lng: parseFloat(notification.longitude)
             } : null,
-            documents: await Promise.all(documents.map(async (doc: any) => {
-              let shortCode;
-              try {
-                shortCode = await UrlShortenerService.createShortUrl(doc.id);
-              } catch (error) {
-                console.warn(`Failed to create short URL for document ${doc.id}:`, error);
-                shortCode = null;
-              }
-
-              const downloadUrl = shortCode
-                ? `${req.protocol}://${req.get('host')}/s/${shortCode}`
-                : `${req.protocol}://${req.get('host')}/d/${doc.id}`;
-
-              return {
-                id: doc.id,
-                name: doc.name,
-                originalName: doc.originalName,
-                size: doc.size,
-                downloadUrl
-              };
+            documents: documents.map((doc: any) => ({
+              id: doc.id,
+              name: doc.name,
+              originalName: doc.originalName,
+              size: doc.size
             })),
             source: notification.source || 'manual',
             createdAt: notification.createdAt,
@@ -764,6 +769,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         updated: new Date().toISOString(),
         items: await Promise.all(tomorrowNotifications.map(async (notification: any) => {
           const documents = await storage.getDocumentsByNotificationId(notification.id);
+          
+          // Get downloadUrl from first document if available
+          let downloadUrl = null;
+          if (documents.length > 0) {
+            const firstDoc = documents[0];
+            let shortCode;
+            try {
+              shortCode = await UrlShortenerService.createShortUrl(firstDoc.id);
+            } catch (error) {
+              console.warn(`Failed to create short URL for document ${firstDoc.id}:`, error);
+              shortCode = null;
+            }
+            downloadUrl = shortCode
+              ? `${req.protocol}://${req.get('host')}/s/${shortCode}`
+              : `${req.protocol}://${req.get('host')}/d/${firstDoc.id}`;
+          }
+
           return {
             id: notification.id,
             title: notification.title,
@@ -776,30 +798,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
             alternativeRoute: notification.alternativeRoute,
             specialNotes: notification.specialNotes,
             emergencyServicesAccess: notification.emergencyServicesAccess,
+            downloadUrl: downloadUrl,
             coordinates: notification.latitude && notification.longitude ? {
               lat: parseFloat(notification.latitude),
               lng: parseFloat(notification.longitude)
             } : null,
-            documents: await Promise.all(documents.map(async (doc: any) => {
-              let shortCode;
-              try {
-                shortCode = await UrlShortenerService.createShortUrl(doc.id);
-              } catch (error) {
-                console.warn(`Failed to create short URL for document ${doc.id}:`, error);
-                shortCode = null;
-              }
-
-              const downloadUrl = shortCode
-                ? `${req.protocol}://${req.get('host')}/s/${shortCode}`
-                : `${req.protocol}://${req.get('host')}/d/${doc.id}`;
-
-              return {
-                id: doc.id,
-                name: doc.name,
-                originalName: doc.originalName,
-                size: doc.size,
-                downloadUrl
-              };
+            documents: documents.map((doc: any) => ({
+              id: doc.id,
+              name: doc.name,
+              originalName: doc.originalName,
+              size: doc.size
             })),
             source: notification.source || 'manual',
             createdAt: notification.createdAt,
@@ -1014,6 +1022,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         lastUpdated: new Date().toISOString(),
         items: await Promise.all(notifications.map(async notification => {
           const documents = await storage.getDocumentsByNotificationId(notification.id);
+          
+          // Get downloadUrl from first document if available
+          let downloadUrl = null;
+          if (documents.length > 0) {
+            const firstDoc = documents[0];
+            let shortCode;
+            try {
+              shortCode = await UrlShortenerService.createShortUrl(firstDoc.id);
+            } catch (error) {
+              console.warn(`Failed to create short URL for document ${firstDoc.id}:`, error);
+              shortCode = null;
+            }
+            downloadUrl = shortCode
+              ? `${req.protocol}://${req.get('host')}/s/${shortCode}`
+              : `${req.protocol}://${req.get('host')}/d/${firstDoc.id}`;
+          }
+
           return {
             id: notification.id,
             title: notification.title,
@@ -1024,31 +1049,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
             workType: notification.workType,
             status: notification.status,
             alternativeRoute: notification.alternativeRoute,
+            downloadUrl: downloadUrl,
             coordinates: notification.latitude && notification.longitude ? {
               lat: parseFloat(notification.latitude),
               lng: parseFloat(notification.longitude)
             } : null,
-            documents: await Promise.all(documents.map(async (doc: any) => {
-              let shortCode;
-              try {
-                shortCode = await UrlShortenerService.createShortUrl(doc.id);
-              } catch (error) {
-                console.warn(`Failed to create short URL for document ${doc.id}:`, error);
-                // Fallback to direct download link
-                shortCode = null;
-              }
-
-              const downloadUrl = shortCode
-                ? `${req.protocol}://${req.get('host')}/s/${shortCode}`
-                : `${req.protocol}://${req.get('host')}/d/${doc.id}`;
-
-              return {
-                id: doc.id,
-                name: doc.name,
-                originalName: doc.originalName,
-                size: doc.size,
-                downloadUrl
-              };
+            documents: documents.map((doc: any) => ({
+              id: doc.id,
+              name: doc.name,
+              originalName: doc.originalName,
+              size: doc.size
             })),
           };
         })),
