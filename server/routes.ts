@@ -439,23 +439,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      const validatedData = insertDocumentSchema.parse({
-        ...req.body,
-        uploadedById: defaultUserId,
-      });
-
-      // Set ACL policy for the uploaded document
+      // Set ACL policy for the uploaded document and get objectPath
+      let objectPath = '';
       if (req.body.objectUrl) {
         const objectStorageService = new ObjectStorageService();
-        const objectPath = await objectStorageService.trySetObjectEntityAclPolicy(
+        objectPath = await objectStorageService.trySetObjectEntityAclPolicy(
           req.body.objectUrl,
           {
             owner: defaultUserId,
             visibility: "private", // Documents are private by default
           }
         );
-        validatedData.objectPath = objectPath;
       }
+
+      const validatedData = insertDocumentSchema.parse({
+        ...req.body,
+        uploadedById: defaultUserId,
+        objectPath: objectPath, // Use the converted objectPath instead of objectUrl
+      });
 
       const document = await storage.createDocument(validatedData);
       res.status(201).json(document);
