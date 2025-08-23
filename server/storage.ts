@@ -32,7 +32,7 @@ export interface IStorage {
   createNotification(notification: InsertNotification): Promise<Notification>;
   getNotifications(userId?: string): Promise<Notification[]>;
   getNotificationById(id: string): Promise<Notification | undefined>;
-  updateNotification(id: string, notification: Partial<InsertNotification>): Promise<Notification>;
+  updateNotification(id: string, notification: Partial<InsertNotification>): Promise<Notification | undefined>;
   deleteNotification(id: string): Promise<void>;
   getNotificationStats(userId?: string): Promise<{
     activeWorks: number;
@@ -124,10 +124,15 @@ export class DatabaseStorage implements IStorage {
     return notification;
   }
 
-  async updateNotification(id: string, notification: Partial<InsertNotification>): Promise<Notification> {
+  async updateNotification(id: string, notification: Partial<InsertNotification>): Promise<Notification | undefined> {
+    const updateData = {
+      ...notification,
+      updatedAt: new Date()
+    };
+
     const [updated] = await db
       .update(notifications)
-      .set({ ...notification, updatedAt: new Date() })
+      .set(updateData)
       .where(eq(notifications.id, id))
       .returning();
     return updated;
