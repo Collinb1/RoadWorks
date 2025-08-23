@@ -53,16 +53,22 @@ export function ObjectUploader({
 }: ObjectUploaderProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [selectedFiles, setSelectedFiles] = useState<FileList | null>(null);
 
   const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = event.target.files;
-    if (!files || files.length === 0) return;
+    if (!files || files.length === 0) {
+      setSelectedFiles(null);
+      return;
+    }
 
+    setSelectedFiles(files);
     setIsUploading(true);
     try {
       const file = files[0];
       if (file.size > maxFileSize) {
         alert(`Bestand is te groot. Maximum grootte is ${Math.round(maxFileSize / 1024 / 1024)}MB`);
+        setSelectedFiles(null);
         return;
       }
 
@@ -88,6 +94,7 @@ export function ObjectUploader({
       alert('Upload mislukt');
     } finally {
       setIsUploading(false);
+      setSelectedFiles(null);
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
@@ -116,6 +123,13 @@ export function ObjectUploader({
           <>{children}</>
         )}
       </Button>
+      
+      {selectedFiles && selectedFiles.length > 0 && (
+        <div className="mt-2 text-sm text-muted-foreground">
+          <i className="fas fa-file mr-1"></i>
+          Geselecteerd: {Array.from(selectedFiles).map(file => file.name).join(', ')}
+        </div>
+      )}
     </div>
   );
 }
