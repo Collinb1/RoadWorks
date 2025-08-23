@@ -54,10 +54,11 @@ export class ObjectStorageService {
       )
     );
     if (paths.length === 0) {
-      throw new Error(
-        "PUBLIC_OBJECT_SEARCH_PATHS not set. Create a bucket in 'Object Storage' " +
-          "tool and set PUBLIC_OBJECT_SEARCH_PATHS env var (comma-separated paths)."
+      console.warn(
+        "PUBLIC_OBJECT_SEARCH_PATHS not set. Object storage public files will not be available. " +
+          "Create a bucket in 'Object Storage' tool and set PUBLIC_OBJECT_SEARCH_PATHS env var."
       );
+      return [];
     }
     return paths;
   }
@@ -66,29 +67,39 @@ export class ObjectStorageService {
   getPrivateObjectDir(): string {
     const dir = process.env.PRIVATE_OBJECT_DIR || "";
     if (!dir) {
-      throw new Error(
-        "PRIVATE_OBJECT_DIR not set. Create a bucket in 'Object Storage' " +
-          "tool and set PRIVATE_OBJECT_DIR env var."
+      console.warn(
+        "PRIVATE_OBJECT_DIR not set. Object storage private files will not be available. " +
+          "Create a bucket in 'Object Storage' tool and set PRIVATE_OBJECT_DIR env var."
       );
+      return "";
     }
     return dir;
   }
 
   // Search for a public object from the search paths.
   async searchPublicObject(filePath: string): Promise<File | null> {
-    for (const searchPath of this.getPublicObjectSearchPaths()) {
-      const fullPath = `${searchPath}/${filePath}`;
+    const searchPaths = this.getPublicObjectSearchPaths();
+    if (searchPaths.length === 0) {
+      return null;
+    }
 
-      // Full path format: /<bucket_name>/<object_name>
-      const { bucketName, objectName } = parseObjectPath(fullPath);
-      const bucket = objectStorageClient.bucket(bucketName);
-      const file = bucket.file(objectName);
+    try {
+      for (const searchPath of searchPaths) {
+        const fullPath = `${searchPath}/${filePath}`;
 
-      // Check if file exists
-      const [exists] = await file.exists();
-      if (exists) {
-        return file;
+        // Full path format: /<bucket_name>/<object_name>
+        const { bucketName, objectName } = parseObjectPath(fullPath);
+        const bucket = objectStorageClient.bucket(bucketName);
+        const file = bucket.file(objectName);
+
+        // Check if file exists
+        const [exists] = await file.exists();
+        if (exists) {
+          return file;
+        }
       }
+    } catch (error) {
+      console.warn('Error searching for public object:', error instanceof Error ? error.message : String(error));
     }
 
     return null;
@@ -135,8 +146,7 @@ export class ObjectStorageService {
     const privateObjectDir = this.getPrivateObjectDir();
     if (!privateObjectDir) {
       throw new Error(
-        "PRIVATE_OBJECT_DIR not set. Create a bucket in 'Object Storage' " +
-          "tool and set PRIVATE_OBJECT_DIR env var."
+        "Object storage not configured. PRIVATE_OBJECT_DIR environment variable is required for file uploads."
       );
     }
 
@@ -167,6 +177,11 @@ export class ObjectStorageService {
 
     const entityId = parts.slice(1).join("/");
     let entityDir = this.getPrivateObjectDir();
+    if (!entityDir) {
+      throw new Error(
+        "Object storage not configured. PRIVATE_OBJECT_DIR environment variable is required for file access."
+      );
+    }
     if (!entityDir.endsWith("/")) {
       entityDir = `${entityDir}/`;
     }
@@ -193,6 +208,10 @@ export class ObjectStorageService {
     const rawObjectPath = url.pathname;
   
     let objectEntityDir = this.getPrivateObjectDir();
+    if (!objectEntityDir) {
+      console.warn('Cannot normalize object entity path: PRIVATE_OBJECT_DIR not configured');
+      return rawObjectPath;
+    }
     if (!objectEntityDir.endsWith("/")) {
       objectEntityDir = `${objectEntityDir}/`;
     }
@@ -236,6 +255,11 @@ export class ObjectStorageService {
     userId: string;
   }): Promise<{ objectPath: string; objectName: string }> {
     const privateObjectDir = this.getPrivateObjectDir();
+    if (!privateObjectDir) {
+      throw new Error(
+        "Object storage not configured. PRIVATE_OBJECT_DIR environment variable is required for file uploads."
+      );
+    }
     const objectId = randomUUID();
     const extension = originalName.split('.').pop() || 'bin';
     const objectName = `uploads/${objectId}.${extension}`;
