@@ -16,7 +16,52 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import MapComponent from "@/components/MapComponent";
 import { ObjectUploader } from "@/components/ObjectUploader";
-import type { Notification } from "@shared/schema";
+import type { Notification, Document } from "@shared/schema";
+
+// Component to show existing documents
+function ExistingDocuments({ notificationId }: { notificationId?: string }) {
+  const { data: documents, isLoading } = useQuery<Document[]>({
+    queryKey: [`/api/notifications/${notificationId}/documents`],
+    enabled: !!notificationId,
+  });
+
+  if (isLoading) {
+    return <div className="text-sm text-muted-foreground">Documenten laden...</div>;
+  }
+
+  if (!documents || documents.length === 0) {
+    return <div className="text-sm text-muted-foreground">Nog geen documenten gekoppeld</div>;
+  }
+
+  return (
+    <div>
+      <h4 className="text-sm font-medium mb-2">Bestaande documenten ({documents.length})</h4>
+      <div className="space-y-2">
+        {documents.map((document) => (
+          <div key={document.id} className="flex items-center justify-between p-2 border rounded-lg">
+            <div className="flex items-center space-x-2">
+              <i className="fas fa-file-alt text-muted-foreground text-sm"></i>
+              <div>
+                <div className="text-sm font-medium">{document.name}</div>
+                <div className="text-xs text-muted-foreground">
+                  {document.originalName} {document.size && `• ${document.size}`}
+                </div>
+              </div>
+            </div>
+            <Button 
+              variant="outline" 
+              size="sm"
+              onClick={() => window.open(`/d/${document.id}`, '_blank')}
+            >
+              <i className="fas fa-download mr-1"></i>
+              Download
+            </Button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 const notificationSchema = z.object({
   title: z.string().min(1, "Titel is verplicht"),
@@ -439,13 +484,19 @@ export default function EditNotification() {
             </CardContent>
           </Card>
 
-          {/* Document Upload */}
+          {/* Document Upload and Management */}
           <Card>
             <CardHeader>
-              <CardTitle>Documenten Uploaden</CardTitle>
+              <CardTitle>Documenten Beheer</CardTitle>
             </CardHeader>
-            <CardContent>
-              <ObjectUploader
+            <CardContent className="space-y-4">
+              {/* Show existing documents */}
+              <ExistingDocuments notificationId={id} />
+              
+              {/* Upload new documents */}
+              <div>
+                <h4 className="text-sm font-medium mb-2">Nieuwe documenten uploaden</h4>
+                <ObjectUploader
                 maxNumberOfFiles={5}
                 maxFileSize={10485760} // 10MB
                 onGetUploadParameters={async () => {
@@ -457,12 +508,21 @@ export default function EditNotification() {
                   };
                 }}
                 onComplete={async (result) => {
+                  if (!id) {
+                    toast({
+                      title: "Fout",
+                      description: "Kan documenten niet koppelen: melding ID ontbreekt",
+                      variant: "destructive",
+                    });
+                    return;
+                  }
+
                   try {
                     // Create document records for uploaded files
                     for (const uploadedFile of result.successful) {
                       await apiRequest("POST", "/api/documents", {
                         name: "Document",
-                        originalName: "Uploaded Document",
+                        originalName: "Geüpload Document",
                         notificationId: id,
                         objectUrl: uploadedFile.uploadURL,
                       });
@@ -473,22 +533,25 @@ export default function EditNotification() {
                       description: `${result.successful.length} bestand(en) succesvol geüpload en gekoppeld`,
                     });
                     
-                    // Refresh the page to show new documents
+                    // Refresh queries to show new documents
                     queryClient.invalidateQueries({ queryKey: [`/api/notifications/${id}/documents`] });
+                    queryClient.invalidateQueries({ queryKey: [`/api/notifications/${id}`] });
                   } catch (error) {
+                    console.error("Error linking uploaded documents:", error);
                     toast({
                       title: "Fout",
-                      description: "Documenten geüpload maar koppeling mislukt",
+                      description: "Documenten geüpload maar koppeling mislukt: " + (error instanceof Error ? error.message : "Onbekende fout"),
                       variant: "destructive",
                     });
                   }
-                }}
+                }
               >
                 <div className="flex items-center gap-2">
                   <i className="fas fa-cloud-upload-alt"></i>
                   <span>Documenten Uploaden</span>
                 </div>
               </ObjectUploader>
+              </div>
             </CardContent>
           </Card>
 
