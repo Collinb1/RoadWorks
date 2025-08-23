@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { MapContainer, TileLayer, Marker, Popup, Polyline, useMapEvents, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import type { Notification } from "@shared/schema";
 
 // Fix for default markers
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -112,7 +113,7 @@ export default function MapComponent({
   const [isDrawingLine, setIsDrawingLine] = useState(false);
 
   // Fetch notifications for map markers if not provided
-  const { data: mapNotifications } = useQuery({
+  const { data: mapNotifications } = useQuery<Notification[]>({
     queryKey: ["/api/notifications"],
     enabled: !notifications,
   });

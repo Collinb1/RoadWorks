@@ -86,8 +86,14 @@ export default function EditNotification() {
   const [selectedCoordinates, setSelectedCoordinates] = useState<{ lat: number; lng: number } | null>(null);
   const [roadLines, setRoadLines] = useState<Array<{ id: string; coordinates: [number, number][]; description?: string }>>([]);
 
-  const handleLineAdd = (newLines: Array<{ id: string; coordinates: [number, number][]; description?: string }>) => {
-    setRoadLines(newLines);
+  const handleLineAdd = (coordinates: [number, number][]) => {
+    // Convert coordinates to the road line format
+    const newLine = {
+      id: `line-${Date.now()}`,
+      coordinates,
+      description: "Nieuwe route"
+    };
+    setRoadLines(prev => [...prev, newLine]);
   };
 
   const { data: notification, isLoading, error } = useQuery<Notification>({
@@ -139,15 +145,7 @@ export default function EditNotification() {
         });
       }
 
-      if (notification.route && notification.route.length > 0) {
-        setRoadLines(
-          notification.route.map((line, index) => ({
-            id: line.id || `route-${index}`,
-            coordinates: line.coordinates as [number, number][],
-            description: line.description,
-          }))
-        );
-      }
+      // Remove route initialization since it's not part of the notification schema
     }
   }, [notification, form]);
 
@@ -159,11 +157,7 @@ export default function EditNotification() {
         endDate: new Date(data.endDate).toISOString(),
         latitude: data.latitude || selectedCoordinates?.lat?.toString(),
         longitude: data.longitude || selectedCoordinates?.lng?.toString(),
-        route: roadLines.map(line => ({
-          id: line.id,
-          coordinates: line.coordinates,
-          description: line.description
-        })),
+        // Remove route field since it's not part of the notification schema
       };
 
       return await apiRequest("PUT", `/api/notifications/${id}`, formattedData);
@@ -544,7 +538,7 @@ export default function EditNotification() {
                       variant: "destructive",
                     });
                   }
-                }
+                }}
               >
                 <div className="flex items-center gap-2">
                   <i className="fas fa-cloud-upload-alt"></i>
@@ -568,7 +562,7 @@ export default function EditNotification() {
                     selectedCoordinates={selectedCoordinates}
                     notifications={notification ? [notification] : []}
                     roadLines={roadLines}
-                    onLineAdd={handleLineAdd}
+                    onLineComplete={handleLineAdd}
                   />
                 </div>
                 <p className="text-sm text-muted-foreground mt-2">

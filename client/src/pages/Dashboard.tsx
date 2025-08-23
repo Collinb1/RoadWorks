@@ -10,6 +10,14 @@ import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { useEffect } from "react";
 import { isUnauthorizedError } from "@/lib/authUtils";
+import type { Notification } from "@shared/schema";
+
+type DashboardStats = {
+  activeWorks: number;
+  pendingReview: number;
+  completedThisWeek: number;
+  totalDocuments: number;
+};
 
 export default function Dashboard() {
   const { toast } = useToast();
@@ -30,12 +38,12 @@ export default function Dashboard() {
     }
   }, [isAuthenticated, isLoading, toast]);
 
-  const { data: stats = { activeWorks: 0, pendingReview: 0, completedThisWeek: 0, totalDocuments: 0 }, isLoading: statsLoading } = useQuery({
+  const { data: stats = { activeWorks: 0, pendingReview: 0, completedThisWeek: 0, totalDocuments: 0 }, isLoading: statsLoading } = useQuery<DashboardStats>({
     queryKey: ["/api/dashboard/stats"],
     retry: false,
   });
 
-  const { data: notifications = [], isLoading: notificationsLoading } = useQuery({
+  const { data: notifications = [], isLoading: notificationsLoading } = useQuery<Notification[]>({
     queryKey: ["/api/notifications"],
     retry: false,
   });
