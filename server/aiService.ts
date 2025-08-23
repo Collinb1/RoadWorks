@@ -64,7 +64,7 @@ Extraheer de volgende informatie en geef het terug in JSON formaat:
 - workType: soort werkzaamheden (bijv. "asfaltering", "reparatie", "onderhoud")
 - alternativeRoute: alternatieve route beschrijving
 - specialNotes: bijzonderheden
-- emergencyServicesAccess: boolean - kunnen hulpdiensten er nog langs (true/false)
+- emergencyServicesAccess: tekst beschrijving van de toegankelijkheid voor hulpdiensten (bijv. "Volledige toegang via parallelweg", "Geen toegang tussen 09:00-17:00", "Hulpdiensten kunnen doorrijden")
 
 Tekst om te analyseren:
 ${text}
@@ -99,7 +99,7 @@ Geef alleen JSON terug zonder extra uitleg.
         workType: result.workType || "onderhoud",
         alternativeRoute: result.alternativeRoute || "",
         specialNotes: result.specialNotes || "",
-        emergencyServicesAccess: result.emergencyServicesAccess !== false, // default true
+        emergencyServicesAccess: result.emergencyServicesAccess || "",
         status: 'active',
         isApproved: true, // AI processed items are auto-approved
       };
@@ -127,7 +127,7 @@ ${notification.specialNotes ? `Bijzonderheden: ${notification.specialNotes}` : '
 
 ${documentLinks ? `Documenten:\n${documentLinks}` : ''}
 
-_Specifiek voor hulpdiensten: De Nood- en hulpdiensten kunnen onder OGS gebruik ${notification.emergencyServicesAccess ? 'wel' : 'niet'} blijven maken van de normale route._`;
+_Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'Toegang niet gespecificeerd'}_`;
 
       return template;
     } catch (error) {

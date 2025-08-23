@@ -192,7 +192,7 @@ function NdwImportCard({
       workType: properties.work_type || properties.road_type || 'onderhoud',
       alternativeRoute: properties.alternative_route || '',
       specialNotes: `Geïmporteerd van NDW Melvin API. Externe ID: ${properties.id}`,
-      emergencyServicesAccess: properties.emergency_access !== false,
+      emergencyServicesAccess: properties.emergency_access_description || (properties.emergency_access !== false ? "Toegang mogelijk voor hulpdiensten" : "Geen toegang voor hulpdiensten"),
     };
     
     onApprove({ id: importItem.id, notificationData });

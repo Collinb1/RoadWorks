@@ -51,9 +51,11 @@ class PDFService {
         }
 
         // Emergency services access
-        doc.text('Hulpdiensten toegang:', { underline: true });
-        doc.text(notification.emergencyServicesAccess ? 'Ja, toegang mogelijk' : 'Nee, geen toegang');
-        doc.moveDown();
+        if (notification.emergencyServicesAccess) {
+          doc.text('Hulpdiensten toegang:', { underline: true });
+          doc.text(notification.emergencyServicesAccess);
+          doc.moveDown();
+        }
 
         // Documents
         if (documents.length > 0) {
