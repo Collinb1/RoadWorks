@@ -207,6 +207,28 @@ export default function Settings() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
+                <Label htmlFor="email-user">Email Gebruiker</Label>
+                <Input
+                  id="email-user"
+                  type="email"
+                  value={emailSettings.emailUser}
+                  onChange={(e) => setEmailSettings({...emailSettings, emailUser: e.target.value})}
+                  placeholder="jouw@email.com"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="email-pass">Email Wachtwoord</Label>
+                <Input
+                  id="email-pass"
+                  type="password"
+                  value={emailSettings.emailPass}
+                  onChange={(e) => setEmailSettings({...emailSettings, emailPass: e.target.value})}
+                  placeholder="jouw_app_wachtwoord"
+                />
+              </div>
+              
+              <div className="space-y-2">
                 <Label htmlFor="smtp-host">SMTP Host</Label>
                 <Input
                   id="smtp-host"
