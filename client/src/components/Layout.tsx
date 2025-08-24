@@ -118,37 +118,46 @@ export default function Layout({ children }: LayoutProps) {
                 <img src={logoImage} alt="RAV FL&GV" className="h-10 w-auto mr-3" />
                 <span className="text-xl font-semibold text-gray-900">Wegbeheer Meldingen</span>
               </div>
-              <div className="hidden md:ml-6 md:flex md:space-x-8">
+              <div className="hidden md:ml-6 md:flex md:space-x-2 lg:space-x-4 xl:space-x-8 overflow-hidden">
                 {navigationItems.map((item) => (
                   <button
                     key={item.path}
                     onClick={() => handleNavigation(item.path)}
-                    className={`inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium ${
+                    className={`inline-flex items-center px-1 pt-1 border-b-2 text-xs lg:text-sm font-medium whitespace-nowrap ${
                       isActivePath(item.path)
                         ? "border-primary text-gray-900"
                         : "border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700"
                     }`}
                     data-testid={`nav-desktop-${item.path.replace('/', '') || 'home'}`}
                   >
-                    <i className={`${item.icon} mr-2`}></i>
-                    {item.label}
+                    <i className={`${item.icon} mr-1 lg:mr-2`}></i>
+                    <span className="hidden lg:inline">{item.label}</span>
+                    <span className="lg:hidden">
+                      {item.label === "Dashboard" ? "Dash" : 
+                       item.label === "Nieuwe Melding" ? "Nieuw" :
+                       item.label === "Documenten" ? "Docs" :
+                       item.label === "NDW Import" ? "NDW" :
+                       item.label}
+                    </span>
                   </button>
                 ))}
                 <button
                   onClick={() => handleNavigation('/email')}
-                  className="inline-flex items-center px-1 pt-1 border-b-2 border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 text-sm font-medium"
+                  className="inline-flex items-center px-1 pt-1 border-b-2 border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 text-xs lg:text-sm font-medium whitespace-nowrap"
                   data-testid="nav-email"
                 >
-                  <i className="fas fa-envelope mr-2"></i>
-                  Email
+                  <i className="fas fa-envelope mr-1 lg:mr-2"></i>
+                  <span className="hidden lg:inline">Email</span>
+                  <span className="lg:hidden">Mail</span>
                 </button>
                 <button
                   onClick={() => handleNavigation('/settings')}
-                  className="text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium flex items-center"
+                  className="text-gray-600 hover:text-gray-900 px-1 lg:px-3 py-2 rounded-md text-xs lg:text-sm font-medium flex items-center whitespace-nowrap"
                   data-testid="nav-settings"
                 >
-                  <i className="fas fa-cog mr-2"></i>
-                  Instellingen
+                  <i className="fas fa-cog mr-1 lg:mr-2"></i>
+                  <span className="hidden lg:inline">Instellingen</span>
+                  <span className="lg:hidden">Settings</span>
                 </button>
               </div>
             </div>
