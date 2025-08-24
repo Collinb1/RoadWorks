@@ -46,8 +46,20 @@ export default function Layout({ children }: LayoutProps) {
           <div className="px-4 sm:px-6">
             <div className="flex justify-between h-16">
               <div className="flex items-center">
-                <i className="fas fa-road text-primary text-2xl mr-3"></i>
-                <span className="text-xl font-semibold text-gray-900">Wegbeheer</span>
+                <div className="flex-shrink-0 flex items-center">
+                  <div className="bg-white rounded-lg p-2 shadow-sm mr-3">
+                    <div className="text-center">
+                      <div className="text-lg font-bold text-gray-800 leading-tight">RAV</div>
+                      <div className="text-sm font-semibold text-teal-400 leading-tight">FL&GV</div>
+                      <div className="flex justify-center mt-1">
+                        <div className="w-2 h-1 bg-red-500 mr-1"></div>
+                        <div className="w-2 h-1 bg-red-500 mr-1"></div>
+                        <div className="w-2 h-1 bg-red-500"></div>
+                      </div>
+                    </div>
+                  </div>
+                  <span className="text-xl font-semibold text-gray-900">Wegbeheer</span>
+                </div>
               </div>
               <div className="flex items-center">
                 <DropdownMenu>
@@ -112,9 +124,19 @@ export default function Layout({ children }: LayoutProps) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between h-16">
             <div className="flex items-center">
-              <div className="flex-shrink-0">
-                <i className="fas fa-road text-primary text-2xl mr-3"></i>
-                <span className="text-xl font-semibold text-gray-900">Wegbeheer Meldingen</span>
+              <div className="flex-shrink-0 flex items-center">
+                <div className="bg-white rounded-lg p-2 shadow-sm mr-3">
+                  <div className="text-center">
+                    <div className="text-lg font-bold text-gray-800 leading-tight">RAV</div>
+                    <div className="text-sm font-semibold text-teal-400 leading-tight">FL&GV</div>
+                    <div className="flex justify-center mt-1">
+                      <div className="w-2 h-1 bg-red-500 mr-1"></div>
+                      <div className="w-2 h-1 bg-red-500 mr-1"></div>
+                      <div className="w-2 h-1 bg-red-500"></div>
+                    </div>
+                  </div>
+                </div>
+                <span className="text-xl font-semibold text-gray-900">Wegbeheer</span>
               </div>
               <div className="hidden md:ml-6 md:flex md:space-x-8">
                 {navigationItems.map((item) => (
@@ -152,11 +174,11 @@ export default function Layout({ children }: LayoutProps) {
             </div>
             <div className="flex items-center">
               <div className="flex-shrink-0">
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
-                  className="p-2 rounded-full text-primary hover:bg-primary hover:text-white" 
-                  onClick={() => handleNavigation('/new')} 
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="p-2 rounded-full text-primary hover:bg-primary hover:text-white"
+                  onClick={() => handleNavigation('/new')}
                   data-testid="button-new-notification-header"
                 >
                   <i className="fas fa-plus"></i>
