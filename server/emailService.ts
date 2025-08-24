@@ -4,6 +4,7 @@ import Imap from 'imap';
 import { simpleParser } from 'mailparser';
 import { aiService } from './aiService';
 import { storage } from './storage';
+import { ObjectStorageService } from './objectStorage';
 import { InsertNotification } from '@shared/schema';
 
 interface EmailConfig {
@@ -39,6 +40,13 @@ interface IncomingEmail {
   text: string;
   html?: string;
   attachments?: any[];
+}
+
+interface EmailAttachment {
+  content: Buffer;
+  contentType: string;
+  filename?: string;
+  size?: number;
 }
 
 class EmailService {
@@ -198,6 +206,12 @@ class EmailService {
       });
 
       console.log(`Created notification ${notification.id} from email from ${email.from}`);
+
+      // Process attachments if any
+      if (email.attachments && email.attachments.length > 0) {
+        console.log(`Processing ${email.attachments.length} attachments for notification ${notification.id}`);
+        await this.processEmailAttachments(email.attachments, notification.id, defaultUserId);
+      }
       
       return { notification };
     } catch (error) {
@@ -327,6 +341,7 @@ class EmailService {
                     subject: parsed.subject,
                     text: parsed.text,
                     html: parsed.html || undefined,
+                    attachments: parsed.attachments || [],
                   });
                 }
               } catch (error) {
@@ -415,6 +430,83 @@ class EmailService {
     }
 
     return results;
+  }
+
+  private async processEmailAttachments(attachments: any[], notificationId: string, userId: string): Promise<void> {
+    const objectStorageService = new ObjectStorageService();
+
+    for (const attachment of attachments) {
+      try {
+        // Skip if no content or filename
+        if (!attachment.content || !attachment.filename) {
+          console.log('Skipping attachment without content or filename');
+          continue;
+        }
+
+        // Convert content to Buffer if it's not already
+        const content = Buffer.isBuffer(attachment.content) 
+          ? attachment.content 
+          : Buffer.from(attachment.content);
+
+        // Skip very large files (> 50MB)
+        if (content.length > 52428800) {
+          console.log(`Skipping large attachment: ${attachment.filename} (${content.length} bytes)`);
+          continue;
+        }
+
+        // Determine mime type
+        const mimeType = attachment.contentType || this.getMimeTypeFromFilename(attachment.filename);
+
+        console.log(`Processing attachment: ${attachment.filename} (${content.length} bytes, ${mimeType})`);
+
+        // Upload to object storage
+        const uploadResult = await objectStorageService.uploadBuffer({
+          buffer: content,
+          originalName: attachment.filename,
+          mimeType: mimeType,
+          size: content.length,
+          userId: userId,
+        });
+
+        // Create document record
+        await storage.createDocument({
+          name: attachment.filename,
+          originalName: attachment.filename,
+          objectPath: uploadResult.objectPath,
+          size: content.length.toString(),
+          notificationId: notificationId,
+          uploadedById: userId,
+        });
+
+        console.log(`Successfully saved attachment ${attachment.filename} as document`);
+
+      } catch (error) {
+        console.error(`Error processing attachment ${attachment.filename}:`, error);
+        // Continue processing other attachments even if one fails
+      }
+    }
+  }
+
+  private getMimeTypeFromFilename(filename: string): string {
+    const ext = filename.toLowerCase().split('.').pop();
+    const mimeTypes: { [key: string]: string } = {
+      'pdf': 'application/pdf',
+      'doc': 'application/msword',
+      'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'xls': 'application/vnd.ms-excel',
+      'xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'ppt': 'application/vnd.ms-powerpoint',
+      'pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      'txt': 'text/plain',
+      'jpg': 'image/jpeg',
+      'jpeg': 'image/jpeg',
+      'png': 'image/png',
+      'gif': 'image/gif',
+      'zip': 'application/zip',
+      'rar': 'application/x-rar-compressed',
+    };
+    
+    return mimeTypes[ext || ''] || 'application/octet-stream';
   }
 }
 
