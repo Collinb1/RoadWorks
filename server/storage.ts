@@ -18,7 +18,7 @@ import {
   type ShortUrl,
   type InsertShortUrl,
 } from "@shared/schema";
-import { eq, desc, and, or, gte } from "drizzle-orm";
+import { eq, desc, and, or, gte, lt, ne, count } from "drizzle-orm";
 
 // Import database connection
 import { db } from "./db";
@@ -70,7 +70,6 @@ export interface IStorage {
 
 export class DatabaseStorage implements IStorage {
   // Assuming 'this.db' is initialized in the constructor or available globally.
-  // If not, you might need to pass the db instance to the constructor.
   // For this example, we'll assume 'db' is directly accessible as imported.
 
   async getUser(id: string): Promise<User | undefined> {
@@ -209,6 +208,39 @@ export class DatabaseStorage implements IStorage {
       pendingReview: pendingReview.length,
       completedThisWeek: completedThisWeek.length,
       totalDocuments: totalDocuments.length,
+    };
+  }
+
+  async updateExpiredNotificationsToCompleted(): Promise<{ updatedCount: number; updatedNotifications: any[] }> {
+    const now = new Date();
+
+    // Find notifications that have ended but are not yet completed
+    const expiredNotifications = await this.db.select()
+      .from(notifications)
+      .where(and(
+        lt(notifications.endDate, now),
+        ne(notifications.status, 'completed')
+      ));
+
+    if (expiredNotifications.length === 0) {
+      return { updatedCount: 0, updatedNotifications: [] };
+    }
+
+    // Update all expired notifications to completed status
+    const updatedNotifications = await this.db.update(notifications)
+      .set({ 
+        status: 'completed',
+        updatedAt: now
+      })
+      .where(and(
+        lt(notifications.endDate, now),
+        ne(notifications.status, 'completed')
+      ))
+      .returning();
+
+    return { 
+      updatedCount: updatedNotifications.length, 
+      updatedNotifications 
     };
   }
 

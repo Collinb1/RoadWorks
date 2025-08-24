@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Layout from "@/components/Layout";
 import StatsCard from "@/components/StatsCard";
 import NotificationCard from "@/components/NotificationCard";
@@ -11,6 +11,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useEffect } from "react";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import type { Notification } from "@shared/schema";
+import { apiRequest } from "@/lib/api";
+
 
 type DashboardStats = {
   activeWorks: number;
@@ -20,8 +22,53 @@ type DashboardStats = {
 };
 
 export default function Dashboard() {
+  const { user } = useAuth();
   const { toast } = useToast();
-  const { isAuthenticated, isLoading } = useAuth();
+  const queryClient = useQueryClient();
+
+  // Fetch dashboard stats
+  const { data: stats = { activeWorks: 0, pendingReview: 0, completedThisWeek: 0, totalDocuments: 0 }, isLoading: statsLoading, error: statsError } = useQuery<DashboardStats>({
+    queryKey: ["/api/dashboard/stats"],
+    retry: (failureCount, error) => {
+      if (isUnauthorizedError(error)) {
+        return false;
+      }
+      return failureCount < 3;
+    },
+  });
+
+  // Fetch recent notifications
+  const { data: notifications = [], isLoading: notificationsLoading, error: notificationsError } = useQuery<Notification[]>({
+    queryKey: ["/api/notifications"],
+    retry: (failureCount, error) => {
+      if (isUnauthorizedError(error)) {
+        return false;
+      }
+      return failureCount < 3;
+    },
+  });
+
+  // Mutation for updating expired notifications
+  const updateExpiredMutation = useMutation({
+    mutationFn: () => apiRequest("POST", "/api/notifications/update-expired"),
+    onSuccess: (data) => {
+      toast({
+        title: "Succes",
+        description: data.message,
+      });
+      // Refresh data
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Fout",
+        description: "Kon verlopen meldingen niet bijwerken: " + error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
 
   // Redirect to home if not authenticated
   useEffect(() => {
@@ -37,16 +84,6 @@ export default function Dashboard() {
       return;
     }
   }, [isAuthenticated, isLoading, toast]);
-
-  const { data: stats = { activeWorks: 0, pendingReview: 0, completedThisWeek: 0, totalDocuments: 0 }, isLoading: statsLoading } = useQuery<DashboardStats>({
-    queryKey: ["/api/dashboard/stats"],
-    retry: false,
-  });
-
-  const { data: notifications = [], isLoading: notificationsLoading } = useQuery<Notification[]>({
-    queryKey: ["/api/notifications"],
-    retry: false,
-  });
 
   if (isLoading || !isAuthenticated) {
     return null;
@@ -75,9 +112,21 @@ export default function Dashboard() {
     <Layout>
       <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
         {/* Page Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900" data-testid="text-page-title">Dashboard</h1>
-          <p className="mt-2 text-gray-600">Overzicht van alle wegwerkzaamheden en meldingen</p>
+        <div className="flex justify-between items-center mb-8">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900" data-testid="text-page-title">Dashboard</h1>
+            <p className="mt-2 text-gray-600">Overzicht van alle wegwerkzaamheden en meldingen</p>
+          </div>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              onClick={() => updateExpiredMutation.mutate()}
+              disabled={updateExpiredMutation.isPending}
+            >
+              <i className="fas fa-check-circle mr-2"></i>
+              {updateExpiredMutation.isPending ? "Bijwerken..." : "Verlopen Markeren als Voltooid"}
+            </Button>
+          </div>
         </div>
 
         {/* Stats Cards */}
@@ -135,7 +184,7 @@ export default function Dashboard() {
                       <div className="text-xs text-muted-foreground">Handmatige invoer</div>
                     </div>
                   </Button>
-                  
+
                   <Button
                     variant="outline"
                     className="flex items-center justify-start p-4 h-auto hover:border-primary hover:bg-primary/5"
@@ -148,7 +197,7 @@ export default function Dashboard() {
                       <div className="text-xs text-muted-foreground">Email/tekst importeren</div>
                     </div>
                   </Button>
-                  
+
                   <Button
                     variant="outline"
                     className="flex items-center justify-start p-4 h-auto hover:border-primary hover:bg-primary/5"
@@ -161,7 +210,7 @@ export default function Dashboard() {
                       <div className="text-xs text-muted-foreground">Externe meldingen</div>
                     </div>
                   </Button>
-                  
+
                   <Button
                     variant="outline"
                     className="flex items-center justify-start p-4 h-auto hover:border-primary hover:bg-primary/5"
@@ -243,16 +292,16 @@ export default function Dashboard() {
                       <i className="fas fa-mobile-alt text-muted-foreground mr-2"></i>
                       <span className="text-sm font-medium">iPhone Feed</span>
                     </div>
-                    <Button 
-                      variant="secondary" 
-                      size="sm" 
+                    <Button
+                      variant="secondary"
+                      size="sm"
                       data-testid="button-json-feed"
                       onClick={() => window.open('/api/feeds/iphone', '_blank')}
                     >
                       JSON
                     </Button>
                   </div>
-                  
+
                   <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
                     <div className="flex items-center">
                       <i className="fas fa-tv text-muted-foreground mr-2"></i>
@@ -262,7 +311,7 @@ export default function Dashboard() {
                       Live
                     </Button>
                   </div>
-                  
+
                   <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
                     <div className="flex items-center">
                       <i className="fas fa-file-pdf text-muted-foreground mr-2"></i>

@@ -157,6 +157,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update expired notifications to completed status
+  app.post('/api/notifications/update-expired', async (req, res) => {
+    try {
+      const result = await storage.updateExpiredNotificationsToCompleted();
+      res.json({
+        message: `${result.updatedCount} meldingen bijgewerkt naar status 'voltooid'`,
+        updatedCount: result.updatedCount,
+        updatedNotifications: result.updatedNotifications.map(n => ({
+          id: n.id,
+          title: n.title,
+          location: n.location,
+          endDate: n.endDate,
+          previousStatus: 'active/planned',
+          newStatus: 'completed'
+        }))
+      });
+    } catch (error) {
+      console.error("Error updating expired notifications:", error);
+      res.status(500).json({ message: "Failed to update expired notifications" });
+    }
+  });
+
   // Notification CRUD
   app.get('/api/notifications', async (req: any, res) => {
     try {
