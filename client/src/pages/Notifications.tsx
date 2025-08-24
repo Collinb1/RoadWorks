@@ -1,18 +1,52 @@
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import Layout from "@/components/Layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 import type { Notification } from "@shared/schema";
 
 export default function Notifications() {
   const [, setLocation] = useLocation();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const { data: notifications = [], isLoading } = useQuery<Notification[]>({
     queryKey: ["/api/notifications"],
   });
+
+  const deleteNotificationMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const response = await apiRequest("DELETE", `/api/notifications/${id}`);
+      if (!response.ok) {
+        throw new Error("Failed to delete notification");
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Succes",
+        description: "Melding succesvol verwijderd",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Fout",
+        description: "Kon melding niet verwijderen: " + error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleDelete = (id: string, title: string) => {
+    if (window.confirm(`Weet je zeker dat je de melding "${title}" wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt.`)) {
+      deleteNotificationMutation.mutate(id);
+    }
+  };
 
   const getStatusColor = (status: string) => {
     switch (status?.toLowerCase()) {
@@ -121,6 +155,16 @@ export default function Notifications() {
                       >
                         <i className="fas fa-edit mr-1"></i>
                         Bewerken
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleDelete(notification.id, notification.title)}
+                        disabled={deleteNotificationMutation.isPending}
+                        className="text-red-600 hover:text-red-700 hover:border-red-300"
+                      >
+                        <i className="fas fa-trash mr-1"></i>
+                        {deleteNotificationMutation.isPending ? "..." : "Verwijderen"}
                       </Button>
                     </div>
                   </div>
