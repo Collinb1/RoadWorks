@@ -310,8 +310,11 @@ class EmailService {
     if (!this.imap || !this.isMonitoring) return;
 
     return new Promise((resolve, reject) => {
-      // Search for unseen emails
-      this.imap!.search(['UNSEEN'], (err, results) => {
+      // Search for unseen emails from the last 7 days
+      const sevenDaysAgo = new Date();
+      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+      
+      this.imap!.search(['UNSEEN', ['SINCE', sevenDaysAgo]], (err, results) => {
         if (err) {
           reject(err);
           return;
@@ -336,6 +339,16 @@ class EmailService {
 
               try {
                 if (parsed.from && parsed.text) {
+                  // Skip emails older than 7 days
+                  const emailDate = parsed.date || new Date();
+                  const sevenDaysAgo = new Date();
+                  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+                  
+                  if (emailDate < sevenDaysAgo) {
+                    console.log(`Skipping old email from ${emailDate.toISOString()}: ${parsed.subject}`);
+                    return;
+                  }
+
                   await this.processIncomingEmail({
                     from: Array.isArray(parsed.from) ? parsed.from[0].text || '' : parsed.from.text || '',
                     subject: parsed.subject,
