@@ -73,10 +73,14 @@ Voorbeelden van RELEVANTE content:
 - Verkeersomleidingen door werkzaamheden
 
 Voorbeelden van NIET-RELEVANTE content:
-- Algemene nieuwsbrieven, promoties
-- Persoonlijke emails, vergaderverzoeken
-- Facturen, administratieve berichten
+- Algemene nieuwsbrieven, promoties, reclame
+- Persoonlijke emails, vergaderverzoeken, uitnodigingen
+- Facturen, administratieve berichten, betalingsherinneringen
+- Automatische systeem notificaties
+- Out-of-office replies, vakantie berichten
 - Spam of onzin emails
+- Test emails of duplicaten
+- Marketing emails van bedrijven
 `;
 
       const validationResponse = await openai.chat.completions.create({
@@ -107,7 +111,7 @@ Voorbeelden van NIET-RELEVANTE content:
       console.log('Email validation result:', validation);
 
       // If not road work related or confidence is too low, don't create a notification
-      if (!validation.isRoadWorkRelated || validation.confidence < 70) {
+      if (!validation.isRoadWorkRelated || validation.confidence < 80) {
         console.log(`Email skipped: Not road work related (confidence: ${validation.confidence}%). Reason: ${validation.reason}`);
         return null;
       }

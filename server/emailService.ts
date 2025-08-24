@@ -201,7 +201,7 @@ class EmailService {
         specialNotes,
         createdById: defaultUserId,
         source: 'email-auto',
-        status: 'reviewing',
+        status: 'reviewing', // AI email notifications always need review
         isApproved: false,
       });
 
@@ -286,14 +286,14 @@ class EmailService {
   private startPolling() {
     if (!this.imap || !this.isMonitoring) return;
 
-    // Check for new emails every 30 seconds
+    // Check for new emails every 60 seconds (reduced frequency to prevent spam)
     this.monitoringInterval = setInterval(async () => {
       try {
         await this.checkForNewEmails();
       } catch (error) {
         console.error('Error checking for new emails:', error);
       }
-    }, 30000);
+    }, 60000);
 
     // Also listen for real-time notifications if supported
     this.imap.on('mail', async () => {
@@ -305,6 +305,8 @@ class EmailService {
       }
     });
   }
+
+  private processedEmailIds = new Set<string>();
 
   private async checkForNewEmails(): Promise<void> {
     if (!this.imap || !this.isMonitoring) return;
@@ -327,9 +329,13 @@ class EmailService {
 
         console.log(`Found ${results.length} new emails`);
         
-        const fetch = this.imap!.fetch(results, { bodies: '' });
+        const fetch = this.imap!.fetch(results, { 
+          bodies: '', 
+          markSeen: true, // Mark as seen to prevent reprocessing
+          struct: true 
+        });
         
-        fetch.on('message', (msg) => {
+        fetch.on('message', (msg, seqno) => {
           msg.on('body', (stream) => {
             simpleParser(stream, async (err, parsed) => {
               if (err) {
@@ -339,6 +345,15 @@ class EmailService {
 
               try {
                 if (parsed.from && parsed.text) {
+                  // Create unique email ID based on messageId, from, and subject
+                  const emailId = `${parsed.messageId || seqno}-${parsed.from}-${parsed.subject}-${parsed.date?.getTime()}`;
+                  
+                  // Skip if already processed
+                  if (this.processedEmailIds.has(emailId)) {
+                    console.log(`Skipping already processed email: ${emailId}`);
+                    return;
+                  }
+                  
                   // Skip emails older than 7 days
                   const emailDate = parsed.date || new Date();
                   const sevenDaysAgo = new Date();
@@ -348,6 +363,17 @@ class EmailService {
                     console.log(`Skipping old email from ${emailDate.toISOString()}: ${parsed.subject}`);
                     return;
                   }
+
+                  // Add to processed set
+                  this.processedEmailIds.add(emailId);
+
+                  // Clean up old processed IDs (keep only last 1000)
+                  if (this.processedEmailIds.size > 1000) {
+                    const idsArray = Array.from(this.processedEmailIds);
+                    this.processedEmailIds = new Set(idsArray.slice(-500));
+                  }
+
+                  console.log(`Processing new email from ${parsed.from}: ${parsed.subject}`);
 
                   await this.processIncomingEmail({
                     from: Array.isArray(parsed.from) ? parsed.from[0].text || '' : parsed.from.text || '',
@@ -359,16 +385,23 @@ class EmailService {
                 }
               } catch (error) {
                 console.error('Error processing parsed email:', error);
+                // Remove from processed set if processing failed
+                if (parsed.messageId) {
+                  const emailId = `${parsed.messageId}-${parsed.from}-${parsed.subject}-${parsed.date?.getTime()}`;
+                  this.processedEmailIds.delete(emailId);
+                }
               }
             });
           });
         });
 
         fetch.once('end', () => {
+          console.log('Email fetch completed');
           resolve();
         });
 
         fetch.once('error', (err) => {
+          console.error('Email fetch error:', err);
           reject(err);
         });
       });

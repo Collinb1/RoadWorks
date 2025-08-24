@@ -179,6 +179,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Fix AI notification statuses - set all AI-generated notifications to 'reviewing'
+  app.post('/api/notifications/fix-ai-statuses', async (req, res) => {
+    try {
+      const allNotifications = await storage.getAllNotifications();
+      const aiNotifications = allNotifications.filter(n => 
+        n.source && (n.source.includes('ai') || n.source.includes('email')) && 
+        n.status !== 'reviewing'
+      );
+
+      const updatePromises = aiNotifications.map(n => 
+        storage.updateNotification(n.id, { 
+          status: 'reviewing',
+          isApproved: false 
+        })
+      );
+
+      await Promise.all(updatePromises);
+
+      res.json({
+        message: `${aiNotifications.length} AI-gegenereerde meldingen bijgewerkt naar status 'beoordelen'`,
+        updatedCount: aiNotifications.length,
+        updatedNotifications: aiNotifications.map(n => ({
+          id: n.id,
+          title: n.title,
+          source: n.source,
+          previousStatus: n.status,
+          newStatus: 'reviewing'
+        }))
+      });
+    } catch (error) {
+      console.error("Error fixing AI notification statuses:", error);
+      res.status(500).json({ message: "Failed to fix AI notification statuses" });
+    }
+  });
+
   // Notification CRUD
   app.get('/api/notifications', async (req: any, res) => {
     try {
@@ -307,7 +342,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...processedData,
         createdById: defaultUserId,
         source: 'ai',
-        status: 'reviewing',
+        status: 'reviewing', // AI generated notifications always need review
         isApproved: false,
       });
 
@@ -380,7 +415,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...processedData,
         createdById: defaultUserId,
         source: 'ai-file',
-        status: 'reviewing',
+        status: 'reviewing', // AI generated notifications always need review
         isApproved: false,
       });
       console.log("Notification created:", notification.id);
@@ -1061,7 +1096,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...processedData,
         createdById: defaultUserId,
         source: 'email-simple',
-        status: 'reviewing',
+        status: 'reviewing', // AI email notifications always need review
         isApproved: false,
       });
 
