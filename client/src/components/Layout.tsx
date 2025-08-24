@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useLocation } from "wouter";
 import logoImage from "@assets/IMG_0009_1756028454690.png";
 
 interface LayoutProps {
@@ -19,7 +20,7 @@ interface LayoutProps {
 export default function Layout({ children }: LayoutProps) {
   const { user = null } = useAuth();
   const isMobile = useIsMobile();
-  const [currentPath] = useState(window.location.pathname);
+  const [location, setLocation] = useLocation();
 
   const navigationItems = [
     { path: "/", label: "Dashboard", icon: "fas fa-tachometer-alt" },
@@ -30,13 +31,13 @@ export default function Layout({ children }: LayoutProps) {
   ];
 
   const isActivePath = (path: string) => {
-    if (path === "/" && currentPath === "/") return true;
-    if (path !== "/" && currentPath.startsWith(path)) return true;
+    if (path === "/" && location === "/") return true;
+    if (path !== "/" && location.startsWith(path)) return true;
     return false;
   };
 
   const handleNavigation = (path: string) => {
-    window.location.href = path;
+    setLocation(path);
   };
 
   if (isMobile) {
@@ -133,14 +134,14 @@ export default function Layout({ children }: LayoutProps) {
                     {item.label}
                   </button>
                 ))}
-                <a
-                  href="/email"
+                <button
+                  onClick={() => handleNavigation('/email')}
                   className="inline-flex items-center px-1 pt-1 border-b-2 border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 text-sm font-medium"
                   data-testid="nav-email"
                 >
                   <i className="fas fa-envelope mr-2"></i>
                   Email
-                </a>
+                </button>
                 <button
                   onClick={() => handleNavigation('/settings')}
                   className="text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium flex items-center"
