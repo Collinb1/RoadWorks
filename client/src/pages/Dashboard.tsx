@@ -192,12 +192,25 @@ export default function Dashboard() {
                     variant="outline"
                     className="flex items-center justify-start p-4 h-auto hover:border-primary hover:bg-primary/5"
                     onClick={() => handleQuickAction('ai')}
-                    data-testid="button-ai-processing"
+                    data-testid="button-ai-process"
                   >
-                    <i className="fas fa-robot text-green-500 text-xl mr-3"></i>
+                    <i className="fas fa-robot text-primary text-xl mr-3"></i>
                     <div className="text-left">
-                      <div className="text-sm font-medium">AI Tekst Verwerking</div>
-                      <div className="text-xs text-muted-foreground">Email/tekst importeren</div>
+                      <div className="text-sm font-medium">AI Verwerking</div>
+                      <div className="text-xs text-muted-foreground">Email of bestand uploaden</div>
+                    </div>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="flex items-center justify-start p-4 h-auto hover:border-primary hover:bg-primary/5"
+                    onClick={() => updateExpiredMutation.mutate()}
+                    disabled={updateExpiredMutation.isPending}
+                    data-testid="button-update-expired"
+                  >
+                    <i className="fas fa-clock text-primary text-xl mr-3"></i>
+                    <div className="text-left">
+                      <div className="text-sm font-medium">Verlopen Bijwerken</div>
+                      <div className="text-xs text-muted-foreground">Status van oude meldingen aanpassen</div>
                     </div>
                   </Button>
 

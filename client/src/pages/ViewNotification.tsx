@@ -1,15 +1,20 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams, useLocation } from "wouter";
 import Layout from "@/components/Layout";
 import type { Notification, Document } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/authUtils";
 import MapComponent from "@/components/MapComponent";
 
 export default function ViewNotification() {
   const { id } = useParams();
   const [, setLocation] = useLocation();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const { data: notification, isLoading, error } = useQuery<Notification>({
     queryKey: [`/api/notifications/${id}`],
@@ -18,6 +23,31 @@ export default function ViewNotification() {
   const { data: documents = [] } = useQuery<Document[]>({
     queryKey: [`/api/notifications/${id}/documents`],
     enabled: !!id,
+  });
+
+  const updateStatusMutation = useMutation({
+    mutationFn: async (newStatus: string) => {
+      const response = await apiRequest("PUT", `/api/notifications/${id}`, {
+        status: newStatus,
+      });
+      return await response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Succes",
+        description: "Status succesvol bijgewerkt",
+      });
+      queryClient.invalidateQueries({ queryKey: [`/api/notifications/${id}`] });
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Fout",
+        description: "Kon status niet bijwerken: " + error.message,
+        variant: "destructive",
+      });
+    },
   });
 
   if (isLoading) {
@@ -230,6 +260,24 @@ export default function ViewNotification() {
                 <CardTitle>Acties</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground mb-2 block">Status wijzigen</label>
+                  <Select
+                    value={notification.status || "active"}
+                    onValueChange={(value) => updateStatusMutation.mutate(value)}
+                    disabled={updateStatusMutation.isPending}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="planned">Gepland</SelectItem>
+                      <SelectItem value="active">Actief</SelectItem>
+                      <SelectItem value="completed">Voltooid</SelectItem>
+                      <SelectItem value="cancelled">Geannuleerd</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
                 <Button 
                   className="w-full" 
                   variant="outline"
