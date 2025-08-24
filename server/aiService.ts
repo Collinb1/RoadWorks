@@ -155,7 +155,7 @@ ${emailText}
 
 Geef je antwoord in het volgende JSON formaat:
 {
-  "title": "Korte, duidelijke titel die de wegafsluiting en locatie benoemt",
+  "title": "Titel in formaat: 'Werkzaamheden [datum] - [status/staat] - [plaats]' bijvoorbeeld 'Werkzaamheden 15-01-2024 - Wegafsluiting - Hoofdstraat'",
   "description": "Uitgebreide beschrijving inclusief wegafsluiting details en gevolgen voor verkeer",
   "location": "Specifieke locatie/straatnaam waar de afsluiting plaatsvindt",
   "startDate": "YYYY-MM-DD",
@@ -167,7 +167,10 @@ Geef je antwoord in het volgende JSON formaat:
 }
 
 BELANGRIJKE INSTRUCTIES:
-- Focus op de wegafsluiting aspecten in titel en beschrijving
+- Titel moet ALTIJD dit formaat hebben: "Werkzaamheden [startdatum] - [type werkzaamheden/wegafsluiting] - [locatie]"
+- Bijvoorbeeld: "Werkzaamheden 15-01-2024 - Wegafsluiting - Hoofdstraat Amsterdam"
+- Bijvoorbeeld: "Werkzaamheden 20-02-2024 - Asfaltering - A12 km 25-30"
+- Focus op de wegafsluiting aspecten in beschrijving
 - In specialNotes: vermeld altijd de specifieke wegafsluitingen en periode
 - Zorg dat startDate en endDate zo accuraat mogelijk zijn gebaseerd op de email
 - Als er tijden worden genoemd, neem deze mee in de specialNotes
