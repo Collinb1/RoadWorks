@@ -208,6 +208,7 @@ export default function Dashboard() {
                       variant="ghost"
                       className="text-sm text-primary hover:text-primary/80"
                       data-testid="button-view-all"
+                      onClick={() => window.location.href = '/notifications'}
                     >
                       Alle meldingen bekijken <i className="fas fa-arrow-right ml-1"></i>
                     </Button>
