@@ -124,7 +124,21 @@ export default function ViewNotification() {
               Terug naar Dashboard
             </Button>
             <div className="flex items-center space-x-2">
-              {getStatusBadge(notification.status)}
+              <Select
+                value={notification.status || "active"}
+                onValueChange={(value) => updateStatusMutation.mutate(value)}
+                disabled={updateStatusMutation.isPending}
+              >
+                <SelectTrigger className="w-32">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="planned">Gepland</SelectItem>
+                  <SelectItem value="active">Actief</SelectItem>
+                  <SelectItem value="completed">Voltooid</SelectItem>
+                  <SelectItem value="cancelled">Geannuleerd</SelectItem>
+                </SelectContent>
+              </Select>
               {notification.source && (
                 <Badge variant="outline" className="text-blue-600 border-blue-300">
                   <i className="fas fa-tag mr-1 text-xs"></i>
