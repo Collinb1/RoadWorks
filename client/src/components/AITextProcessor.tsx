@@ -56,14 +56,16 @@ export default function AITextProcessor() {
       const formData = new FormData();
       formData.append('file', file);
       
+      // Use apiRequest instead of direct fetch to ensure proper headers
       const response = await fetch('/api/ai/process-file', {
         method: 'POST',
         body: formData,
+        credentials: 'include', // Include cookies for authentication
       });
       
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to process file');
+        const errorData = await response.json().catch(() => ({ message: 'Unknown error' }));
+        throw new Error(errorData.message || `HTTP ${response.status}: Failed to process file`);
       }
       
       return response.json();
@@ -82,9 +84,23 @@ export default function AITextProcessor() {
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
     },
     onError: (error) => {
+      console.error("File processing error:", error);
+      
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Niet geautoriseerd",
+          description: "Je bent uitgelogd. Opnieuw inloggen...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      
       toast({
         title: "Fout bij bestandsverwerking",
-        description: "Kon bestand niet verwerken: " + error.message,
+        description: "Kon bestand niet verwerken: " + (error.message || "Onbekende fout"),
         variant: "destructive",
       });
     },
@@ -124,29 +140,56 @@ export default function AITextProcessor() {
 
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file) {
-      const allowedTypes = ['application/pdf', 'text/plain', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/msword', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'application/vnd.ms-powerpoint'];
-      
-      if (!allowedTypes.includes(file.type) && !file.name.toLowerCase().match(/\.(pdf|txt|docx|doc|xlsx|xls|pptx|ppt)$/)) {
-        toast({
-          title: "Ongeldig bestandstype",
-          description: "Ondersteunde formaten: PDF, Word, Excel, PowerPoint, TXT",
-          variant: "destructive",
-        });
-        return;
-      }
-      
-      if (file.size > 10 * 1024 * 1024) {
-        toast({
-          title: "Bestand te groot",
-          description: "Maximum bestandsgrootte is 10MB",
-          variant: "destructive",
-        });
-        return;
-      }
-      
-      setSelectedFile(file);
+    if (!file) {
+      setSelectedFile(null);
+      return;
     }
+
+    // Reset input value to allow re-selecting the same file
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+
+    const allowedTypes = [
+      'application/pdf', 
+      'text/plain', 
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 
+      'application/msword', 
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 
+      'application/vnd.ms-excel', 
+      'application/vnd.openxmlformats-officedocument.presentationml.presentation', 
+      'application/vnd.ms-powerpoint'
+    ];
+    
+    const fileExtension = file.name.toLowerCase().split('.').pop();
+    const allowedExtensions = ['pdf', 'txt', 'docx', 'doc', 'xlsx', 'xls', 'pptx', 'ppt'];
+    
+    if (!allowedTypes.includes(file.type) && !allowedExtensions.includes(fileExtension || '')) {
+      toast({
+        title: "Ongeldig bestandstype",
+        description: `Bestandstype '${fileExtension}' wordt niet ondersteund. Ondersteunde formaten: PDF, Word, Excel, PowerPoint, TXT`,
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    if (file.size > 10 * 1024 * 1024) {
+      toast({
+        title: "Bestand te groot",
+        description: `Bestand is ${(file.size / 1024 / 1024).toFixed(1)}MB. Maximum bestandsgrootte is 10MB`,
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    console.log("File selected:", {
+      name: file.name,
+      type: file.type,
+      size: file.size,
+      extension: fileExtension
+    });
+    
+    setSelectedFile(file);
   };
 
   const isProcessing = processTextMutation.isPending || processFileMutation.isPending;
@@ -264,7 +307,7 @@ export default function AITextProcessor() {
             )}
           </Button>
           
-          {inputText && (
+          {(inputText || selectedFile) && (
             <Button
               variant="outline"
               onClick={handleClear}
