@@ -1208,6 +1208,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Configure email settings
+  app.post('/api/email/configure', async (req, res) => {
+    try {
+      const { emailUser, emailPass, smtpHost, smtpPort, imapHost, imapPort } = req.body;
+      
+      if (!emailUser || !emailPass) {
+        return res.status(400).json({
+          success: false,
+          message: "Email gebruiker en wachtwoord zijn verplicht"
+        });
+      }
+
+      emailService.setConfiguration({
+        emailUser,
+        emailPass,
+        smtpHost,
+        smtpPort,
+        imapHost,
+        imapPort
+      });
+
+      res.json({ 
+        success: true, 
+        message: "Email configuratie bijgewerkt" 
+      });
+    } catch (error) {
+      console.error("Error configuring email:", error);
+      res.status(500).json({
+        success: false,
+        message: "Fout bij configureren email: " + (error instanceof Error ? error.message : String(error))
+      });
+    }
+  });
+
   // Email configuration endpoint
   app.post('/api/email/configure', async (req, res) => {
     try {

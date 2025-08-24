@@ -51,7 +51,44 @@ class EmailService {
     this.initializeTransporter();
   }
 
+  private dynamicConfig: Partial<EmailConfig> | null = null;
+
+  setConfiguration(config: {
+    emailUser?: string;
+    emailPass?: string;
+    smtpHost?: string;
+    smtpPort?: string;
+    imapHost?: string;
+    imapPort?: string;
+  }) {
+    this.dynamicConfig = {
+      smtp: {
+        host: config.smtpHost || process.env.SMTP_HOST || 'smtp.gmail.com',
+        port: parseInt(config.smtpPort || process.env.SMTP_PORT || '587'),
+        secure: process.env.SMTP_SECURE === 'true',
+        auth: {
+          user: config.emailUser || process.env.EMAIL_USER || '',
+          pass: config.emailPass || process.env.EMAIL_PASS || '',
+        },
+      },
+      imap: {
+        host: config.imapHost || process.env.IMAP_HOST || 'imap.gmail.com',
+        port: parseInt(config.imapPort || process.env.IMAP_PORT || '993'),
+        tls: process.env.IMAP_TLS !== 'false',
+        user: config.emailUser || process.env.EMAIL_USER || '',
+        password: config.emailPass || process.env.EMAIL_PASS || '',
+      },
+    };
+    
+    // Reinitialize transporter with new config
+    this.initializeTransporter();
+  }
+
   private getEmailConfig(): EmailConfig {
+    if (this.dynamicConfig) {
+      return this.dynamicConfig as EmailConfig;
+    }
+    
     return {
       smtp: {
         host: process.env.SMTP_HOST || 'smtp.gmail.com',

@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import Layout from "@/components/Layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,7 +22,7 @@ export default function Settings() {
   });
 
   // Get email status
-  const { data: emailStatus } = useQuery({
+  const emailStatusQuery = useQuery({
     queryKey: ["/api/email/status"],
     queryFn: async () => {
       const response = await fetch("/api/email/status");
@@ -32,35 +31,8 @@ export default function Settings() {
     },
     refetchInterval: 5000,
   });
+  const { data: emailStatus } = emailStatusQuery;
 
-  const saveEmailSettings = async () => {
-    try {
-      const response = await fetch("/api/email/configure", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(emailSettings),
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to save email settings");
-      }
-
-      const result = await response.json();
-      
-      toast({
-        title: "Email Instellingen Opgeslagen",
-        description: result.message || "Email configuratie is bijgewerkt.",
-      });
-    } catch (error) {
-      toast({
-        title: "Fout",
-        description: "Kon email instellingen niet opslaan. Probeer opnieuw.",
-        variant: "destructive",
-      });
-    }
-  };
 
   const feedOptions = [
     { value: "all", label: "Alle actieve meldingen", endpoint: "/api/feeds/iphone" },
@@ -85,6 +57,16 @@ export default function Settings() {
   const openFeed = () => {
     window.open(getCurrentFeedUrl(), '_blank');
   };
+
+  // Calculate if there are any changes from the default or loaded settings
+  const hasChanges =
+    emailSettings.emailUser !== (emailStatus?.config?.user || "") ||
+    emailSettings.emailPass !== (emailStatus?.config?.pass || "") ||
+    emailSettings.smtpHost !== (emailStatus?.config?.smtpHost || "smtp.gmail.com") ||
+    emailSettings.smtpPort !== (emailStatus?.config?.smtpPort || "587") ||
+    emailSettings.imapHost !== (emailStatus?.config?.imapHost || "imap.gmail.com") ||
+    emailSettings.imapPort !== (emailStatus?.config?.imapPort || "993");
+
 
   return (
     <Layout>
@@ -150,7 +132,7 @@ export default function Settings() {
             <div className="bg-muted/50 p-4 rounded-lg">
               <h4 className="font-medium mb-2">Feed Beschrijving</h4>
               <p className="text-sm text-muted-foreground">
-                {selectedFeedType === "all" 
+                {selectedFeedType === "all"
                   ? "Deze feed bevat alle actieve wegwerkmeldingen en wordt continu bijgewerkt."
                   : selectedFeedType === "today"
                   ? "Deze feed bevat alleen meldingen waarvan de startdatum vandaag is. Ideaal voor dagelijkse updates."
@@ -227,7 +209,7 @@ export default function Settings() {
                   placeholder="jouw_app_wachtwoord"
                 />
               </div>
-              
+
               <div className="space-y-2">
                 <Label htmlFor="smtp-host">SMTP Host</Label>
                 <Input
@@ -237,7 +219,7 @@ export default function Settings() {
                   placeholder="smtp.gmail.com"
                 />
               </div>
-              
+
               <div className="space-y-2">
                 <Label htmlFor="smtp-port">SMTP Poort</Label>
                 <Input
@@ -247,7 +229,7 @@ export default function Settings() {
                   placeholder="587"
                 />
               </div>
-              
+
               <div className="space-y-2">
                 <Label htmlFor="imap-host">IMAP Host</Label>
                 <Input
@@ -257,7 +239,7 @@ export default function Settings() {
                   placeholder="imap.gmail.com"
                 />
               </div>
-              
+
               <div className="space-y-2">
                 <Label htmlFor="imap-port">IMAP Poort</Label>
                 <Input
@@ -288,12 +270,49 @@ export default function Settings() {
             </div>
 
             <div className="flex gap-2">
-              <Button onClick={saveEmailSettings} className="flex-1">
+              <Button
+                type="button"
+                size="sm"
+                disabled={!hasChanges}
+                onClick={async () => {
+                  try {
+                    const response = await fetch('/api/email/configure', {
+                      method: 'POST',
+                      headers: {
+                        'Content-Type': 'application/json',
+                      },
+                      body: JSON.stringify(emailSettings),
+                    });
+
+                    if (response.ok) {
+                      toast({
+                        title: "Email Instellingen Opgeslagen",
+                        description: "Email configuratie is bijgewerkt.",
+                      });
+                      // Refresh email status
+                      emailStatusQuery.refetch();
+                    } else {
+                      const error = await response.json();
+                      toast({
+                        title: "Fout",
+                        description: `Kon email instellingen niet opslaan: ${error.message || 'Onbekende fout'}`,
+                        variant: "destructive",
+                      });
+                    }
+                  } catch (error) {
+                    toast({
+                      title: "Fout",
+                      description: "Kon email instellingen niet opslaan. Probeer opnieuw.",
+                      variant: "destructive",
+                    });
+                  }
+                }}
+              >
                 <i className="fas fa-save mr-2"></i>
                 Configuratie Opslaan
               </Button>
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 onClick={async () => {
                   try {
                     const response = await fetch("/api/email/test", { method: "POST" });
@@ -307,7 +326,7 @@ export default function Settings() {
                     toast({
                       title: "Test Fout",
                       description: "Kon test email niet versturen",
-                      variant: "destructive"
+                      variant: "destructive",
                     });
                   }
                 }}
@@ -316,8 +335,8 @@ export default function Settings() {
                 <i className="fas fa-paper-plane mr-2"></i>
                 Test Email
               </Button>
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 onClick={() => window.open('/email', '_blank')}
                 className="flex-1"
               >
@@ -343,29 +362,29 @@ export default function Settings() {
                   <i className="fas fa-file-code text-blue-500 mr-2"></i>
                   <span className="text-sm font-medium">JSON Feed</span>
                 </div>
-                <Button 
-                  variant="secondary" 
+                <Button
+                  variant="secondary"
                   size="sm"
                   onClick={() => window.open('/api/feed/json', '_blank')}
                 >
                   Open
                 </Button>
               </div>
-              
+
               <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
                 <div className="flex items-center">
                   <i className="fas fa-tv text-green-500 mr-2"></i>
                   <span className="text-sm font-medium">Yodeck Display</span>
                 </div>
-                <Button 
-                  variant="secondary" 
+                <Button
+                  variant="secondary"
                   size="sm"
                   onClick={() => window.open('/api/feed/yodeck', '_blank')}
                 >
                   Open
                 </Button>
               </div>
-              
+
               <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
                 <div className="flex items-center">
                   <i className="fas fa-file-pdf text-red-500 mr-2"></i>
@@ -398,7 +417,7 @@ export default function Settings() {
                   fetch('{getCurrentFeedUrl()}')
                 </div>
               </div>
-              
+
               <div>
                 <h4 className="font-medium mb-2">API Response Format</h4>
                 <p className="text-sm text-muted-foreground">
