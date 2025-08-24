@@ -43,11 +43,20 @@ export default function AITextProcessor() {
         return;
       }
       
-      toast({
-        title: "Fout bij verwerking",
-        description: "Kon tekst niet verwerken met AI: " + error.message,
-        variant: "destructive",
-      });
+      // Check if it's a quota error
+      if (error.message && (error.message.includes('quota') || error.message.includes('429'))) {
+        toast({
+          title: "AI Quota Overschreden",
+          description: "OpenAI quota is overschreden. Stel een geldige API key in via Secrets of probeer later opnieuw.",
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Fout bij verwerking",
+          description: "Kon tekst niet verwerken met AI: " + error.message,
+          variant: "destructive",
+        });
+      }
     },
   });
 
@@ -98,11 +107,20 @@ export default function AITextProcessor() {
         return;
       }
       
-      toast({
-        title: "Fout bij bestandsverwerking",
-        description: "Kon bestand niet verwerken: " + (error.message || "Onbekende fout"),
-        variant: "destructive",
-      });
+      // Check if it's a quota error
+      if (error.message && (error.message.includes('quota') || error.message.includes('429'))) {
+        toast({
+          title: "AI Quota Overschreden",
+          description: "OpenAI quota is overschreden. Bestand is wel geüpload maar als basis melding. Controleer en bewerk handmatig.",
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Fout bij bestandsverwerking",
+          description: "Kon bestand niet verwerken: " + (error.message || "Onbekende fout"),
+          variant: "destructive",
+        });
+      }
     },
   });
 

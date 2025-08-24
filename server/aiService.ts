@@ -214,7 +214,25 @@ BELANGRIJKE INSTRUCTIES:
     } catch (error) {
       console.error('Error processing email with AI:', error);
 
-      // No fallback - if AI can't process, return null so email gets skipped
+      // Check if it's a quota/rate limit error
+      if (error instanceof Error && (error.message.includes('quota') || error.message.includes('rate limit') || error.message.includes('429'))) {
+        console.log('OpenAI quota exceeded, creating basic notification without AI processing');
+        
+        // Create a basic notification without AI processing
+        return {
+          title: `Bestand verwerkt ${new Date().toLocaleDateString('nl-NL')} - Handmatige controle vereist`,
+          description: `Automatische AI verwerking niet beschikbaar. Bestand bevat: ${emailText.substring(0, 200)}${emailText.length > 200 ? '...' : ''}`,
+          location: "Locatie onbekend - handmatig invullen",
+          startDate: new Date(),
+          endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 1 week from now
+          workType: "overig" as const,
+          alternativeRoute: null,
+          specialNotes: `BELANGRIJK: Dit bestand is geüpload maar kon niet automatisch verwerkt worden door AI (quota overschreden). Controleer handmatig en pas de gegevens aan.\n\nOriginele inhoud:\n${emailText.substring(0, 500)}${emailText.length > 500 ? '...' : ''}`,
+          emergencyServicesAccess: null,
+        };
+      }
+
+      // For other errors, return null so email gets skipped
       return null;
     }
   }
