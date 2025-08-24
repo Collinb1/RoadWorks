@@ -218,16 +218,64 @@ BELANGRIJKE INSTRUCTIES:
       if (error instanceof Error && (error.message.includes('quota') || error.message.includes('rate limit') || error.message.includes('429'))) {
         console.log('OpenAI quota exceeded, creating basic notification without AI processing');
         
+        // Try to extract basic information from the text for a better title
+        const textLower = emailText.toLowerCase();
+        let workType = 'overig';
+        let location = 'Locatie onbekend';
+        
+        // Simple keyword detection for work type
+        if (textLower.includes('asfalter') || textLower.includes('asfalt')) {
+          workType = 'asfaltering';
+        } else if (textLower.includes('riool') || textLower.includes('riolering')) {
+          workType = 'rioolwerkzaamheden';
+        } else if (textLower.includes('onderhoud')) {
+          workType = 'onderhoud';
+        } else if (textLower.includes('reparatie') || textLower.includes('herstel')) {
+          workType = 'reparatie';
+        } else if (textLower.includes('waterleiding') || textLower.includes('water')) {
+          workType = 'waterleiding';
+        } else if (textLower.includes('gas') || textLower.includes('gasleiding')) {
+          workType = 'gasleiding';
+        } else if (textLower.includes('elektr') || textLower.includes('kabel')) {
+          workType = 'elektriciteit';
+        }
+        
+        // Try to extract location - look for common street/location patterns
+        const locationPatterns = [
+          /(?:straat|weg|laan|plein|park|brug|tunnel|rotonde)\s*([a-zA-Z\s]+?)(?:\s|$|,|\.|;)/gi,
+          /([a-zA-Z\s]+?)(?:straat|weg|laan|plein|park|brug|tunnel|rotonde)/gi,
+          /(?:te|in|aan|op)\s+([A-Z][a-zA-Z\s]+?)(?:\s|$|,|\.|;)/g
+        ];
+        
+        for (const pattern of locationPatterns) {
+          const matches = emailText.match(pattern);
+          if (matches && matches.length > 0) {
+            // Take the first reasonable match
+            const match = matches[0].trim();
+            if (match.length > 3 && match.length < 50) {
+              location = match;
+              break;
+            }
+          }
+        }
+        
+        // Clean up location
+        location = location.replace(/^(te|in|aan|op)\s+/i, '').trim();
+        
+        // Create a more meaningful title
+        const today = new Date().toLocaleDateString('nl-NL');
+        const title = `Werkzaamheden ${today} - ${workType} - ${location}`;
+        
         // Create a basic notification without AI processing
         return {
-          title: `Bestand verwerkt ${new Date().toLocaleDateString('nl-NL')} - Handmatige controle vereist`,
-          description: `Automatische AI verwerking niet beschikbaar. Bestand bevat: ${emailText.substring(0, 200)}${emailText.length > 200 ? '...' : ''}`,
-          location: "Locatie onbekend - handmatig invullen",
+          title: title.length > 100 ? `Werkzaamheden ${today} - ${workType}` : title,
+          description: `Automatische AI verwerking niet beschikbaar (quota overschreden). Gedetecteerd werktype: ${workType}. Bestand inhoud: ${emailText.substring(0, 200)}${emailText.length > 200 ? '...' : ''}`,
+          location: location === 'Locatie onbekend' ? "Handmatig invullen uit bestand" : location,
           startDate: new Date(),
           endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 1 week from now
-          workType: "overig" as const,
+          workType: workType as const,
           alternativeRoute: null,
-          specialNotes: `BELANGRIJK: Dit bestand is geüpload maar kon niet automatisch verwerkt worden door AI (quota overschreden). Controleer handmatig en pas de gegevens aan.\n\nOriginele inhoud:\n${emailText.substring(0, 500)}${emailText.length > 500 ? '...' : ''}`,
+          specialNotes: `BELANGRIJK: Dit bestand is geüpload maar kon niet automatisch verwerkt worden door AI (quota overschreden). Controleer alle gegevens handmatig en pas aan waar nodig.\n\nGedetecteerd werktype: ${workType}\nGedetecteerde locatie: ${location}\n\nOriginele inhoud:\n${emailText.substring(0, 500)}${emailText.length > 500 ? '...' : ''}`,
           emergencyServicesAccess: null,
         };
       }
