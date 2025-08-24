@@ -18,8 +18,17 @@ import {
   type ShortUrl,
   type InsertShortUrl,
 } from "@shared/schema";
-import { db } from "./db";
 import { eq, desc, and, or, gte } from "drizzle-orm";
+
+// Lazy load database connection
+let _db: any = null;
+function getDb() {
+  if (!_db) {
+    const { db } = require("./db");
+    _db = db;
+  }
+  return _db;
+}
 
 
 
@@ -68,12 +77,12 @@ export class DatabaseStorage implements IStorage {
   // For this example, we'll assume 'db' is directly accessible as imported.
 
   async getUser(id: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.id, id));
+    const [user] = await getDb().select().from(users).where(eq(users.id, id));
     return user;
   }
 
   async upsertUser(userData: UpsertUser): Promise<User> {
-    const [user] = await db
+    const [user] = await getDb()
       .insert(users)
       .values(userData)
       .onConflictDoUpdate({
@@ -88,7 +97,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createNotification(notification: InsertNotification): Promise<Notification> {
-    const [created] = await db
+    const [created] = await getDb()
       .insert(notifications)
       .values(notification)
       .returning();
@@ -96,7 +105,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getNotifications(userId?: string): Promise<Notification[]> {
-    const query = db
+    const query = getDb()
       .select()
       .from(notifications)
       .orderBy(desc(notifications.createdAt));
@@ -109,7 +118,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getActiveNotifications(): Promise<Notification[]> {
-    return await db
+    return await getDb()
       .select()
       .from(notifications)
       .where(eq(notifications.status, 'active'))
@@ -117,7 +126,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getNotificationById(id: string): Promise<Notification | undefined> {
-    const [notification] = await db
+    const [notification] = await getDb()
       .select()
       .from(notifications)
       .where(eq(notifications.id, id));
@@ -125,7 +134,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateNotification(id: string, notification: Partial<InsertNotification>): Promise<Notification> {
-    const [updated] = await db
+    const [updated] = await getDb()
       .update(notifications)
       .set({ ...notification, updatedAt: new Date() })
       .where(eq(notifications.id, id))
@@ -134,7 +143,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteNotification(id: string): Promise<void> {
-    await db.delete(notifications).where(eq(notifications.id, id));
+    await getDb().delete(notifications).where(eq(notifications.id, id));
   }
 
   async getNotificationStats(userId?: string): Promise<{
@@ -147,13 +156,13 @@ export class DatabaseStorage implements IStorage {
     oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
 
     // Get active works
-    let activeWorksQuery = db
+    let activeWorksQuery = getDb()
       .select()
       .from(notifications)
       .where(eq(notifications.status, 'active'));
 
     if (userId) {
-      activeWorksQuery = db
+      activeWorksQuery = getDb()
         .select()
         .from(notifications)
         .where(and(eq(notifications.status, 'active'), eq(notifications.createdById, userId)));
@@ -162,13 +171,13 @@ export class DatabaseStorage implements IStorage {
     const activeWorks = await activeWorksQuery;
 
     // Get pending review (NDW imports)
-    const pendingReview = await db
+    const pendingReview = await getDb()
       .select()
       .from(ndwImports)
       .where(eq(ndwImports.status, 'pending'));
 
     // Get completed this week
-    let completedThisWeekQuery = db
+    let completedThisWeekQuery = getDb()
       .select()
       .from(notifications)
       .where(
@@ -179,7 +188,7 @@ export class DatabaseStorage implements IStorage {
       );
 
     if (userId) {
-      completedThisWeekQuery = db
+      completedThisWeekQuery = getDb()
         .select()
         .from(notifications)
         .where(
@@ -194,7 +203,7 @@ export class DatabaseStorage implements IStorage {
     const completedThisWeek = await completedThisWeekQuery;
 
     // Get total documents
-    const totalDocuments = await db
+    const totalDocuments = await getDb()
       .select()
       .from(documents);
 
@@ -207,7 +216,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createDocument(document: InsertDocument): Promise<Document> {
-    const [created] = await db
+    const [created] = await getDb()
       .insert(documents)
       .values(document)
       .returning();
@@ -215,14 +224,14 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getDocumentsByNotificationId(notificationId: string): Promise<Document[]> {
-    return await db
+    return await getDb()
       .select()
       .from(documents)
       .where(eq(documents.notificationId, notificationId));
   }
 
   async getDocumentById(id: string): Promise<Document | undefined> {
-    const [document] = await db
+    const [document] = await getDb()
       .select()
       .from(documents)
       .where(eq(documents.id, id));
@@ -230,17 +239,17 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getAllDocuments(): Promise<Document[]> {
-    return await db
+    return await getDb()
       .select()
       .from(documents);
   }
 
   async deleteDocument(id: string): Promise<void> {
-    await db.delete(documents).where(eq(documents.id, id));
+    await getDb().delete(documents).where(eq(documents.id, id));
   }
 
   async createNdwImport(ndwImport: InsertNdwImport): Promise<NdwImport> {
-    const [created] = await db
+    const [created] = await getDb()
       .insert(ndwImports)
       .values(ndwImport)
       .returning();
@@ -248,7 +257,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getPendingNdwImports(): Promise<NdwImport[]> {
-    return await db
+    return await getDb()
       .select()
       .from(ndwImports)
       .where(eq(ndwImports.status, 'pending'))
@@ -256,7 +265,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async approveNdwImport(id: string, userId: string, notificationId: string): Promise<NdwImport> {
-    const [updated] = await db
+    const [updated] = await getDb()
       .update(ndwImports)
       .set({
         status: 'approved',
@@ -270,7 +279,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async rejectNdwImport(id: string, userId: string): Promise<NdwImport> {
-    const [updated] = await db
+    const [updated] = await getDb()
       .update(ndwImports)
       .set({
         status: 'rejected',
@@ -283,7 +292,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createCommunicationMessage(message: InsertCommunicationMessage): Promise<CommunicationMessage> {
-    const [created] = await db
+    const [created] = await getDb()
       .insert(communicationMessages)
       .values(message)
       .returning();
@@ -291,7 +300,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getMessagesByNotificationId(notificationId: string): Promise<CommunicationMessage[]> {
-    return await db
+    return await getDb()
       .select()
       .from(communicationMessages)
       .where(eq(communicationMessages.notificationId, notificationId))
@@ -299,7 +308,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createShortUrl(shortCode: string, documentId: string): Promise<void> {
-    await db
+    await getDb()
       .insert(shortUrls)
       .values({
         shortCode,
@@ -308,7 +317,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getDocumentIdByShortCode(shortCode: string): Promise<string | null> {
-    const [shortUrl] = await db
+    const [shortUrl] = await getDb()
       .select()
       .from(shortUrls)
       .where(eq(shortUrls.shortCode, shortCode));
