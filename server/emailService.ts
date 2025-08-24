@@ -95,26 +95,54 @@ class EmailService {
   }
 
   private getEmailConfig(): EmailConfig {
+    // Prioritize environment variables (Replit Secrets) over dynamic config
+    const envUser = process.env.EMAIL_USER;
+    const envPass = process.env.EMAIL_PASS;
+    
+    // If environment variables are set, use them
+    if (envUser && envPass) {
+      return {
+        smtp: {
+          host: process.env.SMTP_HOST || 'smtp.gmail.com',
+          port: parseInt(process.env.SMTP_PORT || '587'),
+          secure: process.env.SMTP_SECURE === 'true',
+          auth: {
+            user: envUser,
+            pass: envPass,
+          },
+        },
+        imap: {
+          host: process.env.IMAP_HOST || 'imap.gmail.com',
+          port: parseInt(process.env.IMAP_PORT || '993'),
+          tls: process.env.IMAP_TLS !== 'false',
+          user: envUser,
+          password: envPass,
+        },
+      };
+    }
+    
+    // Fall back to dynamic config if no environment variables
     if (this.dynamicConfig) {
       return this.dynamicConfig as EmailConfig;
     }
     
+    // Default empty config
     return {
       smtp: {
         host: process.env.SMTP_HOST || 'smtp.gmail.com',
         port: parseInt(process.env.SMTP_PORT || '587'),
         secure: process.env.SMTP_SECURE === 'true',
         auth: {
-          user: process.env.EMAIL_USER || '',
-          pass: process.env.EMAIL_PASS || '',
+          user: '',
+          pass: '',
         },
       },
       imap: {
         host: process.env.IMAP_HOST || 'imap.gmail.com',
         port: parseInt(process.env.IMAP_PORT || '993'),
         tls: process.env.IMAP_TLS !== 'false',
-        user: process.env.EMAIL_USER || '',
-        password: process.env.EMAIL_PASS || '',
+        user: '',
+        password: '',
       },
     };
   }
@@ -426,12 +454,16 @@ class EmailService {
 
   getMonitoringStatus() {
     const config = this.getEmailConfig();
+    const hasEnvCredentials = !!(process.env.EMAIL_USER && process.env.EMAIL_PASS);
+    const hasDynamicCredentials = !!(this.dynamicConfig?.smtp?.auth?.user && this.dynamicConfig?.smtp?.auth?.pass);
+    
     return {
       isMonitoring: this.isMonitoring,
       configured: !!(config.smtp.auth.user && config.smtp.auth.pass && config.imap.user && config.imap.password),
       smtpReady: !!this.transporter,
       imapConnected: this.imap?.state === 'authenticated',
       imapState: this.imap?.state || 'disconnected',
+      credentialSource: hasEnvCredentials ? 'secrets' : hasDynamicCredentials ? 'web-config' : 'none',
       config: {
         smtpHost: config.smtp.host,
         smtpPort: config.smtp.port,
