@@ -152,11 +152,16 @@ export default function Layout({ children }: LayoutProps) {
             </div>
             <div className="flex items-center">
               <div className="flex-shrink-0">
-                <Button onClick={() => handleNavigation('/new')} data-testid="button-new-notification-header">
-                  <i className="fas fa-plus mr-2"></i>
-                  Nieuwe Melding
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="p-2 rounded-full text-primary hover:bg-primary hover:text-white" 
+                  onClick={() => handleNavigation('/new')} 
+                  data-testid="button-new-notification-header"
+                >
+                  <i className="fas fa-plus"></i>
                 </Button>
-              </div>
+              </div></div>
               <div className="ml-4 flex items-center md:ml-6">
                 <div className="relative">
                   <Button variant="ghost" size="sm" className="p-1 rounded-full">
