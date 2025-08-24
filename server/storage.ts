@@ -215,7 +215,7 @@ export class DatabaseStorage implements IStorage {
     const now = new Date();
 
     // Find notifications that have ended but are not yet completed
-    const expiredNotifications = await this.db.select()
+    const expiredNotifications = await getDb().select()
       .from(notifications)
       .where(and(
         lt(notifications.endDate, now),
@@ -227,7 +227,7 @@ export class DatabaseStorage implements IStorage {
     }
 
     // Update all expired notifications to completed status
-    const updatedNotifications = await this.db.update(notifications)
+    const updatedNotifications = await getDb().update(notifications)
       .set({ 
         status: 'completed',
         updatedAt: now
