@@ -73,6 +73,14 @@ export default function Dashboard() {
   });
 
 
+  // Auto-update expired notifications on component mount
+  useEffect(() => {
+    if (isAuthenticated && !isLoading) {
+      // Automatically update expired notifications when dashboard loads
+      updateExpiredMutation.mutate();
+    }
+  }, [isAuthenticated, isLoading]);
+
   // Redirect to home if not authenticated
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -121,13 +129,16 @@ export default function Dashboard() {
             <p className="mt-2 text-gray-600">Overzicht van alle wegwerkzaamheden en meldingen</p>
           </div>
           <div className="flex gap-2">
+            {/* Manual update button - now optional since auto-update runs on load */}
             <Button
-              variant="outline"
+              variant="ghost"
+              size="sm"
               onClick={() => updateExpiredMutation.mutate()}
               disabled={updateExpiredMutation.isPending}
+              className="text-muted-foreground hover:text-foreground"
             >
-              <i className="fas fa-check-circle mr-2"></i>
-              {updateExpiredMutation.isPending ? "Bijwerken..." : "Verlopen Markeren als Voltooid"}
+              <i className="fas fa-sync mr-2"></i>
+              {updateExpiredMutation.isPending ? "Bijwerken..." : "Handmatig Bijwerken"}
             </Button>
           </div>
         </div>
@@ -202,15 +213,15 @@ export default function Dashboard() {
                   </Button>
                   <Button
                     variant="outline"
-                    className="flex items-center justify-start p-4 h-auto hover:border-primary hover:bg-primary/5"
+                    className="flex items-center justify-start p-4 h-auto hover:border-green-200 hover:bg-green-50"
                     onClick={() => updateExpiredMutation.mutate()}
                     disabled={updateExpiredMutation.isPending}
                     data-testid="button-update-expired"
                   >
-                    <i className="fas fa-clock text-primary text-xl mr-3"></i>
+                    <i className="fas fa-check-circle text-green-600 text-xl mr-3"></i>
                     <div className="text-left">
                       <div className="text-sm font-medium">Verlopen Bijwerken</div>
-                      <div className="text-xs text-muted-foreground">Status van oude meldingen aanpassen</div>
+                      <div className="text-xs text-muted-foreground">Automatisch bij laden + handmatig</div>
                     </div>
                   </Button>
 
