@@ -47,6 +47,8 @@ class EmailService {
   private isMonitoring = false;
   private monitoringInterval: NodeJS.Timeout | null = null;
 
+  private hasLoggedWarning = false;
+
   constructor() {
     this.initializeTransporter();
   }
@@ -113,7 +115,10 @@ class EmailService {
     const config = this.getEmailConfig();
     
     if (!config.smtp.auth.user || !config.smtp.auth.pass) {
-      console.warn('Email credentials not configured. Set EMAIL_USER and EMAIL_PASS environment variables.');
+      if (!this.hasLoggedWarning) {
+        console.warn('Email credentials not configured. Set EMAIL_USER and EMAIL_PASS environment variables.');
+        this.hasLoggedWarning = true;
+      }
       return;
     }
 
