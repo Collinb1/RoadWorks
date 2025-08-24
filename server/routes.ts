@@ -293,6 +293,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const processedData = await aiService.processEmailText(text);
 
+      // If AI determined this is not road work related, don't create notification
+      if (!processedData) {
+        return res.json({
+          success: false,
+          message: "Deze tekst bevat geen informatie over wegwerkzaamheden en wordt daarom niet omgezet naar een melding.",
+          skipped: true
+        });
+      }
+
       // Create notification from processed data
       const notification = await storage.createNotification({
         ...processedData,
@@ -353,6 +362,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Process the extracted text with AI
       const processedData = await aiService.processEmailText(extractedText);
       console.log("AI processing completed");
+
+      // If AI determined this is not road work related, don't create notification
+      if (!processedData) {
+        // Clean up uploaded file
+        await fs.unlink(req.file.path).catch(() => {});
+        return res.json({
+          success: false,
+          message: "Dit bestand bevat geen informatie over wegwerkzaamheden en wordt daarom niet omgezet naar een melding.",
+          skipped: true,
+          extractedText: extractedText.substring(0, 500) + (extractedText.length > 500 ? '...' : ''),
+        });
+      }
 
       // Create notification from processed data
       const notification = await storage.createNotification({
@@ -1025,6 +1046,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Process the email text with AI
       const processedData = await aiService.processEmailText(emailText);
+
+      // If AI determined this is not road work related, don't create notification
+      if (!processedData) {
+        return res.json({
+          success: false,
+          message: "Deze email bevat geen informatie over wegwerkzaamheden en wordt daarom niet omgezet naar een melding.",
+          skipped: true
+        });
+      }
 
       // Create notification from processed data
       const notification = await storage.createNotification({

@@ -6,7 +6,7 @@ import { createRequire } from "module";
 let pdfParse: any;
 
 // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
-const openai = new OpenAI({ 
+const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY_ENV_VAR || "default_key"
 });
 
@@ -14,12 +14,12 @@ class AIService {
   async extractTextFromFile(filePath: string, originalName?: string): Promise<string> {
     try {
       const dataBuffer = await fs.readFile(filePath);
-      
+
       // Check file extension to determine how to process
       // Use original filename if provided (for multer uploads), otherwise use file path
       const fileName = originalName || filePath;
       const ext = fileName.toLowerCase().split('.').pop();
-      
+
       if (ext === 'pdf') {
         // Dynamic import of pdf-parse to handle CommonJS compatibility
         if (!pdfParse) {
@@ -33,7 +33,7 @@ class AIService {
             pdfParse = require('pdf-parse');
           }
         }
-        
+
         // Extract text from PDF
         const data = await pdfParse(dataBuffer);
         return data.text;
@@ -50,71 +50,151 @@ class AIService {
     }
   }
 
-  async processEmailText(text: string): Promise<Omit<InsertNotification, 'createdById'>> {
+  async processEmailText(emailText: string): Promise<Omit<InsertNotification, 'createdById'> | null> {
     try {
+      // First, check if this email actually contains road work information
+      const validationPrompt = `
+Analyseer de volgende email tekst en bepaal of deze daadwerkelijk over wegwerkzaamheden, opbrekingen, of gerelateerde infrastructuurwerkzaamheden gaat.
+
+Email tekst:
+${emailText}
+
+Geef je antwoord in het volgende JSON formaat:
+{
+  "isRoadWorkRelated": true/false,
+  "confidence": 0-100,
+  "reason": "Korte uitleg waarom dit wel/niet over wegwerkzaamheden gaat"
+}
+
+Voorbeelden van RELEVANTE content:
+- Aankondigingen van wegwerkzaamheden, asfaltering, rioolwerkzaamheden
+- Meldingen over opbrekingen, wegafsluitingen
+- Onderhoud aan wegen, stoepen, nutsvoorzieningen
+- Verkeersomleidingen door werkzaamheden
+
+Voorbeelden van NIET-RELEVANTE content:
+- Algemene nieuwsbrieven, promoties
+- Persoonlijke emails, vergaderverzoeken
+- Facturen, administratieve berichten
+- Spam of onzin emails
+`;
+
+      const validationResponse = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          {
+            role: "system",
+            content: "Je bent een expert in het herkennen van Nederlandse wegwerkzaamheden emails. Geef alleen geldige JSON terug."
+          },
+          {
+            role: "user",
+            content: validationPrompt
+          }
+        ],
+        temperature: 0.1,
+        max_tokens: 200,
+      });
+
+      const validationContent = validationResponse.choices[0]?.message?.content;
+      if (!validationContent) {
+        console.log('Geen validatie response ontvangen van AI');
+        return null;
+      }
+
+      const cleanedValidationContent = validationContent.replace(/```json\n?|\n?```/g, '').trim();
+      const validation = JSON.parse(cleanedValidationContent);
+
+      console.log('Email validation result:', validation);
+
+      // If not road work related or confidence is too low, don't create a notification
+      if (!validation.isRoadWorkRelated || validation.confidence < 70) {
+        console.log(`Email skipped: Not road work related (confidence: ${validation.confidence}%). Reason: ${validation.reason}`);
+        return null;
+      }
+
+      // If validated as road work related, proceed with processing
       const prompt = `
-Analyseer de volgende Nederlandse tekst over wegwerkzaamheden en converteer deze naar gestructureerde data.
-Extraheer de volgende informatie en geef het terug in JSON formaat:
+Je bent een AI-assistent die helpt bij het verwerken van emails over wegwerkzaamheden en opbrekingen.
+Analyseer de volgende email tekst en haal er gestructureerde informatie uit voor een melding systeem.
 
-- title: korte titel voor de werkzaamheden
-- description: uitgebreide beschrijving
-- location: locatie/adres waar de werkzaamheden plaatsvinden
-- startDate: startdatum en tijd (ISO format)
-- endDate: einddatum en tijd (ISO format)
-- workType: soort werkzaamheden (bijv. "asfaltering", "reparatie", "onderhoud")
-- alternativeRoute: alternatieve route beschrijving
-- specialNotes: bijzonderheden
-- emergencyServicesAccess: tekst beschrijving van de toegankelijkheid voor hulpdiensten (bijv. "Volledige toegang via parallelweg", "Geen toegang tussen 09:00-17:00", "Hulpdiensten kunnen doorrijden")
+Email tekst:
+${emailText}
 
-Tekst om te analyseren:
-${text}
+Geef je antwoord in het volgende JSON formaat:
+{
+  "title": "Korte titel van de werkzaamheden",
+  "description": "Uitgebreide beschrijving van wat er gaat gebeuren",
+  "location": "Specifieke locatie/straatnaam",
+  "startDate": "YYYY-MM-DD",
+  "endDate": "YYYY-MM-DD",
+  "workType": "Een van: asfaltering, reparatie, onderhoud, renovatie, rioolwerkzaamheden, waterleiding, gasleiding, elektriciteit, overig",
+  "alternativeRoute": "Alternatieve route beschrijving indien beschikbaar",
+  "specialNotes": "Bijzondere opmerkingen of details",
+  "emergencyServicesAccess": "Info over toegang voor hulpdiensten indien genoemd"
+}
 
-Geef alleen JSON terug zonder extra uitleg.
-      `;
+Probeer zo veel mogelijk informatie uit de email te halen. Als bepaalde informatie niet beschikbaar is, laat die velden dan leeg of geef een redelijke schatting.
+Voor datums: als er geen specifieke datum staat, gebruik dan een redelijke schatting gebaseerd op de context.
+`;
 
       const response = await openai.chat.completions.create({
         model: "gpt-4o",
         messages: [
           {
             role: "system",
-            content: "Je bent een expert in het analyseren van Nederlandse wegbeheer communicatie. Converteer teksten naar gestructureerde data in JSON formaat."
+            content: "Je bent een expert in het analyseren van Nederlandse wegwerkzaamheden emails. Geef alleen geldige JSON terug."
           },
           {
             role: "user",
             content: prompt
           }
         ],
-        response_format: { type: "json_object" },
+        temperature: 0.1,
+        max_tokens: 1000,
       });
 
-      const result = JSON.parse(response.choices[0].message.content || '{}');
-      
-      // Ensure dates are properly formatted
-      return {
-        title: result.title || "Wegwerkzaamheden",
-        description: result.description || "",
-        location: result.location || "",
-        startDate: new Date(result.startDate || Date.now()),
-        endDate: new Date(result.endDate || Date.now() + 24 * 60 * 60 * 1000),
-        workType: result.workType || "onderhoud",
-        alternativeRoute: result.alternativeRoute || "",
-        specialNotes: result.specialNotes || "",
-        emergencyServicesAccess: result.emergencyServicesAccess || "",
-        status: 'reviewing',
-        isApproved: false, // AI processed items need manual review
+      const content = response.choices[0]?.message?.content;
+      if (!content) {
+        throw new Error('Geen response ontvangen van AI');
+      }
+
+      // Parse the JSON response
+      const cleanedContent = content.replace(/```json\n?|\n?```/g, '').trim();
+      const parsedData = JSON.parse(cleanedContent);
+
+      // Convert date strings to Date objects
+      const processedData = {
+        ...parsedData,
+        startDate: parsedData.startDate ? new Date(parsedData.startDate) : new Date(),
+        endDate: parsedData.endDate ? new Date(parsedData.endDate) : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // Default to 1 week from now
       };
+
+      console.log('AI processed email data:', processedData);
+      return processedData;
     } catch (error) {
-      console.error("Error processing text with AI:", error);
-      throw new Error("Failed to process text with AI");
+      console.error('Error processing email with AI:', error);
+
+      // Fallback: create a basic notification for manual review
+      return {
+        title: 'Email verwerking - Handmatige controle vereist',
+        description: emailText.substring(0, 500),
+        location: 'Onbekend - zie email inhoud',
+        startDate: new Date(),
+        endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+        workType: 'overig',
+        alternativeRoute: '',
+        specialNotes: 'Deze email kon niet automatisch worden verwerkt. Controleer de originele inhoud.',
+        emergencyServicesAccess: '',
+      };
     }
   }
 
   async generateCommunicationMessage(
-    notification: any, 
+    notification: any,
     documents: any[] = []
   ): Promise<string> {
     try {
-      const documentLinks = documents.map(doc => 
+      const documentLinks = documents.map(doc =>
         `• ${doc.name} → ${process.env.REPLIT_DOMAINS?.split(',')[0] || 'localhost:5000'}${doc.objectPath}`
       ).join('\n');
 
