@@ -753,9 +753,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // iPhone JSON Feed - Today's notifications only
   app.get('/api/feeds/iphone/today', async (req, res) => {
     try {
-      const notifications = await storage.getNotifications(); // Get all notifications, not just active
+      const notifications = await storage.getNotifications(); // Get all notifications
 
-      // Filter notifications that are active AND start today
+      // Filter notifications that start today AND have status 'active'
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       const tomorrow = new Date(today);
@@ -763,7 +763,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const todaysNotifications = notifications.filter((notification: any) => {
         const startDate = new Date(notification.startDate);
-        return startDate >= today && startDate < tomorrow;
+        return startDate >= today && startDate < tomorrow && notification.status === 'active';
       });
 
       const feedData = {
