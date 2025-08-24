@@ -22,6 +22,7 @@ export default function Layout({ children }: LayoutProps) {
   const [currentPath] = useState(window.location.pathname);
   const [searchQuery, setSearchQuery] = useState("");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navigationItems = [
     { path: "/", label: "Dashboard", icon: "fas fa-home" },
@@ -35,6 +36,7 @@ export default function Layout({ children }: LayoutProps) {
 
   const handleNavigation = (path: string) => {
     window.location.href = path;
+    setMobileMenuOpen(false);
   };
 
   const handleSearch = (e: React.FormEvent) => {
@@ -68,6 +70,16 @@ export default function Layout({ children }: LayoutProps) {
                 <i className="fas fa-search text-gray-600"></i>
               </Button>
               
+              {/* Mobile Menu Button */}
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="p-2"
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              >
+                <i className={`fas ${mobileMenuOpen ? 'fa-times' : 'fa-bars'} text-gray-600`}></i>
+              </Button>
+              
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="sm" className="p-1">
@@ -99,31 +111,35 @@ export default function Layout({ children }: LayoutProps) {
           </div>
         </header>
 
+        {/* Mobile Menu Overlay */}
+        {mobileMenuOpen && (
+          <div className="fixed inset-0 z-40 bg-black bg-opacity-50" onClick={() => setMobileMenuOpen(false)}>
+            <div className="fixed top-14 left-0 right-0 bg-white border-b border-gray-200 shadow-lg">
+              <nav className="py-2">
+                {navigationItems.map((item) => (
+                  <button
+                    key={item.path}
+                    onClick={() => handleNavigation(item.path)}
+                    className={`w-full flex items-center px-4 py-3 text-left ${
+                      isActivePath(item.path) 
+                        ? "text-blue-600 bg-blue-50 border-r-4 border-blue-600" 
+                        : "text-gray-700 hover:bg-gray-50"
+                    }`}
+                    data-testid={`nav-mobile-${item.path.replace('/', '') || 'home'}`}
+                  >
+                    <i className={`${item.icon} mr-3 w-5`}></i>
+                    <span>{item.label}</span>
+                  </button>
+                ))}
+              </nav>
+            </div>
+          </div>
+        )}
+
         {/* Mobile Content */}
         <main className="flex-1 overflow-auto">
           {children}
         </main>
-
-        {/* Mobile Bottom Navigation */}
-        <nav className="h-16 bg-white border-t border-gray-200 sticky bottom-0">
-          <div className="grid grid-cols-4 h-full">
-            {navigationItems.slice(0, 4).map((item) => (
-              <button
-                key={item.path}
-                onClick={() => handleNavigation(item.path)}
-                className={`flex flex-col items-center justify-center text-xs space-y-1 ${
-                  isActivePath(item.path) 
-                    ? "text-blue-600 bg-blue-50" 
-                    : "text-gray-600"
-                }`}
-                data-testid={`nav-mobile-${item.path.replace('/', '') || 'home'}`}
-              >
-                <i className={`${item.icon} text-lg`}></i>
-                <span className="leading-tight">{item.label === "Nieuwe Melding" ? "Nieuw" : item.label}</span>
-              </button>
-            ))}
-          </div>
-        </nav>
       </div>
     );
   }
@@ -165,7 +181,7 @@ export default function Layout({ children }: LayoutProps) {
                 onClick={() => handleNavigation(item.path)}
                 className={`w-full flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors ${
                   isActivePath(item.path)
-                    ? "bg-blue-100 text-blue-700 border-r-2 border-blue-600"
+                    ? "bg-blue-100 text-blue-700"
                     : "text-gray-700 hover:bg-gray-100"
                 }`}
                 data-testid={`nav-desktop-${item.path.replace('/', '') || 'home'}`}
@@ -181,14 +197,22 @@ export default function Layout({ children }: LayoutProps) {
         {/* Sidebar Footer */}
         <div className="border-t border-gray-200 p-3">
           {sidebarCollapsed ? (
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              className="w-full p-2"
-              onClick={() => setSidebarCollapsed(false)}
-            >
-              <i className="fas fa-angle-right text-gray-400"></i>
-            </Button>
+            <div className="flex flex-col items-center space-y-2">
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="w-10 h-10 p-0"
+                onClick={() => setSidebarCollapsed(false)}
+              >
+                <i className="fas fa-angle-right text-gray-400"></i>
+              </Button>
+              <Avatar className="h-8 w-8">
+                <AvatarImage src={user?.profileImageUrl} alt={user?.firstName || "User"} />
+                <AvatarFallback className="text-xs">
+                  {user?.firstName?.[0] || user?.email?.[0]?.toUpperCase() || "U"}
+                </AvatarFallback>
+              </Avatar>
+            </div>
           ) : (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
