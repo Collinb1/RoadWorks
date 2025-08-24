@@ -214,18 +214,8 @@ BELANGRIJKE INSTRUCTIES:
     } catch (error) {
       console.error('Error processing email with AI:', error);
 
-      // Fallback: create a basic notification for manual review
-      return {
-        title: 'Email verwerking - Handmatige controle vereist',
-        description: emailText.substring(0, 500),
-        location: 'Onbekend - zie email inhoud',
-        startDate: new Date(),
-        endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-        workType: 'overig',
-        alternativeRoute: '',
-        specialNotes: 'Deze email kon niet automatisch worden verwerkt. Controleer de originele inhoud.',
-        emergencyServicesAccess: '',
-      };
+      // No fallback - if AI can't process, return null so email gets skipped
+      return null;
     }
   }
 

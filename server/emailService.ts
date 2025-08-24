@@ -211,7 +211,7 @@ class EmailService {
 
       // If AI determined this is not road work related, don't create notification
       if (!processedData) {
-        console.log(`Email from ${email.from} skipped: Geen wegwerkzaamheden met wegafsluitingen gedetecteerd`);
+        console.log(`✗ Email from ${email.from} skipped: Geen wegwerkzaamheden met wegafsluitingen gedetecteerd`);
         throw new Error('Email bevat geen informatie over wegwerkzaamheden met wegafsluitingen en wordt daarom geskipt.');
       }
 
@@ -233,7 +233,7 @@ class EmailService {
         isApproved: false,
       });
 
-      console.log(`Created notification ${notification.id} from email from ${email.from}`);
+      console.log(`✓ Created notification ${notification.id} from email: "${notification.title}" from ${email.from}`);
 
       // Process attachments if any
       if (email.attachments && email.attachments.length > 0) {
@@ -373,8 +373,10 @@ class EmailService {
 
               try {
                 if (parsed.from && parsed.text) {
-                  // Create unique email ID based on messageId, from, and subject
-                  const emailId = `${parsed.messageId || seqno}-${parsed.from}-${parsed.subject}-${parsed.date?.getTime()}`;
+                  // Create unique email ID based on messageId, from, subject and content hash
+                  const fromText = typeof parsed.from === 'string' ? parsed.from : parsed.from?.text || 'unknown';
+                  const contentHash = parsed.text ? parsed.text.substring(0, 50).replace(/\s/g, '') : '';
+                  const emailId = `${parsed.messageId || `seq-${seqno}`}-${fromText}-${parsed.subject || 'no-subject'}-${parsed.date?.getTime() || Date.now()}-${contentHash}`;
                   
                   // Skip if already processed
                   if (this.processedEmailIds.has(emailId)) {
@@ -401,7 +403,8 @@ class EmailService {
                     this.processedEmailIds = new Set(idsArray.slice(-500));
                   }
 
-                  console.log(`Processing new email from ${parsed.from}: ${parsed.subject}`);
+                  console.log(`Processing new email from ${fromText}: ${parsed.subject}`);
+                  console.log(`Email ID: ${emailId}`);
 
                   await this.processIncomingEmail({
                     from: Array.isArray(parsed.from) ? parsed.from[0].text || '' : parsed.from.text || '',
