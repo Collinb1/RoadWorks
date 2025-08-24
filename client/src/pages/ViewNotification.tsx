@@ -26,11 +26,18 @@ export default function ViewNotification() {
   });
 
   const updateStatusMutation = useMutation({
-    mutationFn: async (newStatus: string) => {
-      const response = await apiRequest("PUT", `/api/notifications/${id}`, {
-        status: newStatus,
+    mutationFn: async ({ id, status }: { id: string; status: string }) => {
+      const response = await fetch(`/api/notifications/${id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ status }),
       });
-      return await response.json();
+      if (!response.ok) {
+        throw new Error("Failed to update status");
+      }
+      return response.json();
     },
     onSuccess: () => {
       toast({
@@ -45,6 +52,37 @@ export default function ViewNotification() {
       toast({
         title: "Fout",
         description: "Kon status niet bijwerken: " + error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteNotificationMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const response = await fetch(`/api/notifications/${id}`, {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+      if (!response.ok) {
+        throw new Error("Failed to delete notification");
+      }
+      return response.status === 204 ? null : response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Succes",
+        description: "Melding succesvol verwijderd",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
+      setLocation("/dashboard");
+    },
+    onError: (error) => {
+      toast({
+        title: "Fout",
+        description: "Kon melding niet verwijderen: " + error.message,
         variant: "destructive",
       });
     },
@@ -126,7 +164,7 @@ export default function ViewNotification() {
             <div className="flex items-center space-x-2">
               <Select
                 value={notification.status || "active"}
-                onValueChange={(value) => updateStatusMutation.mutate(value)}
+                onValueChange={(value) => updateStatusMutation.mutate({ id: id!, status: value })}
                 disabled={updateStatusMutation.isPending}
               >
                 <SelectTrigger className="w-32">
@@ -278,7 +316,7 @@ export default function ViewNotification() {
                   <label className="text-sm font-medium text-muted-foreground mb-2 block">Status wijzigen</label>
                   <Select
                     value={notification.status || "active"}
-                    onValueChange={(value) => updateStatusMutation.mutate(value)}
+                    onValueChange={(value) => updateStatusMutation.mutate({ id: id!, status: value })}
                     disabled={updateStatusMutation.isPending}
                   >
                     <SelectTrigger className="w-full">
@@ -311,6 +349,15 @@ export default function ViewNotification() {
                 <Button className="w-full" variant="outline">
                   <i className="fas fa-share-alt mr-2"></i>
                   Delen
+                </Button>
+                <Button 
+                  className="w-full" 
+                  variant="destructive" 
+                  onClick={() => deleteNotificationMutation.mutate(id!)}
+                  disabled={deleteNotificationMutation.isPending}
+                >
+                  <i className="fas fa-trash mr-2"></i>
+                  Verwijderen
                 </Button>
               </CardContent>
             </Card>
