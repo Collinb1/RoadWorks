@@ -1,17 +1,22 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
+import { useState } from "react";
 import Layout from "@/components/Layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Notification } from "@shared/schema";
 
 export default function Notifications() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [selectedNotifications, setSelectedNotifications] = useState<string[]>([]);
+  const [bulkAction, setBulkAction] = useState<string>("");
 
   const { data: notifications = [], isLoading } = useQuery<Notification[]>({
     queryKey: ["/api/notifications"],
@@ -46,9 +51,83 @@ export default function Notifications() {
     },
   });
 
+  const bulkActionMutation = useMutation({
+    mutationFn: async ({ ids, action }: { ids: string[], action: string }) => {
+      const promises = ids.map(async (id) => {
+        if (action === "delete") {
+          const response = await fetch(`/api/notifications/${id}`, {
+            method: "DELETE",
+            headers: { "Content-Type": "application/json" },
+          });
+          if (!response.ok) throw new Error(`Failed to delete notification ${id}`);
+          return response.status === 204 ? null : response.json();
+        } else {
+          const response = await fetch(`/api/notifications/${id}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ status: action }),
+          });
+          if (!response.ok) throw new Error(`Failed to update notification ${id}`);
+          return response.json();
+        }
+      });
+      return Promise.all(promises);
+    },
+    onSuccess: (_, { action }) => {
+      const actionLabel = action === "delete" ? "verwijderd" : 
+                         action === "completed" ? "voltooid" :
+                         action === "reviewing" ? "op beoordelen gezet" :
+                         action === "active" ? "actief gezet" : "bijgewerkt";
+      toast({
+        title: "Succes",
+        description: `${selectedNotifications.length} meldingen succesvol ${actionLabel}`,
+      });
+      setSelectedNotifications([]);
+      setBulkAction("");
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Fout",
+        description: "Kon bulk actie niet uitvoeren: " + error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleDelete = (id: string, title: string) => {
     if (window.confirm(`Weet je zeker dat je de melding "${title}" wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt.`)) {
       deleteNotificationMutation.mutate(id);
+    }
+  };
+
+  const handleSelectAll = (checked: boolean) => {
+    if (checked) {
+      setSelectedNotifications(notifications.map(n => n.id));
+    } else {
+      setSelectedNotifications([]);
+    }
+  };
+
+  const handleSelectNotification = (id: string, checked: boolean) => {
+    if (checked) {
+      setSelectedNotifications(prev => [...prev, id]);
+    } else {
+      setSelectedNotifications(prev => prev.filter(nId => nId !== id));
+    }
+  };
+
+  const handleBulkAction = () => {
+    if (!bulkAction || selectedNotifications.length === 0) return;
+
+    const actionLabel = bulkAction === "delete" ? "verwijderen" : 
+                       bulkAction === "completed" ? "voltooien" :
+                       bulkAction === "reviewing" ? "op beoordelen zetten" :
+                       bulkAction === "active" ? "actief zetten" : "bijwerken";
+
+    if (window.confirm(`Weet je zeker dat je ${selectedNotifications.length} meldingen wilt ${actionLabel}?`)) {
+      bulkActionMutation.mutate({ ids: selectedNotifications, action: bulkAction });
     }
   };
 
@@ -90,6 +169,58 @@ export default function Notifications() {
           </Button>
         </div>
 
+        {notifications.length > 0 && (
+          <Card className="mb-4">
+            <CardContent className="p-4">
+              <div className="flex items-center gap-4">
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="select-all"
+                    checked={selectedNotifications.length === notifications.length}
+                    onCheckedChange={handleSelectAll}
+                  />
+                  <label htmlFor="select-all" className="text-sm font-medium">
+                    Alles selecteren ({selectedNotifications.length}/{notifications.length})
+                  </label>
+                </div>
+                
+                {selectedNotifications.length > 0 && (
+                  <div className="flex items-center gap-2 ml-auto">
+                    <Select value={bulkAction} onValueChange={setBulkAction}>
+                      <SelectTrigger className="w-48">
+                        <SelectValue placeholder="Kies actie..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="active">Zet op Actief</SelectItem>
+                        <SelectItem value="completed">Zet op Voltooid</SelectItem>
+                        <SelectItem value="reviewing">Zet op Beoordelen</SelectItem>
+                        <SelectItem value="delete">Verwijderen</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Button 
+                      onClick={handleBulkAction}
+                      disabled={!bulkAction || bulkActionMutation.isPending}
+                      variant={bulkAction === "delete" ? "destructive" : "default"}
+                    >
+                      {bulkActionMutation.isPending ? (
+                        <>
+                          <i className="fas fa-spinner fa-spin mr-2"></i>
+                          Bezig...
+                        </>
+                      ) : (
+                        <>
+                          <i className={`fas ${bulkAction === "delete" ? "fa-trash" : "fa-check"} mr-2`}></i>
+                          Uitvoeren ({selectedNotifications.length})
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         {isLoading ? (
           <Card>
             <CardContent className="py-8 text-center">
@@ -102,7 +233,14 @@ export default function Notifications() {
               <Card key={notification.id} className="hover:shadow-md transition-shadow">
                 <CardContent className="p-6">
                   <div className="flex justify-between items-start">
-                    <div className="flex-1 min-w-0">
+                    <div className="flex items-start gap-3 flex-1 min-w-0">
+                      <Checkbox
+                        id={`select-${notification.id}`}
+                        checked={selectedNotifications.includes(notification.id)}
+                        onCheckedChange={(checked) => handleSelectNotification(notification.id, checked as boolean)}
+                        className="mt-1"
+                      />
+                      <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-3 mb-2">
                         <h3 className="font-semibold text-lg truncate">
                           {notification.title}
@@ -141,6 +279,7 @@ export default function Notifications() {
                           </span>
                         </div>
                       )}
+                      </div>
                     </div>
 
                     <div className="flex gap-2 ml-4">
