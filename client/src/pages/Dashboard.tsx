@@ -16,7 +16,7 @@ import { apiRequest } from "@/lib/queryClient";
 
 type DashboardStats = {
   activeWorks: number;
-  pendingReview: number;
+  reviewing: number;
   completedThisWeek: number;
   totalDocuments: number;
 };
@@ -27,7 +27,7 @@ export default function Dashboard() {
   const queryClient = useQueryClient();
 
   // Fetch dashboard stats
-  const { data: stats = { activeWorks: 0, pendingReview: 0, completedThisWeek: 0, totalDocuments: 0 }, isLoading: statsLoading, error: statsError } = useQuery<DashboardStats>({
+  const { data: stats = { activeWorks: 0, reviewing: 0, completedThisWeek: 0, totalDocuments: 0 }, isLoading: statsLoading, error: statsError } = useQuery<DashboardStats>({
     queryKey: ["/api/dashboard/stats"],
     retry: (failureCount, error) => {
       if (isUnauthorizedError(error)) {
@@ -154,7 +154,7 @@ export default function Dashboard() {
           />
           <StatsCard
             title="In Review"
-            value={stats.pendingReview}
+            value={stats.reviewing}
             icon="fas fa-clock"
             color="text-amber-500"
             isLoading={statsLoading}
