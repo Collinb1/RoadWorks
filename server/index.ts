@@ -3,13 +3,29 @@ import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { verifyDatabaseConnection, closeDatabaseConnection } from "./db";
 
-// Environment variable validation for Cloud Run deployment
+// Environment variable validation for deployment
 function validateRequiredEnvVars() {
   const requiredVars = ['DATABASE_URL'];
   const missingVars = requiredVars.filter(varName => !process.env[varName]);
   
   if (missingVars.length > 0) {
-    console.error(`Missing required environment variables: ${missingVars.join(', ')}`);
+    console.error('❌ DEPLOYMENT ERROR: Missing required environment variables');
+    console.error(`Missing variables: ${missingVars.join(', ')}`);
+    console.error('');
+    console.error('💡 DEPLOYMENT FIX REQUIRED:');
+    missingVars.forEach(varName => {
+      if (varName === 'DATABASE_URL') {
+        console.error('   - Add DATABASE_URL secret to your deployment configuration');
+        console.error('   - Ensure your database is provisioned and accessible');
+        console.error('   - Format: postgresql://user:password@host:port/database');
+      }
+    });
+    console.error('');
+    console.error('🔧 For Replit Deployments:');
+    console.error('   1. Go to the Secrets tab in your deployment');
+    console.error('   2. Add DATABASE_URL with your database connection string');
+    console.error('   3. Redeploy your application');
+    console.error('');
     process.exit(1);
   }
 }
@@ -32,6 +48,38 @@ function validateOptionalEnvVars() {
 const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
+
+// Health check endpoint for deployment monitoring
+app.get('/health', (req, res) => {
+  res.status(200).json({
+    status: 'healthy',
+    timestamp: new Date().toISOString(),
+    pid: process.pid,
+    uptime: process.uptime(),
+    environment: process.env.NODE_ENV || 'development',
+    database: !!process.env.DATABASE_URL
+  });
+});
+
+// Readiness check endpoint for deployment platforms
+app.get('/ready', async (req, res) => {
+  try {
+    // Quick database connectivity check
+    await verifyDatabaseConnection();
+    res.status(200).json({
+      status: 'ready',
+      timestamp: new Date().toISOString(),
+      database: 'connected'
+    });
+  } catch (error) {
+    res.status(503).json({
+      status: 'not ready',
+      timestamp: new Date().toISOString(),
+      database: 'disconnected',
+      error: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
 
 app.use((req, res, next) => {
   const start = Date.now();
@@ -137,7 +185,9 @@ process.on('unhandledRejection', (reason: unknown, promise: Promise<any>) => {
 
     // Step 2: Verify database connection before starting server
     console.log('🔌 Verifying database connection...');
+    console.log(`Database URL format: ${process.env.DATABASE_URL ? process.env.DATABASE_URL.replace(/(:\/\/[^:]+:)[^@]+(@)/, '$1***$2') : 'Not set'}`);
     await verifyDatabaseConnection();
+    console.log('✓ Database connection verified successfully');
 
     // Step 3: Initialize Express routes
     console.log('🛣️ Registering routes...');
@@ -203,10 +253,32 @@ process.on('unhandledRejection', (reason: unknown, promise: Promise<any>) => {
     console.log(`📍 Server URL: http://0.0.0.0:${port}`);
 
   } catch (error) {
-    console.error('❌ Failed to initialize server:', error instanceof Error ? error.message : String(error));
+    console.error('❌ DEPLOYMENT FAILURE: Server initialization failed');
+    console.error(`Error: ${error instanceof Error ? error.message : String(error)}`);
     
     if (error instanceof Error && error.stack) {
       console.error('Stack trace:', error.stack);
+    }
+    
+    // Enhanced deployment debugging information
+    console.error('');
+    console.error('🔍 DEPLOYMENT DEBUGGING INFO:');
+    console.error(`Environment: ${process.env.NODE_ENV || 'development'}`);
+    console.error(`Port: ${process.env.PORT || '5000'}`);
+    console.error(`DATABASE_URL configured: ${!!process.env.DATABASE_URL}`);
+    console.error(`Process ID: ${process.pid}`);
+    console.error(`Working directory: ${process.cwd()}`);
+    console.error(`Node version: ${process.version}`);
+    
+    // Check if this is a database-related error
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    if (errorMessage.includes('DATABASE_URL') || errorMessage.includes('database') || errorMessage.includes('connect')) {
+      console.error('');
+      console.error('📡 DATABASE CONNECTION ISSUE DETECTED:');
+      console.error('   - Verify DATABASE_URL is set in deployment secrets');
+      console.error('   - Check database server is running and accessible');
+      console.error('   - Ensure database allows connections from your deployment IP');
+      console.error('   - Verify database credentials are correct');
     }
     
     // Attempt graceful cleanup before exit

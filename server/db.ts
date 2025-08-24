@@ -11,9 +11,19 @@ neonConfig.poolQueryViaFetch = true;
 neonConfig.fetchConnectionCache = true;
 
 if (!process.env.DATABASE_URL) {
-  throw new Error(
-    "DATABASE_URL must be set. Did you forget to provision a database?",
+  const error = new Error(
+    "DEPLOYMENT ERROR: DATABASE_URL environment variable is required but not set.\n" +
+    "\nDeployment Fix Required:\n" +
+    "• Add DATABASE_URL to your deployment secrets/environment variables\n" +
+    "• Ensure your database is provisioned and accessible\n" +
+    "• Format should be: postgresql://user:password@host:port/database\n" +
+    "\nFor Replit Deployments:\n" +
+    "1. Go to Secrets tab in deployment settings\n" +
+    "2. Add DATABASE_URL with your database connection string\n" +
+    "3. Redeploy your application"
   );
+  console.error('❌', error.message);
+  throw error;
 }
 
 // Create connection with retry logic and better error handling
@@ -56,7 +66,19 @@ export async function verifyDatabaseConnection(): Promise<void> {
       console.error(`Database connection attempt ${attempt} failed:`, error instanceof Error ? error.message : String(error));
       
       if (attempt === maxRetries) {
-        throw new Error(`Failed to connect to database after ${maxRetries} attempts. Last error: ${error instanceof Error ? error.message : String(error)}`);
+        const deploymentError = new Error(
+          `DEPLOYMENT FAILURE: Database connection failed after ${maxRetries} attempts.\n` +
+          `Last error: ${error instanceof Error ? error.message : String(error)}\n\n` +
+          `Common deployment fixes:\n` +
+          `• Verify DATABASE_URL is correctly set in deployment secrets\n` +
+          `• Check if database server is running and accessible\n` +
+          `• Ensure firewall/security groups allow connections\n` +
+          `• Verify database credentials are correct\n` +
+          `• Check if database requires SSL connections\n\n` +
+          `Database URL format (without credentials): ${process.env.DATABASE_URL ? process.env.DATABASE_URL.replace(/(:\/\/[^:]+:)[^@]+(@)/, '$1***$2') : 'Not set'}`
+        );
+        console.error('❌', deploymentError.message);
+        throw deploymentError;
       }
       
       if (attempt < maxRetries) {
