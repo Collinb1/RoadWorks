@@ -20,14 +20,11 @@ import {
 } from "@shared/schema";
 import { eq, desc, and, or, gte } from "drizzle-orm";
 
-// Lazy load database connection
-let _db: any = null;
+// Import database connection
+import { db } from "./db";
+
 function getDb() {
-  if (!_db) {
-    const { db } = require("./db");
-    _db = db;
-  }
-  return _db;
+  return db;
 }
 
 
