@@ -763,7 +763,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const todaysNotifications = notifications.filter((notification: any) => {
         const startDate = new Date(notification.startDate);
-        return notification.status === 'active' && startDate >= today && startDate < tomorrow;
+        return startDate >= today && startDate < tomorrow;
       });
 
       const feedData = {
