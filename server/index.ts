@@ -1,6 +1,7 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
+import { verifyDatabaseConnection, closeDatabaseConnection } from "./db";
 
 // Environment variable validation for Cloud Run deployment
 function validateRequiredEnvVars() {
@@ -62,38 +63,112 @@ app.use((req, res, next) => {
   next();
 });
 
-// Main server initialization with comprehensive error handling
+// Global variable to track server instance for graceful shutdown
+let serverInstance: any = null;
+let isShuttingDown = false;
+
+// Graceful shutdown handler
+async function gracefulShutdown(signal: string): Promise<void> {
+  if (isShuttingDown) {
+    console.log('Shutdown already in progress, forcing exit...');
+    process.exit(1);
+  }
+  
+  isShuttingDown = true;
+  console.log(`\n${signal} received. Starting graceful shutdown...`);
+  
+  try {
+    // Close server first to stop accepting new requests
+    if (serverInstance) {
+      console.log('Closing HTTP server...');
+      await new Promise<void>((resolve, reject) => {
+        serverInstance.close((err: Error | undefined) => {
+          if (err) {
+            console.error('Error closing HTTP server:', err.message);
+            reject(err);
+          } else {
+            console.log('✓ HTTP server closed successfully');
+            resolve();
+          }
+        });
+      });
+    }
+    
+    // Close database connections
+    await closeDatabaseConnection();
+    
+    console.log('✓ Graceful shutdown completed');
+    process.exit(0);
+  } catch (error) {
+    console.error('Error during graceful shutdown:', error instanceof Error ? error.message : String(error));
+    process.exit(1);
+  }
+}
+
+// Register signal handlers for graceful shutdown
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+process.on('SIGQUIT', () => gracefulShutdown('SIGQUIT'));
+
+// Handle uncaught exceptions and unhandled rejections
+process.on('uncaughtException', (error: Error) => {
+  console.error('Uncaught Exception:', error.message);
+  console.error('Stack:', error.stack);
+  gracefulShutdown('UNCAUGHT_EXCEPTION');
+});
+
+process.on('unhandledRejection', (reason: unknown, promise: Promise<any>) => {
+  console.error('Unhandled Rejection at:', promise, 'reason:', reason);
+  gracefulShutdown('UNHANDLED_REJECTION');
+});
+
+// Main server initialization with comprehensive error handling and database verification
 (async () => {
   try {
-    // Validate environment variables before starting
+    console.log('🚀 Starting server initialization...');
+    console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
+    console.log(`Process ID: ${process.pid}`);
+    
+    // Step 1: Validate environment variables
+    console.log('📋 Validating environment variables...');
     validateRequiredEnvVars();
     validateOptionalEnvVars();
+    console.log('✓ Environment variables validated');
 
-    console.log('Starting server initialization...');
-    
+    // Step 2: Verify database connection before starting server
+    console.log('🔌 Verifying database connection...');
+    await verifyDatabaseConnection();
+
+    // Step 3: Initialize Express routes
+    console.log('🛣️ Registering routes...');
     const server = await registerRoutes(app);
+    serverInstance = server;
+    console.log('✓ Routes registered successfully');
 
+    // Global error handler
     app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
       const status = err.status || err.statusCode || 500;
       const message = err.message || "Internal Server Error";
 
-      console.error(`Application error: ${err.message}`, err.stack);
+      console.error(`Application error [${status}]: ${err.message}`);
+      if (status >= 500) {
+        console.error('Stack trace:', err.stack);
+      }
+      
       res.status(status).json({ message });
     });
 
-    // importantly only setup vite in development and after
-    // setting up all the other routes so the catch-all route
-    // doesn't interfere with the other routes
+    // Step 4: Setup Vite or static serving
+    console.log('⚡ Setting up frontend serving...');
     if (app.get("env") === "development") {
       await setupVite(app, server);
+      console.log('✓ Vite development server configured');
     } else {
       serveStatic(app);
+      console.log('✓ Static file serving configured');
     }
 
-    // ALWAYS serve the app on the port specified in the environment variable PORT
-    // Other ports are firewalled. Default to 5000 if not specified.
-    // this serves both the API and the client.
-    // It is the only port that is not firewalled.
+    // Step 5: Start the server
     const port = parseInt(process.env.PORT || '5000', 10);
     
     // Validate port number
@@ -101,26 +176,57 @@ app.use((req, res, next) => {
       throw new Error(`Invalid port number: ${process.env.PORT}. Must be between 1 and 65535.`);
     }
 
-    server.listen({
-      port,
-      host: "0.0.0.0",
-      reusePort: true,
-    }, () => {
-      log(`serving on port ${port}`);
+    console.log(`🌐 Starting server on port ${port}...`);
+
+    await new Promise<void>((resolve, reject) => {
+      server.listen({
+        port,
+        host: "0.0.0.0",
+        reusePort: true,
+      }, (err?: Error) => {
+        if (err) {
+          reject(err);
+        } else {
+          resolve();
+        }
+      });
+
+      // Handle server startup errors
+      server.on('error', (err: Error) => {
+        console.error('❌ Server failed to start:', err.message);
+        reject(err);
+      });
     });
 
-    // Handle server startup errors
-    server.on('error', (err: Error) => {
-      console.error('Server failed to start:', err.message);
-      process.exit(1);
-    });
+    console.log('✅ Server initialization completed successfully');
+    log(`serving on port ${port}`);
+    console.log(`📍 Server URL: http://0.0.0.0:${port}`);
 
   } catch (error) {
-    console.error('Failed to initialize server:', error instanceof Error ? error.message : String(error));
-    console.error('Stack trace:', error instanceof Error ? error.stack : 'No stack trace available');
+    console.error('❌ Failed to initialize server:', error instanceof Error ? error.message : String(error));
+    
+    if (error instanceof Error && error.stack) {
+      console.error('Stack trace:', error.stack);
+    }
+    
+    // Attempt graceful cleanup before exit
+    try {
+      await closeDatabaseConnection();
+    } catch (cleanupError) {
+      console.error('Error during cleanup:', cleanupError instanceof Error ? cleanupError.message : String(cleanupError));
+    }
+    
     process.exit(1);
   }
-})().catch((error) => {
-  console.error('Unhandled error during server initialization:', error);
+})().catch(async (error) => {
+  console.error('❌ Unhandled error during server initialization:', error);
+  
+  // Attempt graceful cleanup before exit
+  try {
+    await closeDatabaseConnection();
+  } catch (cleanupError) {
+    console.error('Error during cleanup:', cleanupError instanceof Error ? cleanupError.message : String(cleanupError));
+  }
+  
   process.exit(1);
 });

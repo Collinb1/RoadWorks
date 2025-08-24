@@ -34,4 +34,48 @@ try {
   throw error;
 }
 
+// Database connection verification function
+export async function verifyDatabaseConnection(): Promise<void> {
+  const maxRetries = 3;
+  const retryDelay = 2000; // 2 seconds
+  
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      console.log(`Verifying database connection (attempt ${attempt}/${maxRetries})...`);
+      
+      // Test connection with a simple query
+      const result = await pool.query('SELECT 1 as test');
+      
+      if (result.rows && result.rows.length > 0) {
+        console.log('✓ Database connection verified successfully');
+        return;
+      }
+      
+      throw new Error('Database query returned no results');
+    } catch (error) {
+      console.error(`Database connection attempt ${attempt} failed:`, error instanceof Error ? error.message : String(error));
+      
+      if (attempt === maxRetries) {
+        throw new Error(`Failed to connect to database after ${maxRetries} attempts. Last error: ${error instanceof Error ? error.message : String(error)}`);
+      }
+      
+      if (attempt < maxRetries) {
+        console.log(`Retrying in ${retryDelay}ms...`);
+        await new Promise(resolve => setTimeout(resolve, retryDelay));
+      }
+    }
+  }
+}
+
+// Graceful database shutdown
+export async function closeDatabaseConnection(): Promise<void> {
+  try {
+    console.log('Closing database connections...');
+    await pool.end();
+    console.log('✓ Database connections closed successfully');
+  } catch (error) {
+    console.error('Error closing database connections:', error instanceof Error ? error.message : String(error));
+  }
+}
+
 export { pool, db };
