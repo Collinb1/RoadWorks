@@ -1,0 +1,146 @@
+
+import { useQuery } from "@tanstack/react-query";
+import { useLocation } from "wouter";
+import Layout from "@/components/Layout";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import type { Notification } from "@shared/schema";
+
+export default function Notifications() {
+  const [, setLocation] = useLocation();
+
+  const { data: notifications = [], isLoading } = useQuery<Notification[]>({
+    queryKey: ["/api/notifications"],
+  });
+
+  const getStatusColor = (status: string) => {
+    switch (status?.toLowerCase()) {
+      case 'active':
+        return 'bg-red-100 text-red-800 border-red-200';
+      case 'completed':
+        return 'bg-green-100 text-green-800 border-green-200';
+      case 'planned':
+        return 'bg-blue-100 text-blue-800 border-blue-200';
+      default:
+        return 'bg-gray-100 text-gray-800 border-gray-200';
+    }
+  };
+
+  const getStatusLabel = (status: string) => {
+    switch (status?.toLowerCase()) {
+      case 'active': return 'Actief';
+      case 'completed': return 'Voltooid';
+      case 'planned': return 'Gepland';
+      default: return status || 'Onbekend';
+    }
+  };
+
+  return (
+    <Layout>
+      <div className="max-w-6xl mx-auto py-6 px-4">
+        <div className="flex justify-between items-center mb-6">
+          <div>
+            <h1 className="text-3xl font-bold">Alle Meldingen</h1>
+            <p className="text-muted-foreground mt-1">
+              Overzicht van alle wegwerkzaamheden en meldingen
+            </p>
+          </div>
+          <Button onClick={() => setLocation("/new")}>
+            <i className="fas fa-plus mr-2"></i>
+            Nieuwe Melding
+          </Button>
+        </div>
+
+        {isLoading ? (
+          <Card>
+            <CardContent className="py-8 text-center">
+              <div className="text-muted-foreground">Meldingen laden...</div>
+            </CardContent>
+          </Card>
+        ) : notifications.length > 0 ? (
+          <div className="grid gap-4">
+            {notifications.map((notification) => (
+              <Card key={notification.id} className="hover:shadow-md transition-shadow">
+                <CardContent className="p-6">
+                  <div className="flex justify-between items-start">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-3 mb-2">
+                        <h3 className="font-semibold text-lg truncate">
+                          {notification.title}
+                        </h3>
+                        <Badge className={getStatusColor(notification.status)}>
+                          {getStatusLabel(notification.status)}
+                        </Badge>
+                      </div>
+                      
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-sm text-muted-foreground mb-4">
+                        <div className="flex items-center">
+                          <i className="fas fa-map-marker-alt mr-2 text-red-500"></i>
+                          {notification.location}
+                        </div>
+                        <div className="flex items-center">
+                          <i className="fas fa-calendar mr-2 text-blue-500"></i>
+                          {new Date(notification.startDate).toLocaleDateString('nl-NL')} - {new Date(notification.endDate).toLocaleDateString('nl-NL')}
+                        </div>
+                        <div className="flex items-center">
+                          <i className="fas fa-tools mr-2 text-orange-500"></i>
+                          {notification.workType}
+                        </div>
+                      </div>
+
+                      {notification.description && (
+                        <p className="text-sm text-muted-foreground line-clamp-2 mb-4">
+                          {notification.description}
+                        </p>
+                      )}
+
+                      {notification.alternativeRoute && (
+                        <div className="flex items-start text-sm mb-4">
+                          <i className="fas fa-route mr-2 text-green-500 mt-0.5"></i>
+                          <span className="text-muted-foreground">
+                            <strong>Alternatieve route:</strong> {notification.alternativeRoute}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex gap-2 ml-4">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setLocation(`/notifications/${notification.id}`)}
+                      >
+                        <i className="fas fa-eye mr-1"></i>
+                        Bekijken
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setLocation(`/notifications/${notification.id}/edit`)}
+                      >
+                        <i className="fas fa-edit mr-1"></i>
+                        Bewerken
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        ) : (
+          <Card>
+            <CardContent className="py-12 text-center">
+              <i className="fas fa-clipboard-list text-4xl text-muted-foreground mb-4"></i>
+              <div className="text-muted-foreground mb-4">Geen meldingen gevonden</div>
+              <Button onClick={() => setLocation("/new")}>
+                <i className="fas fa-plus mr-2"></i>
+                Eerste Melding Toevoegen
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    </Layout>
+  );
+}

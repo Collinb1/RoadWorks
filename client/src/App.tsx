@@ -15,6 +15,7 @@ import Email from "./pages/Email";
 import Landing from "@/pages/Landing";
 import NotFound from "@/pages/not-found";
 import EditNotification from "@/pages/EditNotification";
+import Notifications from "@/pages/Notifications";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -31,6 +32,7 @@ function Router() {
           <Route path="/map" component={MapView} />
           <Route path="/documents" component={DocumentManager} />
           <Route path="/ndw-import" component={NdwImport} />
+          <Route path="/notifications" component={Notifications} />
           <Route path="/notifications/:id" component={ViewNotification} />
           <Route path="/notifications/:id/edit" component={EditNotification} />
           <Route path="/notifications/new" component={NewNotification} />
