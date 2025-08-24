@@ -27,15 +27,17 @@ export default function NotificationCard({ notification }: NotificationCardProps
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'active':
-        return <Badge className="bg-yellow-100 text-yellow-800 hover:bg-yellow-200">Actief</Badge>;
+        return <Badge variant="default">Actief</Badge>;
       case 'planned':
-        return <Badge variant="secondary" className="bg-blue-100 text-blue-800 hover:bg-blue-200">Gepland</Badge>;
+        return <Badge variant="secondary">Gepland</Badge>;
       case 'completed':
-        return <Badge className="bg-green-100 text-green-800 hover:bg-green-200">Voltooid</Badge>;
+        return <Badge variant="outline">Voltooid</Badge>;
       case 'cancelled':
         return <Badge variant="destructive">Geannuleerd</Badge>;
+      case 'reviewing':
+        return <Badge variant="outline" className="bg-yellow-50 text-yellow-800 border-yellow-300">Beoordelen</Badge>;
       default:
-        return <Badge variant="outline">{status}</Badge>;
+        return <Badge variant="secondary">{status}</Badge>;
     }
   };
 

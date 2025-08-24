@@ -182,6 +182,8 @@ class EmailService {
         specialNotes,
         createdById: defaultUserId,
         source: 'email-auto',
+        status: 'reviewing',
+        isApproved: false,
       });
 
       console.log(`Created notification ${notification.id} from email from ${email.from}`);

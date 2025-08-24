@@ -48,8 +48,8 @@ function ExistingDocuments({ notificationId }: { notificationId?: string }) {
                 </div>
               </div>
             </div>
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               size="sm"
               onClick={() => window.open(`/d/${document.id}`, '_blank')}
             >
@@ -328,11 +328,11 @@ export default function EditNotification() {
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            {statusOptions.map((status) => (
-                              <SelectItem key={status.value} value={status.value}>
-                                {status.label}
-                              </SelectItem>
-                            ))}
+                            <SelectItem value="active">Actief</SelectItem>
+                            <SelectItem value="planned">Gepland</SelectItem>
+                            <SelectItem value="completed">Voltooid</SelectItem>
+                            <SelectItem value="cancelled">Geannuleerd</SelectItem>
+                            <SelectItem value="reviewing">Beoordelen</SelectItem>
                           </SelectContent>
                         </Select>
                         <FormMessage />
@@ -486,7 +486,7 @@ export default function EditNotification() {
             <CardContent className="space-y-4">
               {/* Show existing documents */}
               <ExistingDocuments notificationId={id} />
-              
+
               {/* Upload new documents */}
               <div>
                 <h4 className="text-sm font-medium mb-2">Nieuwe documenten uploaden</h4>
@@ -516,7 +516,7 @@ export default function EditNotification() {
                     for (const uploadedFile of result.successful) {
                       // Extract the upload URL without query parameters
                       const uploadUrl = uploadedFile.uploadURL.split('?')[0];
-                      
+
                       await apiRequest("POST", "/api/documents", {
                         name: "Geüpload Document",
                         originalName: "Geüpload Document",
@@ -524,12 +524,12 @@ export default function EditNotification() {
                         objectUrl: uploadUrl,
                       });
                     }
-                    
+
                     toast({
                       title: "Documenten geüpload",
                       description: `${result.successful.length} bestand(en) succesvol geüpload en gekoppeld`,
                     });
-                    
+
                     // Refresh queries to show new documents
                     queryClient.invalidateQueries({ queryKey: [`/api/notifications/${id}/documents`] });
                     queryClient.invalidateQueries({ queryKey: [`/api/notifications/${id}`] });

@@ -62,7 +62,7 @@ export default function NewNotification() {
         latitude: data.latitude || selectedCoordinates?.lat?.toString(),
         longitude: data.longitude || selectedCoordinates?.lng?.toString(),
       };
-      
+
       return await apiRequest("POST", "/api/notifications", formattedData);
     },
     onSuccess: () => {

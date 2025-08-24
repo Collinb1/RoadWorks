@@ -128,6 +128,8 @@ export default function ViewNotification() {
         return <Badge className="bg-green-100 text-green-800 hover:bg-green-200">Voltooid</Badge>;
       case 'cancelled':
         return <Badge variant="destructive">Geannuleerd</Badge>;
+      case 'reviewing':
+        return <Badge variant="outline" className="bg-yellow-50 text-yellow-800 border-yellow-300">Beoordelen</Badge>;
       default:
         return <Badge variant="outline">{status}</Badge>;
     }
@@ -174,6 +176,7 @@ export default function ViewNotification() {
                   <SelectItem value="active">Actief</SelectItem>
                   <SelectItem value="completed">Voltooid</SelectItem>
                   <SelectItem value="cancelled">Geannuleerd</SelectItem>
+                  <SelectItem value="reviewing">Beoordelen</SelectItem>
                 </SelectContent>
               </Select>
               {notification.source && (
@@ -326,6 +329,7 @@ export default function ViewNotification() {
                       <SelectItem value="active">Actief</SelectItem>
                       <SelectItem value="completed">Voltooid</SelectItem>
                       <SelectItem value="cancelled">Geannuleerd</SelectItem>
+                      <SelectItem value="reviewing">Beoordelen</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

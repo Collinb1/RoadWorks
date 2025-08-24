@@ -298,6 +298,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...processedData,
         createdById: defaultUserId,
         source: 'ai',
+        status: 'reviewing',
+        isApproved: false,
       });
 
       res.json(notification);
@@ -357,6 +359,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...processedData,
         createdById: defaultUserId,
         source: 'ai-file',
+        status: 'reviewing',
+        isApproved: false,
       });
       console.log("Notification created:", notification.id);
 
@@ -976,6 +980,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...processedData,
         createdById: defaultUserId,
         source: 'email',
+        status: 'reviewing',
+        isApproved: false,
         // Add subject to special notes if available
         specialNotes: subject ? `Email onderwerp: ${subject}\n\n${processedData.specialNotes || ''}` : processedData.specialNotes,
       });
@@ -1025,6 +1031,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...processedData,
         createdById: defaultUserId,
         source: 'email-simple',
+        status: 'reviewing',
+        isApproved: false,
       });
 
       res.json({

@@ -100,8 +100,8 @@ Geef alleen JSON terug zonder extra uitleg.
         alternativeRoute: result.alternativeRoute || "",
         specialNotes: result.specialNotes || "",
         emergencyServicesAccess: result.emergencyServicesAccess || "",
-        status: 'active',
-        isApproved: true, // AI processed items are auto-approved
+        status: 'reviewing',
+        isApproved: false, // AI processed items need manual review
       };
     } catch (error) {
       console.error("Error processing text with AI:", error);
