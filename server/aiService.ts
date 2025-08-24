@@ -218,9 +218,6 @@ BELANGRIJKE INSTRUCTIES:
       if (error instanceof Error && (error.message.includes('quota') || error.message.includes('rate limit') || error.message.includes('429'))) {
         console.log('OpenAI quota exceeded, creating basic notification without AI processing');
         console.log('Extracted text preview:', emailText.substring(0, 200) + (emailText.length > 200 ? '...' : ''));
-        console.log('Detected work type:', workType);
-        console.log('Detected location:', location);
-        console.log('Detected date info:', dateInfo || 'none');
         
         // Extract more meaningful information from the text
         const textLower = emailText.toLowerCase();
@@ -287,6 +284,11 @@ BELANGRIJKE INSTRUCTIES:
             break;
           }
         }
+        
+        // Log detected information after processing
+        console.log('Detected work type:', workType);
+        console.log('Detected location:', location);
+        console.log('Detected date info:', dateInfo || 'none');
         
         // Create a more meaningful title based on extracted information
         const today = new Date().toLocaleDateString('nl-NL');
