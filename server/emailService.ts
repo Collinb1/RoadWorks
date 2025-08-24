@@ -211,8 +211,8 @@ class EmailService {
 
       // If AI determined this is not road work related, don't create notification
       if (!processedData) {
-        console.log(`Email from ${email.from} skipped: Not related to road work`);
-        throw new Error('Email bevat geen informatie over wegwerkzaamheden en wordt daarom geskipt.');
+        console.log(`Email from ${email.from} skipped: Geen wegwerkzaamheden met wegafsluitingen gedetecteerd`);
+        throw new Error('Email bevat geen informatie over wegwerkzaamheden met wegafsluitingen en wordt daarom geskipt.');
       }
 
       // Add email metadata to special notes

@@ -52,9 +52,9 @@ class AIService {
 
   async processEmailText(emailText: string): Promise<Omit<InsertNotification, 'createdById'> | null> {
     try {
-      // First, check if this email actually contains road work information
+      // First, check if this email actually contains road work information with specific focus on road closures
       const validationPrompt = `
-Analyseer de volgende email tekst en bepaal of deze daadwerkelijk over wegwerkzaamheden, opbrekingen, of gerelateerde infrastructuurwerkzaamheden gaat.
+Analyseer de volgende email tekst en bepaal of deze daadwerkelijk over wegwerkzaamheden gaat die leiden tot wegafsluitingen of verkeersbeperkingen voor een bepaalde periode.
 
 Email tekst:
 ${emailText}
@@ -62,25 +62,37 @@ ${emailText}
 Geef je antwoord in het volgende JSON formaat:
 {
   "isRoadWorkRelated": true/false,
+  "hasRoadClosure": true/false,
+  "hasSpecificPeriod": true/false,
   "confidence": 0-100,
-  "reason": "Korte uitleg waarom dit wel/niet over wegwerkzaamheden gaat"
+  "reason": "Gedetailleerde uitleg waarom dit wel/niet relevant is voor wegbeheer",
+  "closureDetails": "Beschrijving van welke wegen/doorgangen worden afgesloten",
+  "periodDetails": "Beschrijving van de periode (start- en einddatum/tijd)"
 }
 
+STRENGE CRITERIA voor RELEVANTE content (ALLE moeten waar zijn):
+1. Betreft daadwerkelijke wegwerkzaamheden, asfaltering, rioolwerkzaamheden, nutsvoorzieningen
+2. Vermeld EXPLICIET wegafsluitingen, verkeersbeperkingen, doorgangen die worden geblokkeerd
+3. Bevat DUIDELIJKE periode informatie (datum/tijd start en eind, of duur)
+
 Voorbeelden van RELEVANTE content:
-- Aankondigingen van wegwerkzaamheden, asfaltering, rioolwerkzaamheden
-- Meldingen over opbrekingen, wegafsluitingen
-- Onderhoud aan wegen, stoepen, nutsvoorzieningen
-- Verkeersomleidingen door werkzaamheden
+- "Van maandag 15 januari tot vrijdag 19 januari wordt de Hoofdstraat volledig afgesloten voor asfalteringswerkzaamheden"
+- "Wegafsluiting Dorpsweg van 08:00 tot 16:00 uur wegens rioolwerkzaamheden"
+- "Volledige afsluiting A12 van km 25 tot km 30 gedurende het weekend voor onderhoud"
+- "Eénrichtingsverkeer op de Kerkstraat van 1 februari tot 15 februari door opbrekingen"
 
 Voorbeelden van NIET-RELEVANTE content:
-- Algemene nieuwsbrieven, promoties, reclame
+- Algemene nieuwsbrieven over wegwerkzaamheden zonder specifieke afsluitingen
+- Aankondigingen zonder duidelijke periode
+- Werkzaamheden zonder verkeershinder
+- Algemene informatie over toekomstige plannen
 - Persoonlijke emails, vergaderverzoeken, uitnodigingen
 - Facturen, administratieve berichten, betalingsherinneringen
 - Automatische systeem notificaties
 - Out-of-office replies, vakantie berichten
-- Spam of onzin emails
-- Test emails of duplicaten
-- Marketing emails van bedrijven
+- Spam, marketing emails, duplicaten, test emails
+
+LET OP: Alleen emails die ALLE drie criteria bevatten (wegwerkzaamheden + wegafsluiting + specifieke periode) mogen als relevant worden gemarkeerd.
 `;
 
       const validationResponse = await openai.chat.completions.create({
@@ -88,7 +100,7 @@ Voorbeelden van NIET-RELEVANTE content:
         messages: [
           {
             role: "system",
-            content: "Je bent een expert in het herkennen van Nederlandse wegwerkzaamheden emails. Geef alleen geldige JSON terug."
+            content: "Je bent een expert in het herkennen van Nederlandse wegwerkzaamheden emails die leiden tot wegafsluitingen. Geef alleen geldige JSON terug. Wees streng in je beoordeling."
           },
           {
             role: "user",
@@ -96,7 +108,7 @@ Voorbeelden van NIET-RELEVANTE content:
           }
         ],
         temperature: 0.1,
-        max_tokens: 200,
+        max_tokens: 400,
       });
 
       const validationContent = validationResponse.choices[0]?.message?.content;
@@ -110,35 +122,56 @@ Voorbeelden van NIET-RELEVANTE content:
 
       console.log('Email validation result:', validation);
 
-      // If not road work related or confidence is too low, don't create a notification
-      if (!validation.isRoadWorkRelated || validation.confidence < 80) {
-        console.log(`Email skipped: Not road work related (confidence: ${validation.confidence}%). Reason: ${validation.reason}`);
+      // Stricter validation: ALL three criteria must be met with high confidence
+      const shouldProcess = validation.isRoadWorkRelated && 
+                           validation.hasRoadClosure && 
+                           validation.hasSpecificPeriod && 
+                           validation.confidence >= 85;
+
+      if (!shouldProcess) {
+        console.log(`Email skipped: Criteria not met (confidence: ${validation.confidence}%)`);
+        console.log(`- Road work related: ${validation.isRoadWorkRelated}`);
+        console.log(`- Has road closure: ${validation.hasRoadClosure}`);
+        console.log(`- Has specific period: ${validation.hasSpecificPeriod}`);
+        console.log(`- Reason: ${validation.reason}`);
         return null;
       }
 
+      console.log(`Email APPROVED for processing (confidence: ${validation.confidence}%)`);
+      console.log(`- Closure details: ${validation.closureDetails}`);
+      console.log(`- Period details: ${validation.periodDetails}`);
+
       // If validated as road work related, proceed with processing
       const prompt = `
-Je bent een AI-assistent die helpt bij het verwerken van emails over wegwerkzaamheden en opbrekingen.
-Analyseer de volgende email tekst en haal er gestructureerde informatie uit voor een melding systeem.
+Je bent een AI-assistent die helpt bij het verwerken van emails over wegwerkzaamheden die leiden tot wegafsluitingen.
+Deze email is al gevalideerd als RELEVANT voor wegbeheer (bevat wegwerkzaamheden + wegafsluiting + specifieke periode).
+
+Eerder gedetecteerde informatie:
+- Wegafsluiting details: ${validation.closureDetails}
+- Periode details: ${validation.periodDetails}
 
 Email tekst:
 ${emailText}
 
 Geef je antwoord in het volgende JSON formaat:
 {
-  "title": "Korte titel van de werkzaamheden",
-  "description": "Uitgebreide beschrijving van wat er gaat gebeuren",
-  "location": "Specifieke locatie/straatnaam",
+  "title": "Korte, duidelijke titel die de wegafsluiting en locatie benoemt",
+  "description": "Uitgebreide beschrijving inclusief wegafsluiting details en gevolgen voor verkeer",
+  "location": "Specifieke locatie/straatnaam waar de afsluiting plaatsvindt",
   "startDate": "YYYY-MM-DD",
   "endDate": "YYYY-MM-DD",
   "workType": "Een van: asfaltering, reparatie, onderhoud, renovatie, rioolwerkzaamheden, waterleiding, gasleiding, elektriciteit, overig",
   "alternativeRoute": "Alternatieve route beschrijving indien beschikbaar",
-  "specialNotes": "Bijzondere opmerkingen of details",
-  "emergencyServicesAccess": "Info over toegang voor hulpdiensten indien genoemd"
+  "specialNotes": "BELANGRIJK: Benoem expliciet welke wegen/doorgangen worden afgesloten en voor welke periode",
+  "emergencyServicesAccess": "Info over toegang voor hulpdiensten tijdens afsluiting"
 }
 
-Probeer zo veel mogelijk informatie uit de email te halen. Als bepaalde informatie niet beschikbaar is, laat die velden dan leeg of geef een redelijke schatting.
-Voor datums: als er geen specifieke datum staat, gebruik dan een redelijke schatting gebaseerd op de context.
+BELANGRIJKE INSTRUCTIES:
+- Focus op de wegafsluiting aspecten in titel en beschrijving
+- In specialNotes: vermeld altijd de specifieke wegafsluitingen en periode
+- Zorg dat startDate en endDate zo accuraat mogelijk zijn gebaseerd op de email
+- Als er tijden worden genoemd, neem deze mee in de specialNotes
+- Maak duidelijk welke impact dit heeft op het verkeer
 `;
 
       const response = await openai.chat.completions.create({

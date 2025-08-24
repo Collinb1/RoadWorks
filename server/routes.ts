@@ -1031,6 +1031,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Process email content with AI
       const processedData = await aiService.processEmailText(emailContent);
 
+      // If AI determined this is not road work related, don't create notification
+      if (!processedData) {
+        return res.json({
+          success: false,
+          message: "Deze email bevat geen informatie over wegwerkzaamheden met wegafsluitingen en wordt daarom niet omgezet naar een melding.",
+          skipped: true
+        });
+      }
+
       // Add email metadata
       const notification = await storage.createNotification({
         ...processedData,
