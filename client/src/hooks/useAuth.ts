@@ -6,7 +6,10 @@ export function useAuth() {
     id: 'test-user',
     email: 'test@example.com',
     firstName: 'Test',
-    lastName: 'User'
+    lastName: 'User',
+    profileImageUrl: undefined,
+    createdAt: new Date(),
+    updatedAt: new Date()
   };
 
   return {

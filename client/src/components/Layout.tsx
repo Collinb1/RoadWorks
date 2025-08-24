@@ -161,7 +161,7 @@ export default function Layout({ children }: LayoutProps) {
                 >
                   <i className="fas fa-plus"></i>
                 </Button>
-              </div></div>
+              </div>
               <div className="ml-4 flex items-center md:ml-6">
                 <div className="relative">
                   <Button variant="ghost" size="sm" className="p-1 rounded-full">
