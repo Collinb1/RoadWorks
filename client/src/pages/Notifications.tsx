@@ -1,7 +1,7 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import Layout from "@/components/Layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
 import type { Notification } from "@shared/schema";
 
 export default function Notifications() {
@@ -17,10 +18,31 @@ export default function Notifications() {
   const queryClient = useQueryClient();
   const [selectedNotifications, setSelectedNotifications] = useState<string[]>([]);
   const [bulkAction, setBulkAction] = useState<string>("");
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
 
-  const { data: notifications = [], isLoading } = useQuery<Notification[]>({
+  const { data: allNotifications = [], isLoading } = useQuery<Notification[]>({
     queryKey: ["/api/notifications"],
   });
+
+  const filteredNotifications = useMemo(() => {
+    return allNotifications.filter((notification) => {
+      // Search filter
+      const matchesSearch = searchQuery === "" || 
+        notification.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        notification.location.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        notification.description?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        notification.workType.toLowerCase().includes(searchQuery.toLowerCase());
+
+      // Status filter
+      const matchesStatus = statusFilter === "all" || 
+        notification.status.toLowerCase() === statusFilter.toLowerCase();
+
+      return matchesSearch && matchesStatus;
+    });
+  }, [allNotifications, searchQuery, statusFilter]);
+
+  const notifications = filteredNotifications;
 
   const deleteNotificationMutation = useMutation({
     mutationFn: async (id: string) => {
@@ -160,7 +182,7 @@ export default function Notifications() {
           <div>
             <h1 className="text-3xl font-bold">Alle Meldingen</h1>
             <p className="text-muted-foreground mt-1">
-              Overzicht van alle wegwerkzaamheden en meldingen
+              Overzicht van alle wegwerkzaamheden en meldingen ({notifications.length} van {allNotifications.length})
             </p>
           </div>
           <Button onClick={() => setLocation("/new")}>
@@ -168,6 +190,51 @@ export default function Notifications() {
             Nieuwe Melding
           </Button>
         </div>
+
+        {/* Search and Filter Controls */}
+        <Card className="mb-4">
+          <CardContent className="p-4">
+            <div className="flex flex-col sm:flex-row gap-4">
+              <div className="flex-1">
+                <div className="relative">
+                  <i className="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground"></i>
+                  <Input
+                    placeholder="Zoek op titel, locatie, beschrijving of werktype..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-10"
+                  />
+                </div>
+              </div>
+              <div className="w-full sm:w-48">
+                <Select value={statusFilter} onValueChange={setStatusFilter}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Filter op status..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Alle statussen</SelectItem>
+                    <SelectItem value="active">Actief</SelectItem>
+                    <SelectItem value="completed">Voltooid</SelectItem>
+                    <SelectItem value="planned">Gepland</SelectItem>
+                    <SelectItem value="reviewing">Beoordelen</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {(searchQuery || statusFilter !== "all") && (
+                <Button 
+                  variant="outline" 
+                  onClick={() => {
+                    setSearchQuery("");
+                    setStatusFilter("all");
+                  }}
+                >
+                  <i className="fas fa-times mr-2"></i>
+                  Reset
+                </Button>
+              )}
+            </div>
+          </CardContent>
+        </Card>
 
         {notifications.length > 0 && (
           <Card className="mb-4">
