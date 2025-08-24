@@ -158,13 +158,13 @@ export default function Notifications() {
                       </Button>
                       <Button
                         variant="outline"
-                        size="sm"
+                        size="icon"
                         onClick={() => handleDelete(notification.id, notification.title)}
                         disabled={deleteNotificationMutation.isPending}
                         className="text-red-600 hover:text-red-700 hover:border-red-300"
+                        title="Verwijderen"
                       >
-                        <i className="fas fa-trash mr-1"></i>
-                        {deleteNotificationMutation.isPending ? "..." : "Verwijderen"}
+                        <i className="fas fa-trash"></i>
                       </Button>
                     </div>
                   </div>
