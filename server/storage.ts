@@ -166,11 +166,20 @@ export class DatabaseStorage implements IStorage {
 
     const activeWorks = await activeWorksQuery;
 
-    // Get pending review (NDW imports)
-    const pendingReview = await getDb()
+    // Get reviewing notifications  
+    let reviewingQuery = getDb()
       .select()
-      .from(ndwImports)
-      .where(eq(ndwImports.status, 'pending'));
+      .from(notifications)
+      .where(eq(notifications.status, 'reviewing'));
+
+    if (userId) {
+      reviewingQuery = getDb()
+        .select()
+        .from(notifications)
+        .where(and(eq(notifications.status, 'reviewing'), eq(notifications.createdById, userId)));
+    }
+
+    const reviewing = await reviewingQuery;
 
     // Get completed this week
     let completedThisWeekQuery = getDb()
@@ -205,7 +214,7 @@ export class DatabaseStorage implements IStorage {
 
     return {
       activeWorks: activeWorks.length,
-      pendingReview: pendingReview.length,
+      reviewing: reviewing.length,
       completedThisWeek: completedThisWeek.length,
       totalDocuments: totalDocuments.length,
     };
