@@ -755,15 +755,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const notifications = await storage.getActiveNotifications();
 
-      // Filter notifications that start today
+      // Filter notifications that are active today (start <= today AND end >= today)
       const today = new Date();
       today.setHours(0, 0, 0, 0);
-      const tomorrow = new Date(today);
-      tomorrow.setDate(tomorrow.getDate() + 1);
+      const endOfToday = new Date(today);
+      endOfToday.setHours(23, 59, 59, 999);
 
       const todaysNotifications = notifications.filter((notification: any) => {
         const startDate = new Date(notification.startDate);
-        return startDate >= today && startDate < tomorrow;
+        const endDate = new Date(notification.endDate);
+        
+        // Include if: startDate <= today AND endDate >= today
+        return startDate <= endOfToday && endDate >= today;
       });
 
       const feedData = {
