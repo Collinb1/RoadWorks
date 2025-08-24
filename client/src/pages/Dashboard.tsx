@@ -11,7 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useEffect } from "react";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import type { Notification } from "@shared/schema";
-import { apiRequest } from "@/lib/api";
+import { apiRequest } from "@/lib/queryClient";
 
 
 type DashboardStats = {
@@ -22,7 +22,7 @@ type DashboardStats = {
 };
 
 export default function Dashboard() {
-  const { user } = useAuth();
+  const { user, isLoading, isAuthenticated } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -50,7 +50,10 @@ export default function Dashboard() {
 
   // Mutation for updating expired notifications
   const updateExpiredMutation = useMutation({
-    mutationFn: () => apiRequest("POST", "/api/notifications/update-expired"),
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/notifications/update-expired");
+      return await response.json();
+    },
     onSuccess: (data) => {
       toast({
         title: "Succes",
