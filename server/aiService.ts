@@ -217,54 +217,90 @@ BELANGRIJKE INSTRUCTIES:
       // Check if it's a quota/rate limit error
       if (error instanceof Error && (error.message.includes('quota') || error.message.includes('rate limit') || error.message.includes('429'))) {
         console.log('OpenAI quota exceeded, creating basic notification without AI processing');
+        console.log('Extracted text preview:', emailText.substring(0, 200) + (emailText.length > 200 ? '...' : ''));
+        console.log('Detected work type:', workType);
+        console.log('Detected location:', location);
+        console.log('Detected date info:', dateInfo || 'none');
         
-        // Try to extract basic information from the text for a better title
+        // Extract more meaningful information from the text
         const textLower = emailText.toLowerCase();
         let workType = 'overig';
         let location = 'Locatie onbekend';
+        let dateInfo = '';
         
-        // Simple keyword detection for work type
-        if (textLower.includes('asfalter') || textLower.includes('asfalt')) {
-          workType = 'asfaltering';
-        } else if (textLower.includes('riool') || textLower.includes('riolering')) {
-          workType = 'rioolwerkzaamheden';
-        } else if (textLower.includes('onderhoud')) {
-          workType = 'onderhoud';
-        } else if (textLower.includes('reparatie') || textLower.includes('herstel')) {
-          workType = 'reparatie';
-        } else if (textLower.includes('waterleiding') || textLower.includes('water')) {
-          workType = 'waterleiding';
-        } else if (textLower.includes('gas') || textLower.includes('gasleiding')) {
-          workType = 'gasleiding';
-        } else if (textLower.includes('elektr') || textLower.includes('kabel')) {
-          workType = 'elektriciteit';
+        // Enhanced keyword detection for work type
+        const workTypePatterns = [
+          { keywords: ['asfalter', 'asfalt', 'wegdek', 'bestrating'], type: 'asfaltering' },
+          { keywords: ['riool', 'riolering', 'afvoer', 'drainage'], type: 'rioolwerkzaamheden' },
+          { keywords: ['onderhoud', 'regulier onderhoud', 'periodiek'], type: 'onderhoud' },
+          { keywords: ['reparatie', 'herstel', 'schade', 'defect'], type: 'reparatie' },
+          { keywords: ['waterleiding', 'watervoorziening', 'waternet'], type: 'waterleiding' },
+          { keywords: ['gasleiding', 'gasvoorziening', 'gasnet'], type: 'gasleiding' },
+          { keywords: ['elektr', 'kabel', 'stroomvoorziening', 'nutsvoorziening'], type: 'elektriciteit' },
+          { keywords: ['bouw', 'nieuwbouw', 'constructie'], type: 'renovatie' }
+        ];
+        
+        for (const pattern of workTypePatterns) {
+          if (pattern.keywords.some(keyword => textLower.includes(keyword))) {
+            workType = pattern.type;
+            break;
+          }
         }
         
-        // Try to extract location - look for common street/location patterns
+        // Enhanced location extraction with multiple patterns
         const locationPatterns = [
-          /(?:straat|weg|laan|plein|park|brug|tunnel|rotonde)\s*([a-zA-Z\s]+?)(?:\s|$|,|\.|;)/gi,
-          /([a-zA-Z\s]+?)(?:straat|weg|laan|plein|park|brug|tunnel|rotonde)/gi,
-          /(?:te|in|aan|op)\s+([A-Z][a-zA-Z\s]+?)(?:\s|$|,|\.|;)/g
+          // Dutch street types
+          /([A-Za-z\s\-]+?)(?:straat|weg|laan|plein|park|brug|tunnel|rotonde|kade|gracht|boulevard)/gi,
+          // Specific location indicators
+          /(?:te|in|aan|op|bij)\s+([A-Z][a-zA-Z\s\-]+?)(?:\s|$|,|\.|;|\n)/g,
+          // Address patterns
+          /([A-Z][a-zA-Z\s\-]+?)\s+\d+[a-z]?(?:\s|$|,|\.|;)/g,
+          // Highway patterns
+          /(A\d+|N\d+|[A-Z]\d+)(?:\s+km\s+[\d\-]+)?/gi
         ];
         
         for (const pattern of locationPatterns) {
           const matches = emailText.match(pattern);
           if (matches && matches.length > 0) {
-            // Take the first reasonable match
-            const match = matches[0].trim();
-            if (match.length > 3 && match.length < 50) {
-              location = match;
-              break;
+            for (const match of matches) {
+              const cleaned = match.replace(/^(te|in|aan|op|bij)\s+/i, '').trim();
+              if (cleaned.length > 2 && cleaned.length < 80 && /[a-zA-Z]/.test(cleaned)) {
+                location = cleaned;
+                break;
+              }
             }
+            if (location !== 'Locatie onbekend') break;
           }
         }
         
-        // Clean up location
-        location = location.replace(/^(te|in|aan|op)\s+/i, '').trim();
+        // Try to extract date information
+        const datePatterns = [
+          /(\d{1,2}[-\/]\d{1,2}[-\/]\d{2,4})/g,
+          /(\d{1,2}\s+(januari|februari|maart|april|mei|juni|juli|augustus|september|oktober|november|december)\s+\d{4})/gi,
+          /(maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag)\s+\d{1,2}\s+(januari|februari|maart|april|mei|juni|juli|augustus|september|oktober|november|december)/gi
+        ];
         
-        // Create a more meaningful title
+        for (const pattern of datePatterns) {
+          const matches = emailText.match(pattern);
+          if (matches && matches.length > 0) {
+            dateInfo = matches[0];
+            break;
+          }
+        }
+        
+        // Create a more meaningful title based on extracted information
         const today = new Date().toLocaleDateString('nl-NL');
-        const title = `Werkzaamheden ${today} - ${workType} - ${location}`;
+        let title = '';
+        
+        if (dateInfo) {
+          title = `Werkzaamheden ${dateInfo} - ${workType}`;
+        } else {
+          title = `Werkzaamheden ${today} - ${workType}`;
+        }
+        
+        if (location !== 'Locatie onbekend') {
+          title += ` - ${location}`;
+        }
         
         // Create a basic notification without AI processing
         return {
