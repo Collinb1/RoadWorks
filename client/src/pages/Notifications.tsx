@@ -142,19 +142,21 @@ export default function Notifications() {
                     <div className="flex gap-2 ml-4">
                       <Button
                         variant="outline"
-                        size="sm"
+                        size="icon"
                         onClick={() => setLocation(`/notifications/${notification.id}`)}
+                        className="h-9 w-9"
+                        title="Bekijken"
                       >
-                        <i className="fas fa-eye mr-1"></i>
-                        Bekijken
+                        <i className="fas fa-eye text-sm"></i>
                       </Button>
                       <Button
                         variant="outline"
-                        size="sm"
+                        size="icon"
                         onClick={() => setLocation(`/notifications/${notification.id}/edit`)}
+                        className="h-9 w-9"
+                        title="Bewerken"
                       >
-                        <i className="fas fa-edit mr-1"></i>
-                        Bewerken
+                        <i className="fas fa-edit text-sm"></i>
                       </Button>
                       <Button
                         variant="outline"
