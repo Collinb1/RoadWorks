@@ -1229,9 +1229,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         imapPort
       });
 
+      // Automatically start IMAP monitoring after configuration
+      try {
+        await emailService.startEmailMonitoring();
+        console.log("IMAP monitoring started automatically after configuration");
+      } catch (imapError) {
+        console.warn("Could not start IMAP monitoring automatically:", imapError);
+      }
+
       res.json({ 
         success: true, 
-        message: "Email configuratie bijgewerkt" 
+        message: "Email configuratie bijgewerkt en monitoring gestart" 
       });
     } catch (error) {
       console.error("Error configuring email:", error);

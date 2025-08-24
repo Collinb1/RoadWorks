@@ -205,40 +205,55 @@ class EmailService {
       throw new Error('IMAP credentials not configured. Set EMAIL_USER and EMAIL_PASS environment variables.');
     }
 
+    console.log('Starting IMAP connection to', config.imap.host, 'port', config.imap.port);
+
     this.imap = new Imap({
       user: config.imap.user,
       password: config.imap.password,
       host: config.imap.host,
       port: config.imap.port,
       tls: config.imap.tls,
-      authTimeout: 3000,
-      connTimeout: 10000,
+      tlsOptions: { rejectUnauthorized: false },
+      authTimeout: 10000,
+      connTimeout: 15000,
+      keepalive: true,
+      debug: console.log,
     });
 
-    this.imap.once('ready', () => {
-      console.log('IMAP connection ready');
-      this.imap!.openBox('INBOX', false, (err) => {
-        if (err) {
-          console.error('Error opening INBOX:', err);
-          return;
-        }
-        console.log('INBOX opened successfully');
-        this.isMonitoring = true;
-        this.startPolling();
+    return new Promise((resolve, reject) => {
+      this.imap!.once('ready', () => {
+        console.log('IMAP connection ready');
+        this.imap!.openBox('INBOX', false, (err) => {
+          if (err) {
+            console.error('Error opening INBOX:', err);
+            reject(err);
+            return;
+          }
+          console.log('INBOX opened successfully');
+          this.isMonitoring = true;
+          this.startPolling();
+          resolve();
+        });
       });
-    });
 
-    this.imap.once('error', (err: Error) => {
-      console.error('IMAP connection error:', err);
-      this.isMonitoring = false;
-    });
+      this.imap!.once('error', (err: Error) => {
+        console.error('IMAP connection error:', err);
+        this.isMonitoring = false;
+        reject(err);
+      });
 
-    this.imap.once('end', () => {
-      console.log('IMAP connection ended');
-      this.isMonitoring = false;
-    });
+      this.imap!.once('end', () => {
+        console.log('IMAP connection ended');
+        this.isMonitoring = false;
+      });
 
-    this.imap.connect();
+      try {
+        this.imap!.connect();
+      } catch (error) {
+        console.error('Error connecting to IMAP:', error);
+        reject(error);
+      }
+    });
   }
 
   private startPolling() {
@@ -339,9 +354,10 @@ class EmailService {
     const config = this.getEmailConfig();
     return {
       isMonitoring: this.isMonitoring,
-      configured: !!(config.smtp.auth.user && config.smtp.auth.pass),
+      configured: !!(config.smtp.auth.user && config.smtp.auth.pass && config.imap.user && config.imap.password),
       smtpReady: !!this.transporter,
       imapConnected: this.imap?.state === 'authenticated',
+      imapState: this.imap?.state || 'disconnected',
       config: {
         smtpHost: config.smtp.host,
         smtpPort: config.smtp.port,
