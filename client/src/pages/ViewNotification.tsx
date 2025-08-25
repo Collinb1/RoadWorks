@@ -87,6 +87,42 @@ export default function ViewNotification() {
     },
   });
 
+  const generateWhatsAppMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const response = await fetch(`/api/notifications/${id}/generate-whatsapp`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+      if (!response.ok) {
+        throw new Error("Failed to generate WhatsApp message");
+      }
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "WhatsApp bericht gegenereerd",
+        description: "Bericht is gekopieerd naar klembord en WhatsApp wordt geopend",
+      });
+      
+      // Copy message to clipboard
+      navigator.clipboard.writeText(data.message).catch(() => {
+        console.warn("Could not copy to clipboard");
+      });
+      
+      // Open WhatsApp with the message
+      window.open(data.whatsappUrl, '_blank');
+    },
+    onError: (error) => {
+      toast({
+        title: "Fout",
+        description: "Kon WhatsApp bericht niet genereren: " + error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   if (isLoading) {
     return (
       <Layout>
@@ -341,9 +377,14 @@ export default function ViewNotification() {
                   <i className="fas fa-edit mr-2"></i>
                   Bewerken
                 </Button>
-                <Button className="w-full" variant="outline">
+                <Button 
+                  className="w-full" 
+                  variant="outline"
+                  onClick={() => generateWhatsAppMutation.mutate(id!)}
+                  disabled={generateWhatsAppMutation.isPending}
+                >
                   <i className="fas fa-comment-alt mr-2"></i>
-                  Bericht Genereren
+                  {generateWhatsAppMutation.isPending ? 'Genereren...' : 'WhatsApp Bericht Genereren'}
                 </Button>
                 <Button className="w-full" variant="outline">
                   <i className="fas fa-file-pdf mr-2"></i>

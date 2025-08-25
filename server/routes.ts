@@ -586,6 +586,81 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Generate WhatsApp message with template
+  app.post('/api/notifications/:id/generate-whatsapp', async (req, res) => {
+    try {
+      const notification = await storage.getNotificationById(req.params.id);
+      if (!notification) {
+        return res.status(404).json({ message: "Notification not found" });
+      }
+
+      const documents = await storage.getDocumentsByNotificationId(req.params.id);
+      
+      // Format dates and times
+      const startDate = new Date(notification.startDate);
+      const endDate = new Date(notification.endDate);
+      
+      const formatDateTime = (date: Date) => {
+        return date.toLocaleString('nl-NL', {
+          day: '2-digit',
+          month: 'long',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+      };
+
+      const formatDate = (date: Date) => {
+        return date.toLocaleDateString('nl-NL', {
+          day: '2-digit',
+          month: 'long',
+          year: 'numeric'
+        });
+      };
+
+      const formatTime = (date: Date) => {
+        return date.toLocaleTimeString('nl-NL', {
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+      };
+
+      // Generate document links
+      let documentSection = '';
+      if (documents.length > 0) {
+        documentSection = 'Documenten:\n';
+        documents.forEach((doc: any) => {
+          const documentUrl = `${req.protocol}://${req.get('host')}/d/${doc.id}`;
+          documentSection += `• ${doc.originalName} → ${documentUrl}\n`;
+        });
+      }
+
+      // Generate WhatsApp message using template
+      const whatsappMessage = `*Werkzaamheden ${notification.location} ${formatDate(startDate)} ${formatTime(startDate)}*
+
+Van ${formatDateTime(startDate)} tot ${formatDateTime(endDate)} vinden er ${notification.workType} plaats aan ${notification.location}.
+Hierdoor is de weg richting [bestemming] afgesloten. Het verkeer kan via ${notification.alternativeRoute || '[alternatieve route/omleiding]'} zijn weg vervolgen.
+
+Bijzonderheden: ${notification.specialNotes || '[bijvoorbeeld: éénrichtingsafsluiting, alleen voor fietsers toegankelijk, hinder voor OV, etc.]'}
+
+${documentSection}
+_Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'De Nood- en hulpdiensten kunnen onder OGS gebruik [wel/niet] blijven maken van de normale route.'}_`;
+
+      // Create WhatsApp URL
+      const encodedMessage = encodeURIComponent(whatsappMessage);
+      const whatsappUrl = `https://wa.me/?text=${encodedMessage}`;
+
+      res.json({
+        message: whatsappMessage,
+        whatsappUrl: whatsappUrl,
+        success: true
+      });
+    } catch (error) {
+      console.error("Error generating WhatsApp message:", error);
+      res.status(500).json({ message: "Failed to generate WhatsApp message" });
+    }
+  });
+
   // Document management
   app.post("/api/objects/upload", async (req, res) => {
     const objectStorageService = new ObjectStorageService();
