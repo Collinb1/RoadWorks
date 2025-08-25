@@ -76,13 +76,17 @@ ${customPrompt ? `\nExtra instructies:\n${customPrompt}` : ''}
 
 BELANGRIJKE REGEL: Als de tekst woorden bevat zoals "wegafsluiting", "afgesloten", "kappen", "snoeien", "werkzaamheden", dan is dit ALTIJD relevant en moet je het verwerken.
 
+TIJD EXTRACTIE: Let goed op tijden in de tekst (bijv. "tussen 09:00 en 16:00", "van 8:00 tot 17:00"). Gebruik deze voor startTime en endTime.
+
 Geef ALTIJD een JSON antwoord in het volgende formaat (geef nooit null terug):
 {
   "title": "Titel van de werkzaamheden (bijvoorbeeld: 'WEGAFSLUITING: De Kwakel 2 Kortenhoef')",
   "description": "Uitgebreide beschrijving inclusief wegafsluiting details",
   "location": "Locatie (bijvoorbeeld: 'De Kwakel 2, Kortenhoef')",
   "startDate": "YYYY-MM-DD (probeer uit tekst te halen, anders vandaag)",
-  "endDate": "YYYY-MM-DD (probeer uit tekst te halen, anders morgen)", 
+  "endDate": "YYYY-MM-DD (probeer uit tekst te halen, anders morgen)",
+  "startTime": "HH:mm (starttijd uit tekst, bijv. '09:00')",
+  "endTime": "HH:mm (eindtijd uit tekst, bijv. '16:00')",
   "workType": "Een van: asfaltering, reparatie, onderhoud, renovatie, rioolwerkzaamheden, waterleiding, gasleiding, elektriciteit, overig",
   "alternativeRoute": "Alternatieve route indien beschikbaar of null",
   "specialNotes": "Bijzondere opmerkingen inclusief wegafsluiting details en tijden",
@@ -126,10 +130,36 @@ Geef ALTIJD een JSON antwoord in het volgende formaat (geef nooit null terug):
         const parsedData = JSON.parse(cleanedContent);
         console.log('Successfully parsed AI data:', parsedData);
 
+        // Create start date with time
+        let startDate = new Date();
+        if (parsedData.startDate) {
+          startDate = new Date(parsedData.startDate);
+          if (parsedData.startTime) {
+            const [hours, minutes] = parsedData.startTime.split(':').map(Number);
+            if (!isNaN(hours) && !isNaN(minutes)) {
+              startDate.setHours(hours, minutes, 0, 0);
+            }
+          }
+        }
+
+        // Create end date with time
+        let endDate = new Date(Date.now() + 24 * 60 * 60 * 1000); // Default to 1 day from now
+        if (parsedData.endDate) {
+          endDate = new Date(parsedData.endDate);
+          if (parsedData.endTime) {
+            const [hours, minutes] = parsedData.endTime.split(':').map(Number);
+            if (!isNaN(hours) && !isNaN(minutes)) {
+              endDate.setHours(hours, minutes, 0, 0);
+            }
+          }
+        }
+
+        console.log('Processed dates:', { startDate, endDate });
+
         return {
           ...parsedData,
-          startDate: parsedData.startDate ? new Date(parsedData.startDate) : new Date(),
-          endDate: parsedData.endDate ? new Date(parsedData.endDate) : new Date(Date.now() + 24 * 60 * 60 * 1000), // 1 day from now
+          startDate,
+          endDate,
         };
       } catch (parseError) {
         console.error('Error parsing AI response:', parseError);
