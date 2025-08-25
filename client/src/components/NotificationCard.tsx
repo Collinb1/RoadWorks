@@ -58,7 +58,8 @@ export default function NotificationCard({ notification }: NotificationCardProps
     },
   });
 
-  const handleDelete = () => {
+  const handleDelete = (e: React.MouseEvent) => {
+    e.stopPropagation(); // Prevent card click event
     if (window.confirm(`Weet je zeker dat je de melding "${notification.title}" wilt verwijderen?`)) {
       deleteNotificationMutation.mutate(notification.id);
     }
