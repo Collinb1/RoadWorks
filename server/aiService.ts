@@ -183,12 +183,11 @@ Geef ALTIJD een JSON antwoord in het volgende formaat (geef nooit null terug):
       location: location,
       startDate: new Date(),
       endDate: new Date(Date.now() + 24 * 60 * 60 * 1000), // 1 day from now
-      workType: workType as const,
+      workType: workType,
       alternativeRoute: null,
       specialNotes: `BELANGRIJK: Deze melding is automatisch aangemaakt omdat AI processing faalde. Controleer alle gegevens.\n\nOriginele tekst:\n${text}`,
       emergencyServicesAccess: null,
     };
-  }
   }
 
   async processEmailText(emailText: string, customPrompt?: string): Promise<Omit<InsertNotification, 'createdById'> | null> {
@@ -492,7 +491,7 @@ BELANGRIJKE INSTRUCTIES:
           location: location === 'Locatie onbekend' ? "Handmatig invullen uit bestand" : location,
           startDate: new Date(),
           endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 1 week from now
-          workType: workType as const,
+          workType: workType,
           alternativeRoute: null,
           specialNotes: `BELANGRIJK: Dit bestand is geüpload maar kon niet automatisch verwerkt worden door AI (quota overschreden). Controleer alle gegevens handmatig en pas aan waar nodig.\n\nGedetecteerd werktype: ${workType}\nGedetecteerde locatie: ${location}\n\nOriginele inhoud:\n${emailText.substring(0, 500)}${emailText.length > 500 ? '...' : ''}`,
           emergencyServicesAccess: null,
