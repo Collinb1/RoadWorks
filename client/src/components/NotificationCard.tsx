@@ -99,7 +99,11 @@ export default function NotificationCard({ notification }: NotificationCardProps
   };
 
   return (
-    <div className="px-6 py-4 hover:bg-muted/50 border-b border-border last:border-b-0">
+    <div 
+      className="px-6 py-4 hover:bg-muted/50 border-b border-border last:border-b-0 cursor-pointer transition-colors"
+      onClick={() => setLocation(`/notifications/${notification.id}`)}
+      data-testid={`notification-card-${notification.id}`}
+    >
       <div className="flex items-center justify-between">
         <div className="flex items-center min-w-0 flex-1">
           <div className="flex-shrink-0">
@@ -127,19 +131,14 @@ export default function NotificationCard({ notification }: NotificationCardProps
           </div>
         </div>
         <div className="flex items-center space-x-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-primary hover:text-primary/80"
-            onClick={() => setLocation(`/notifications/${notification.id}`)}
-            data-testid={`button-view-${notification.id}`}
-          >
-            <i className="fas fa-eye mr-1"></i>
-            Bekijken
-          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" data-testid={`button-actions-${notification.id}`}>
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                data-testid={`button-actions-${notification.id}`}
+                onClick={(e) => e.stopPropagation()}
+              >
                 <i className="fas fa-ellipsis-v"></i>
               </Button>
             </DropdownMenuTrigger>
