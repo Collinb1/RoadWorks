@@ -133,24 +133,46 @@ Geef ALTIJD een JSON antwoord in het volgende formaat (geef nooit null terug):
         // Create start date with time
         let startDate = new Date();
         if (parsedData.startDate) {
-          startDate = new Date(parsedData.startDate);
+          // Parse date in local timezone to avoid UTC conversion issues
+          const dateStr = parsedData.startDate;
+          if (dateStr.includes('T') || dateStr.includes(' ')) {
+            startDate = new Date(dateStr);
+          } else {
+            // If only date is provided, create date at noon to avoid timezone issues
+            startDate = new Date(dateStr + 'T12:00:00');
+          }
+          
           if (parsedData.startTime) {
             const [hours, minutes] = parsedData.startTime.split(':').map(Number);
             if (!isNaN(hours) && !isNaN(minutes)) {
               startDate.setHours(hours, minutes, 0, 0);
             }
+          } else if (!dateStr.includes('T') && !dateStr.includes(' ')) {
+            // Default to 09:00 if no time specified
+            startDate.setHours(9, 0, 0, 0);
           }
         }
 
         // Create end date with time
         let endDate = new Date(Date.now() + 24 * 60 * 60 * 1000); // Default to 1 day from now
         if (parsedData.endDate) {
-          endDate = new Date(parsedData.endDate);
+          // Parse date in local timezone to avoid UTC conversion issues
+          const dateStr = parsedData.endDate;
+          if (dateStr.includes('T') || dateStr.includes(' ')) {
+            endDate = new Date(dateStr);
+          } else {
+            // If only date is provided, create date at noon to avoid timezone issues
+            endDate = new Date(dateStr + 'T12:00:00');
+          }
+          
           if (parsedData.endTime) {
             const [hours, minutes] = parsedData.endTime.split(':').map(Number);
             if (!isNaN(hours) && !isNaN(minutes)) {
               endDate.setHours(hours, minutes, 0, 0);
             }
+          } else if (!dateStr.includes('T') && !dateStr.includes(' ')) {
+            // Default to 16:00 if no time specified
+            endDate.setHours(16, 0, 0, 0);
           }
         }
 
