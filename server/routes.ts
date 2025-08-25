@@ -596,11 +596,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const documents = await storage.getDocumentsByNotificationId(req.params.id);
       
-      // Format dates and times
-      const startDate = new Date(notification.startDate);
-      const endDate = new Date(notification.endDate);
+      // Handle dates safely - they might be strings from database
+      let startDate: Date;
+      let endDate: Date;
+      
+      try {
+        startDate = notification.startDate ? new Date(notification.startDate) : new Date();
+        endDate = notification.endDate ? new Date(notification.endDate) : new Date();
+      } catch (error) {
+        console.error("Error parsing dates:", error);
+        startDate = new Date();
+        endDate = new Date();
+      }
       
       const formatDateTime = (date: Date) => {
+        if (!date || isNaN(date.getTime())) {
+          return '[datum/tijd]';
+        }
         return date.toLocaleString('nl-NL', {
           day: '2-digit',
           month: 'long',
@@ -611,6 +623,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
 
       const formatDate = (date: Date) => {
+        if (!date || isNaN(date.getTime())) {
+          return '[datum]';
+        }
         return date.toLocaleDateString('nl-NL', {
           day: '2-digit',
           month: 'long',
@@ -619,32 +634,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
 
       const formatTime = (date: Date) => {
+        if (!date || isNaN(date.getTime())) {
+          return '[tijd]';
+        }
         return date.toLocaleTimeString('nl-NL', {
           hour: '2-digit',
           minute: '2-digit'
         });
       };
 
-      // Generate document links
+      // Generate document links with proper formatting
       let documentSection = '';
-      if (documents.length > 0) {
-        documentSection = 'Documenten:\n';
+      if (documents && documents.length > 0) {
+        documentSection = '\n\nDocumenten:\n';
         documents.forEach((doc: any) => {
           const documentUrl = `${req.protocol}://${req.get('host')}/d/${doc.id}`;
-          documentSection += `• ${doc.originalName} → ${documentUrl}\n`;
+          documentSection += `• ${doc.originalName || doc.name} → ${documentUrl}\n`;
         });
       }
 
-      // Generate WhatsApp message using template
-      const whatsappMessage = `*Werkzaamheden ${notification.location} ${formatDate(startDate)} ${formatTime(startDate)}*
+      // Get notification data with safe fallbacks
+      const location = notification.location || '[locatie niet opgegeven]';
+      const workType = notification.workType || 'werkzaamheden';
+      const alternativeRoute = notification.alternativeRoute || '[alternatieve route/omleiding]';
+      const specialNotes = notification.specialNotes || '[bijvoorbeeld: éénrichtingsafsluiting, alleen voor fietsers toegankelijk, hinder voor OV, etc.]';
+      const emergencyAccess = notification.emergencyServicesAccess || 'De Nood- en hulpdiensten kunnen onder OGS gebruik [wel/niet] blijven maken van de normale route.';
 
-Van ${formatDateTime(startDate)} tot ${formatDateTime(endDate)} vinden er ${notification.workType} plaats aan ${notification.location}.
-Hierdoor is de weg richting [bestemming] afgesloten. Het verkeer kan via ${notification.alternativeRoute || '[alternatieve route/omleiding]'} zijn weg vervolgen.
+      // Generate WhatsApp message using template with actual data
+      const whatsappMessage = `*Werkzaamheden ${location} ${formatDate(startDate)} ${formatTime(startDate)}*
 
-Bijzonderheden: ${notification.specialNotes || '[bijvoorbeeld: éénrichtingsafsluiting, alleen voor fietsers toegankelijk, hinder voor OV, etc.]'}
+Van ${formatDateTime(startDate)} tot ${formatDateTime(endDate)} vinden er ${workType} plaats aan ${location}.
+Hierdoor is de weg richting [bestemming] afgesloten. Het verkeer kan via ${alternativeRoute} zijn weg vervolgen.
 
-${documentSection}
-_Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'De Nood- en hulpdiensten kunnen onder OGS gebruik [wel/niet] blijven maken van de normale route.'}_`;
+Bijzonderheden: ${specialNotes}${documentSection}
+
+_Specifiek voor hulpdiensten: ${emergencyAccess}_`;
 
       // Create WhatsApp URL
       const encodedMessage = encodeURIComponent(whatsappMessage);
