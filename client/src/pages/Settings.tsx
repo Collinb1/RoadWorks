@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import apiRequest from "@/lib/apiRequests";
+import { apiRequest } from "@/lib/queryClient";
 
 
 export default function Settings() {
@@ -104,17 +104,19 @@ export default function Settings() {
     queryFn: async () => {
       const response = await apiRequest("GET", "/api/settings/ai-prompts");
       return response.json();
-    },
-    onSuccess: (data) => {
-      if (data) {
-        setAiPrompts({
-          email: data.email || '',
-          text: data.text || '',
-          file: data.file || ''
-        });
-      }
     }
   });
+
+  // Update AI prompts when data changes
+  useEffect(() => {
+    if (aiPromptsData) {
+      setAiPrompts({
+        email: aiPromptsData.email || '',
+        text: aiPromptsData.text || '',
+        file: aiPromptsData.file || ''
+      });
+    }
+  }, [aiPromptsData]);
 
   // Save AI prompts mutation
   const saveAiPromptsMutation = useMutation({
@@ -154,7 +156,11 @@ export default function Settings() {
         const aiResponse = await apiRequest("GET", "/api/settings/ai");
         const aiData = await aiResponse.json();
         if (aiData) {
-          setAiSettings(aiData);
+          setAiPrompts({
+            email: aiData.email || '',
+            text: aiData.text || '',
+            file: aiData.file || ''
+          });
         }
       } catch (error) {
         console.log("Could not load AI settings:", error);
