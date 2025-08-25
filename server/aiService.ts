@@ -57,38 +57,37 @@ class AIService {
       const hasExplicitClosure = textLower.includes('wegafsluiting') || 
                                   textLower.includes('afgesloten') ||
                                   textLower.includes('afsluiting') ||
-                                  textLower.includes('geen doorgang');
+                                  textLower.includes('geen doorgang') ||
+                                  textLower.includes('kappen') ||
+                                  textLower.includes('snoeien') ||
+                                  textLower.includes('werkzaamheden');
       
-      // If text has explicit road closure keywords, process it directly
-      if (hasExplicitClosure) {
-        console.log('Text contains explicit road closure keywords, processing directly');
-      }
+      console.log('Processing text with AI:', text.substring(0, 100) + '...');
+      console.log('Has explicit closure keywords:', hasExplicitClosure);
 
       let prompt = `
 Je bent een AI-assistent die helpt bij het verwerken van tekst over wegwerkzaamheden.
 
-Analyseer de volgende tekst en bepaal of deze over wegwerkzaamheden gaat die leiden tot wegafsluitingen of verkeersbeperkingen:
+Analyseer de volgende tekst en verwerk deze tot een melding:
 
 ${text}
 
 ${customPrompt ? `\nExtra instructies:\n${customPrompt}` : ''}
 
-BELANGRIJK: Als de tekst woorden bevat zoals "wegafsluiting", "afgesloten", "geen doorgang mogelijk", dan gaat het ALTIJD over relevante wegwerkzaamheden.
+BELANGRIJKE REGEL: Als de tekst woorden bevat zoals "wegafsluiting", "afgesloten", "kappen", "snoeien", "werkzaamheden", dan is dit ALTIJD relevant en moet je het verwerken.
 
-Geef je antwoord in het volgende JSON formaat:
+Geef ALTIJD een JSON antwoord in het volgende formaat (geef nooit null terug):
 {
-  "title": "Titel van de werkzaamheden",
+  "title": "Titel van de werkzaamheden (bijvoorbeeld: 'WEGAFSLUITING: De Kwakel 2 Kortenhoef')",
   "description": "Uitgebreide beschrijving inclusief wegafsluiting details",
-  "location": "Locatie",
-  "startDate": "YYYY-MM-DD",
-  "endDate": "YYYY-MM-DD", 
+  "location": "Locatie (bijvoorbeeld: 'De Kwakel 2, Kortenhoef')",
+  "startDate": "YYYY-MM-DD (probeer uit tekst te halen, anders vandaag)",
+  "endDate": "YYYY-MM-DD (probeer uit tekst te halen, anders morgen)", 
   "workType": "Een van: asfaltering, reparatie, onderhoud, renovatie, rioolwerkzaamheden, waterleiding, gasleiding, elektriciteit, overig",
-  "alternativeRoute": "Alternatieve route indien beschikbaar",
+  "alternativeRoute": "Alternatieve route indien beschikbaar of null",
   "specialNotes": "Bijzondere opmerkingen inclusief wegafsluiting details en tijden",
-  "emergencyServicesAccess": "Info over toegang hulpdiensten"
+  "emergencyServicesAccess": "Info over toegang hulpdiensten of null"
 }
-
-Als de tekst NIET over wegwerkzaamheden met wegafsluitingen gaat, geef dan null terug.
 `;
 
       const response = await openai.chat.completions.create({
@@ -96,7 +95,7 @@ Als de tekst NIET over wegwerkzaamheden met wegafsluitingen gaat, geef dan null 
         messages: [
           {
             role: "system",
-            content: "Je bent een expert in het analyseren van Nederlandse wegwerkzaamheden teksten. Focus op wegafsluitingen en verkeersbeperkingen. Geef alleen geldige JSON terug of null."
+            content: "Je bent een expert in het analyseren van Nederlandse wegwerkzaamheden teksten. Geef ALTIJD geldige JSON terug, nooit null. Focus op wegafsluitingen en verkeersbeperkingen."
           },
           {
             role: "user",
@@ -108,22 +107,88 @@ Als de tekst NIET over wegwerkzaamheden met wegafsluitingen gaat, geef dan null 
       });
 
       const content = response.choices[0]?.message?.content;
-      if (!content || content.trim() === 'null') {
-        return null;
+      console.log('AI Response:', content);
+      
+      if (!content) {
+        throw new Error('Geen response van AI');
       }
 
-      const cleanedContent = content.replace(/```json\n?|\n?```/g, '').trim();
-      const parsedData = JSON.parse(cleanedContent);
+      // Clean the response
+      let cleanedContent = content.replace(/```json\n?|\n?```/g, '').trim();
+      
+      // If response is null or empty, create fallback
+      if (cleanedContent === 'null' || !cleanedContent) {
+        console.log('AI returned null, creating fallback notification');
+        return this.createFallbackNotification(text);
+      }
 
-      return {
-        ...parsedData,
-        startDate: parsedData.startDate ? new Date(parsedData.startDate) : new Date(),
-        endDate: parsedData.endDate ? new Date(parsedData.endDate) : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-      };
+      try {
+        const parsedData = JSON.parse(cleanedContent);
+        console.log('Successfully parsed AI data:', parsedData);
+
+        return {
+          ...parsedData,
+          startDate: parsedData.startDate ? new Date(parsedData.startDate) : new Date(),
+          endDate: parsedData.endDate ? new Date(parsedData.endDate) : new Date(Date.now() + 24 * 60 * 60 * 1000), // 1 day from now
+        };
+      } catch (parseError) {
+        console.error('Error parsing AI response:', parseError);
+        console.log('Creating fallback notification due to parse error');
+        return this.createFallbackNotification(text);
+      }
     } catch (error) {
       console.error('Error processing text with AI:', error);
-      return null;
+      console.log('Creating fallback notification due to AI error');
+      return this.createFallbackNotification(text);
     }
+  }
+
+  private createFallbackNotification(text: string): Omit<InsertNotification, 'createdById'> {
+    // Extract basic information from text
+    const textLower = text.toLowerCase();
+    let workType = 'overig';
+    let location = 'Locatie uit tekst';
+    let title = 'Werkzaamheden';
+
+    // Detect work type
+    if (textLower.includes('kappen') || textLower.includes('snoeien')) {
+      workType = 'onderhoud';
+      title = 'Boom onderhoud';
+    } else if (textLower.includes('riool')) {
+      workType = 'rioolwerkzaamheden';
+    } else if (textLower.includes('asfalt')) {
+      workType = 'asfaltering';
+    } else if (textLower.includes('wegafsluiting')) {
+      workType = 'reparatie';
+      title = 'Wegafsluiting';
+    }
+
+    // Try to extract location
+    const locationMatch = text.match(/([A-Z][a-zA-Z\s]+\d*[a-zA-Z\s]*)/g);
+    if (locationMatch && locationMatch.length > 0) {
+      location = locationMatch[0].substring(0, 50);
+    }
+
+    // Create title from text start
+    const titleMatch = text.match(/^([^:]+:?\s*[^:]+)/);
+    if (titleMatch) {
+      title = titleMatch[1].substring(0, 80);
+    }
+
+    console.log('Created fallback notification:', { title, location, workType });
+
+    return {
+      title: title,
+      description: `Automatisch verwerkt: ${text.substring(0, 200)}${text.length > 200 ? '...' : ''}`,
+      location: location,
+      startDate: new Date(),
+      endDate: new Date(Date.now() + 24 * 60 * 60 * 1000), // 1 day from now
+      workType: workType as const,
+      alternativeRoute: null,
+      specialNotes: `BELANGRIJK: Deze melding is automatisch aangemaakt omdat AI processing faalde. Controleer alle gegevens.\n\nOriginele tekst:\n${text}`,
+      emergencyServicesAccess: null,
+    };
+  }
   }
 
   async processEmailText(emailText: string, customPrompt?: string): Promise<Omit<InsertNotification, 'createdById'> | null> {

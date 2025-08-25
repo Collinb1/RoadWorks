@@ -19,12 +19,12 @@ export default function AITextProcessor() {
     mutationFn: async (text: string) => {
       const response = await apiRequest("POST", "/api/ai/process-text", { text });
       const data = await response.json();
-      
+
       // Check if the response indicates the text was skipped
       if (data.skipped || !data.success) {
         throw new Error(data.message || "Tekst bevat geen informatie over wegwerkzaamheden");
       }
-      
+
       return data;
     },
     onSuccess: (data) => {
@@ -39,7 +39,7 @@ export default function AITextProcessor() {
     },
     onError: (error) => {
       console.error("Text processing error:", error);
-      
+
       if (isUnauthorizedError(error)) {
         toast({
           title: "Niet geautoriseerd",
@@ -51,9 +51,9 @@ export default function AITextProcessor() {
         }, 500);
         return;
       }
-      
+
       const errorMessage = error instanceof Error ? error.message : String(error);
-      
+
       // Check if it's a quota error
       if (errorMessage.includes('quota') || errorMessage.includes('429')) {
         toast({
@@ -87,19 +87,19 @@ export default function AITextProcessor() {
     mutationFn: async (file: File) => {
       const formData = new FormData();
       formData.append('file', file);
-      
+
       // Use apiRequest instead of direct fetch to ensure proper headers
       const response = await fetch('/api/ai/process-file', {
         method: 'POST',
         body: formData,
         credentials: 'include', // Include cookies for authentication
       });
-      
+
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({ message: 'Unknown error' }));
         throw new Error(errorData.message || `HTTP ${response.status}: Failed to process file`);
       }
-      
+
       return response.json();
     },
     onSuccess: (data) => {
@@ -117,7 +117,7 @@ export default function AITextProcessor() {
     },
     onError: (error) => {
       console.error("File processing error:", error);
-      
+
       if (isUnauthorizedError(error)) {
         toast({
           title: "Niet geautoriseerd",
@@ -129,7 +129,7 @@ export default function AITextProcessor() {
         }, 500);
         return;
       }
-      
+
       // Check if it's a quota error
       if (error.message && (error.message.includes('quota') || error.message.includes('429'))) {
         toast({
@@ -192,19 +192,19 @@ export default function AITextProcessor() {
     }
 
     const allowedTypes = [
-      'application/pdf', 
-      'text/plain', 
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 
-      'application/msword', 
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 
-      'application/vnd.ms-excel', 
-      'application/vnd.openxmlformats-officedocument.presentationml.presentation', 
+      'application/pdf',
+      'text/plain',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'application/msword',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'application/vnd.ms-excel',
+      'application/vnd.openxmlformats-officedocument.presentationml.presentation',
       'application/vnd.ms-powerpoint'
     ];
-    
+
     const fileExtension = file.name.toLowerCase().split('.').pop();
     const allowedExtensions = ['pdf', 'txt', 'docx', 'doc', 'xlsx', 'xls', 'pptx', 'ppt'];
-    
+
     if (!allowedTypes.includes(file.type) && !allowedExtensions.includes(fileExtension || '')) {
       toast({
         title: "Ongeldig bestandstype",
@@ -213,7 +213,7 @@ export default function AITextProcessor() {
       });
       return;
     }
-    
+
     if (file.size > 10 * 1024 * 1024) {
       toast({
         title: "Bestand te groot",
@@ -222,19 +222,19 @@ export default function AITextProcessor() {
       });
       return;
     }
-    
+
     console.log("File selected:", {
       name: file.name,
       type: file.type,
       size: file.size,
       extension: fileExtension
     });
-    
+
     setSelectedFile(file);
   };
 
   const isProcessing = processTextMutation.isPending || processFileMutation.isPending;
-  const canProcess = processingMode === 'text' 
+  const canProcess = processingMode === 'text'
     ? inputText.trim().length > 10 && !isProcessing
     : selectedFile && !isProcessing;
 
@@ -250,7 +250,7 @@ export default function AITextProcessor() {
         <p className="text-sm text-muted-foreground mb-4">
           Plak tekst of upload een bestand om automatisch een melding te genereren.
         </p>
-        
+
         <div className="mb-4">
           <div className="flex gap-2 mb-3">
             <Button
@@ -327,7 +327,7 @@ export default function AITextProcessor() {
             )}
           </div>
         )}
-        
+
         <div className="mt-3 flex gap-2">
           <Button
             onClick={handleProcess}
@@ -347,7 +347,7 @@ export default function AITextProcessor() {
               </>
             )}
           </Button>
-          
+
           {(inputText || selectedFile) && (
             <Button
               variant="outline"
