@@ -52,29 +52,43 @@ class AIService {
 
   async processText(text: string, customPrompt?: string): Promise<Omit<InsertNotification, 'createdById'> | null> {
     try {
+      // Check if this text contains explicit road closure information
+      const textLower = text.toLowerCase();
+      const hasExplicitClosure = textLower.includes('wegafsluiting') || 
+                                  textLower.includes('afgesloten') ||
+                                  textLower.includes('afsluiting') ||
+                                  textLower.includes('geen doorgang');
+      
+      // If text has explicit road closure keywords, process it directly
+      if (hasExplicitClosure) {
+        console.log('Text contains explicit road closure keywords, processing directly');
+      }
+
       let prompt = `
 Je bent een AI-assistent die helpt bij het verwerken van tekst over wegwerkzaamheden.
 
-Analyseer de volgende tekst en bepaal of deze over wegwerkzaamheden gaat:
+Analyseer de volgende tekst en bepaal of deze over wegwerkzaamheden gaat die leiden tot wegafsluitingen of verkeersbeperkingen:
 
 ${text}
 
 ${customPrompt ? `\nExtra instructies:\n${customPrompt}` : ''}
 
+BELANGRIJK: Als de tekst woorden bevat zoals "wegafsluiting", "afgesloten", "geen doorgang mogelijk", dan gaat het ALTIJD over relevante wegwerkzaamheden.
+
 Geef je antwoord in het volgende JSON formaat:
 {
   "title": "Titel van de werkzaamheden",
-  "description": "Uitgebreide beschrijving",
+  "description": "Uitgebreide beschrijving inclusief wegafsluiting details",
   "location": "Locatie",
   "startDate": "YYYY-MM-DD",
-  "endDate": "YYYY-MM-DD",
+  "endDate": "YYYY-MM-DD", 
   "workType": "Een van: asfaltering, reparatie, onderhoud, renovatie, rioolwerkzaamheden, waterleiding, gasleiding, elektriciteit, overig",
   "alternativeRoute": "Alternatieve route indien beschikbaar",
-  "specialNotes": "Bijzondere opmerkingen",
+  "specialNotes": "Bijzondere opmerkingen inclusief wegafsluiting details en tijden",
   "emergencyServicesAccess": "Info over toegang hulpdiensten"
 }
 
-Als de tekst niet over wegwerkzaamheden gaat, geef dan null terug.
+Als de tekst NIET over wegwerkzaamheden met wegafsluitingen gaat, geef dan null terug.
 `;
 
       const response = await openai.chat.completions.create({
@@ -82,7 +96,7 @@ Als de tekst niet over wegwerkzaamheden gaat, geef dan null terug.
         messages: [
           {
             role: "system",
-            content: "Je bent een expert in het analyseren van Nederlandse wegwerkzaamheden teksten. Geef alleen geldige JSON terug of null."
+            content: "Je bent een expert in het analyseren van Nederlandse wegwerkzaamheden teksten. Focus op wegafsluitingen en verkeersbeperkingen. Geef alleen geldige JSON terug of null."
           },
           {
             role: "user",
@@ -202,22 +216,27 @@ LET OP: Alleen emails die ALLE drie criteria bevatten (wegwerkzaamheden + wegafs
 
       console.log('Email validation result:', validation);
 
-      // Improved validation: Check for explicit road closure keywords and reduce confidence threshold
-      const hasExplicitClosure = emailText.toLowerCase().includes('wegafsluiting') || 
-                                  emailText.toLowerCase().includes('afgesloten') ||
-                                  emailText.toLowerCase().includes('afsluiting') ||
-                                  emailText.toLowerCase().includes('geen doorgang') ||
-                                  emailText.toLowerCase().includes('beide richtingen afgesloten') ||
-                                  emailText.toLowerCase().includes('geen doorgang mogelijk');
+      // Enhanced validation: Check for explicit road closure keywords
+      const emailLower = emailText.toLowerCase();
+      const hasExplicitClosure = emailLower.includes('wegafsluiting') || 
+                                  emailLower.includes('afgesloten') ||
+                                  emailLower.includes('afsluiting') ||
+                                  emailLower.includes('geen doorgang') ||
+                                  emailLower.includes('beide richtingen afgesloten') ||
+                                  emailLower.includes('geen doorgang mogelijk');
       
-      // If text explicitly mentions road closure, be more lenient with validation
-      const isExplicitRoadClosure = emailText.toLowerCase().includes('wegafsluiting');
+      // Special case: If "WEGAFSLUITING" is in the subject, it's ALWAYS relevant
+      const hasWegafsluitingInSubject = emailLower.includes('onderwerp:') && emailLower.includes('wegafsluiting');
+      const hasDatumTijd = emailLower.includes('tussen') || emailLower.includes('van') || emailLower.includes('tot') || 
+                           /\d{1,2}:\d{2}/.test(emailText) || /\d{1,2}\s+(januari|februari|maart|april|mei|juni|juli|augustus|september|oktober|november|december)/.test(emailLower);
       
-      const shouldProcess = (validation.isRoadWorkRelated &&
+      // Very lenient validation for explicit road closures
+      const shouldProcess = hasWegafsluitingInSubject ||
+                           (validation.isRoadWorkRelated &&
                            (validation.hasRoadClosure || hasExplicitClosure) &&
-                           validation.hasSpecificPeriod &&
-                           validation.confidence >= 70) ||
-                           (isExplicitRoadClosure && validation.confidence >= 50);
+                           (validation.hasSpecificPeriod || hasDatumTijd) &&
+                           validation.confidence >= 60) ||
+                           (hasExplicitClosure && hasDatumTijd && validation.confidence >= 40);
 
       if (!shouldProcess) {
         console.log(`Email skipped: Criteria not met (confidence: ${validation.confidence}%)`);

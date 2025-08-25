@@ -61,10 +61,16 @@ export default function AITextProcessor() {
           description: "OpenAI quota is overschreden. Stel een geldige API key in via Secrets of probeer later opnieuw.",
           variant: "destructive",
         });
-      } else if (errorMessage.includes('skipped') || errorMessage.includes('geen informatie')) {
+      } else if (errorMessage.includes('skipped') || errorMessage.includes('geen informatie') || errorMessage.includes('niet relevant')) {
         toast({
           title: "Tekst niet relevant",
           description: "De ingevoerde tekst bevat geen informatie over wegwerkzaamheden met wegafsluitingen.",
+          variant: "destructive",
+        });
+      } else if (errorMessage.includes('Failed to save AI prompts') || errorMessage.includes('500')) {
+        toast({
+          title: "Server fout",
+          description: "Er is een serverfout opgetreden. Probeer het opnieuw.",
           variant: "destructive",
         });
       } else {
