@@ -52,10 +52,20 @@ class AIService {
 
   async processEmailText(emailText: string): Promise<Omit<InsertNotification, 'createdById'> | null> {
     try {
-      // First, check if this email actually contains road work information with specific focus on road closures
-      const validationPrompt = `
-Analyseer de volgende email tekst en bepaal of deze daadwerkelijk over wegwerkzaamheden gaat die leiden tot wegafsluitingen of verkeersbeperkingen voor een bepaalde periode.
+      // Load custom settings
+      const { storage } = await import('./storage');
+      const aiSettings = await storage.getAiSettings();
 
+      // First, check if this email actually contains road work information with specific focus on road closures
+      let validationPrompt = `
+Analyseer de volgende email tekst en bepaal of deze daadwerkelijk over wegwerkzaamheden gaat die leiden tot wegafsluitingen of verkeersbeperkingen voor een bepaalde periode.`;
+
+      // Add custom validation prompt if configured
+      if (aiSettings.validationPrompt) {
+        validationPrompt += `\n\nExtra criteria:\n${aiSettings.validationPrompt}`;
+      }
+
+      validationPrompt += `
 Email tekst:
 ${emailText}
 
@@ -123,9 +133,9 @@ LET OP: Alleen emails die ALLE drie criteria bevatten (wegwerkzaamheden + wegafs
       console.log('Email validation result:', validation);
 
       // Stricter validation: ALL three criteria must be met with high confidence
-      const shouldProcess = validation.isRoadWorkRelated && 
-                           validation.hasRoadClosure && 
-                           validation.hasSpecificPeriod && 
+      const shouldProcess = validation.isRoadWorkRelated &&
+                           validation.hasRoadClosure &&
+                           validation.hasSpecificPeriod &&
                            validation.confidence >= 85;
 
       if (!shouldProcess) {
@@ -142,14 +152,20 @@ LET OP: Alleen emails die ALLE drie criteria bevatten (wegwerkzaamheden + wegafs
       console.log(`- Period details: ${validation.periodDetails}`);
 
       // If validated as road work related, proceed with processing
-      const prompt = `
+      let prompt = `
 Je bent een AI-assistent die helpt bij het verwerken van emails over wegwerkzaamheden die leiden tot wegafsluitingen.
 Deze email is al gevalideerd als RELEVANT voor wegbeheer (bevat wegwerkzaamheden + wegafsluiting + specifieke periode).
 
 Eerder gedetecteerde informatie:
 - Wegafsluiting details: ${validation.closureDetails}
-- Periode details: ${validation.periodDetails}
+- Periode details: ${validation.periodDetails}`;
 
+      // Add custom email prompt if configured
+      if (aiSettings.emailPrompt) {
+        prompt += `\n\nExtra instructies voor email verwerking:\n${aiSettings.emailPrompt}`;
+      }
+
+      prompt += `
 Email tekst:
 ${emailText}
 
@@ -218,13 +234,13 @@ BELANGRIJKE INSTRUCTIES:
       if (error instanceof Error && (error.message.includes('quota') || error.message.includes('rate limit') || error.message.includes('429'))) {
         console.log('OpenAI quota exceeded, creating basic notification without AI processing');
         console.log('Extracted text preview:', emailText.substring(0, 200) + (emailText.length > 200 ? '...' : ''));
-        
+
         // Extract more meaningful information from the text
         const textLower = emailText.toLowerCase();
         let workType = 'overig';
         let location = 'Locatie onbekend';
         let dateInfo = '';
-        
+
         // Enhanced keyword detection for work type
         const workTypePatterns = [
           { keywords: ['asfalter', 'asfalt', 'wegdek', 'bestrating'], type: 'asfaltering' },
@@ -236,14 +252,14 @@ BELANGRIJKE INSTRUCTIES:
           { keywords: ['elektr', 'kabel', 'stroomvoorziening', 'nutsvoorziening'], type: 'elektriciteit' },
           { keywords: ['bouw', 'nieuwbouw', 'constructie'], type: 'renovatie' }
         ];
-        
+
         for (const pattern of workTypePatterns) {
           if (pattern.keywords.some(keyword => textLower.includes(keyword))) {
             workType = pattern.type;
             break;
           }
         }
-        
+
         // Enhanced location extraction with multiple patterns
         const locationPatterns = [
           // Dutch street types
@@ -255,7 +271,7 @@ BELANGRIJKE INSTRUCTIES:
           // Highway patterns
           /(A\d+|N\d+|[A-Z]\d+)(?:\s+km\s+[\d\-]+)?/gi
         ];
-        
+
         for (const pattern of locationPatterns) {
           const matches = emailText.match(pattern);
           if (matches && matches.length > 0) {
@@ -269,14 +285,14 @@ BELANGRIJKE INSTRUCTIES:
             if (location !== 'Locatie onbekend') break;
           }
         }
-        
+
         // Try to extract date information
         const datePatterns = [
           /(\d{1,2}[-\/]\d{1,2}[-\/]\d{2,4})/g,
           /(\d{1,2}\s+(januari|februari|maart|april|mei|juni|juli|augustus|september|oktober|november|december)\s+\d{4})/gi,
           /(maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag)\s+\d{1,2}\s+(januari|februari|maart|april|mei|juni|juli|augustus|september|oktober|november|december)/gi
         ];
-        
+
         for (const pattern of datePatterns) {
           const matches = emailText.match(pattern);
           if (matches && matches.length > 0) {
@@ -284,26 +300,26 @@ BELANGRIJKE INSTRUCTIES:
             break;
           }
         }
-        
+
         // Log detected information after processing
         console.log('Detected work type:', workType);
         console.log('Detected location:', location);
         console.log('Detected date info:', dateInfo || 'none');
-        
+
         // Create a more meaningful title based on extracted information
         const today = new Date().toLocaleDateString('nl-NL');
         let title = '';
-        
+
         if (dateInfo) {
           title = `Werkzaamheden ${dateInfo} - ${workType}`;
         } else {
           title = `Werkzaamheden ${today} - ${workType}`;
         }
-        
+
         if (location !== 'Locatie onbekend') {
           title += ` - ${location}`;
         }
-        
+
         // Create a basic notification without AI processing
         return {
           title: title.length > 100 ? `Werkzaamheden ${today} - ${workType}` : title,

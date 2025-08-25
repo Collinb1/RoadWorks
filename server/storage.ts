@@ -220,37 +220,85 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
-  async updateExpiredNotificationsToCompleted(): Promise<{ updatedCount: number; updatedNotifications: any[] }> {
+  async updateExpiredNotifications(): Promise<{ message: string; updated }> {
     const now = new Date();
-
-    // Find notifications that have ended but are not yet completed
-    const expiredNotifications = await getDb().select()
-      .from(notifications)
-      .where(and(
-        lt(notifications.endDate, now),
-        ne(notifications.status, 'completed')
-      ));
-
-    if (expiredNotifications.length === 0) {
-      return { updatedCount: 0, updatedNotifications: [] };
-    }
-
-    // Update all expired notifications to completed status
-    const updatedNotifications = await getDb().update(notifications)
+    const result = await this.db.update(notifications)
       .set({ 
         status: 'completed',
-        updatedAt: now
+        completedAt: now
       })
-      .where(and(
-        lt(notifications.endDate, now),
-        ne(notifications.status, 'completed')
-      ))
-      .returning();
+      .where(
+        and(
+          eq(notifications.status, 'active'),
+          lt(notifications.endDate, now)
+        )
+      );
 
-    return { 
-      updatedCount: updatedNotifications.length, 
-      updatedNotifications 
+    const affectedRows = (result as any).changes || 0;
+
+    return {
+      message: `${affectedRows} verlopen melding(en) bijgewerkt naar 'voltooid' status`,
+      updated: affectedRows
     };
+  }
+
+  async getAiPrompts(): Promise<{ email: string; text: string; file: string } | null> {
+    try {
+      // For simplicity, store as JSON in a simple key-value approach
+      // You could create a dedicated table for settings if needed
+      const result = await this.db.select()
+        .from(notifications)
+        .where(eq(notifications.title, '__AI_PROMPTS_SETTINGS__'))
+        .limit(1);
+
+      if (result.length > 0 && result[0].description) {
+        return JSON.parse(result[0].description);
+      }
+
+      return null;
+    } catch (error) {
+      console.error('Error fetching AI prompts:', error);
+      return null;
+    }
+  }
+
+  async saveAiPrompts(prompts: { email: string; text: string; file: string }): Promise<void> {
+    try {
+      const promptsJson = JSON.stringify(prompts);
+
+      // Check if settings record exists
+      const existing = await this.db.select()
+        .from(notifications)
+        .where(eq(notifications.title, '__AI_PROMPTS_SETTINGS__'))
+        .limit(1);
+
+      if (existing.length > 0) {
+        // Update existing
+        await this.db.update(notifications)
+          .set({ 
+            description: promptsJson,
+            updatedAt: new Date()
+          })
+          .where(eq(notifications.title, '__AI_PROMPTS_SETTINGS__'));
+      } else {
+        // Create new settings record
+        await this.db.insert(notifications).values({
+          title: '__AI_PROMPTS_SETTINGS__',
+          description: promptsJson,
+          location: 'system',
+          startDate: new Date(),
+          endDate: new Date(),
+          workType: 'overig',
+          status: 'completed',
+          isApproved: true,
+          source: 'system',
+          createdById: 1, // Default system user
+        });
+      }
+    } catch (error) {
+      console.error('Error saving AI prompts:', error);
+      throw error;
+    }
   }
 
   async createDocument(document: InsertDocument): Promise<Document> {

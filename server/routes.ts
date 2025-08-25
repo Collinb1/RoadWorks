@@ -183,15 +183,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/notifications/fix-ai-statuses', async (req, res) => {
     try {
       const allNotifications = await storage.getAllNotifications();
-      const aiNotifications = allNotifications.filter(n => 
-        n.source && (n.source.includes('ai') || n.source.includes('email')) && 
+      const aiNotifications = allNotifications.filter(n =>
+        n.source && (n.source.includes('ai') || n.source.includes('email')) &&
         n.status !== 'reviewing'
       );
 
-      const updatePromises = aiNotifications.map(n => 
-        storage.updateNotification(n.id, { 
+      const updatePromises = aiNotifications.map(n =>
+        storage.updateNotification(n.id, {
           status: 'reviewing',
-          isApproved: false 
+          isApproved: false
         })
       );
 
@@ -310,8 +310,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { text } = req.body;
 
-      if (!text) {
-        return res.status(400).json({ message: "Text is required" });
+      if (!text || text.trim().length === 0) {
+        return res.status(400).json({ message: "Tekst is vereist" });
+      }
+
+      console.log("Processing text with AI:", text.substring(0, 100) + "...");
+
+      // Get custom prompts from settings
+      const aiPrompts = await storage.getAiPrompts();
+      const customPrompt = aiPrompts?.text;
+
+      const processedData = await aiService.processText(text.trim(), customPrompt);
+
+      // If AI determined this is not road work related, don't create notification
+      if (!processedData) {
+        return res.json({
+          success: false,
+          message: "Deze tekst bevat geen informatie over wegwerkzaamheden en wordt daarom niet omgezet naar een melding.",
+          skipped: true
+        });
       }
 
       // Create a default user if not exists
@@ -323,17 +340,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           firstName: 'Default',
           lastName: 'User',
           email: 'default@example.com',
-        });
-      }
-
-      const processedData = await aiService.processEmailText(text);
-
-      // If AI determined this is not road work related, don't create notification
-      if (!processedData) {
-        return res.json({
-          success: false,
-          message: "Deze tekst bevat geen informatie over wegwerkzaamheden en wordt daarom niet omgezet naar een melding.",
-          skipped: true
         });
       }
 
@@ -381,22 +387,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
+      // Extract text from the uploaded file
       console.log("Extracting text from file...");
-      // Extract text from uploaded file
       const extractedText = await aiService.extractTextFromFile(req.file.path, req.file.originalname);
-      console.log("Extracted text length:", extractedText?.length || 0);
+      console.log("Text extracted, length:", extractedText.length);
 
-      if (!extractedText || extractedText.trim().length < 10) {
+      // Get custom prompts from settings
+      const aiPrompts = await storage.getAiPrompts();
+      const customPrompt = aiPrompts?.file;
+
+      // Process the extracted text with AI
+      console.log("Processing extracted text with AI...");
+      const processedData = await aiService.processEmailText(extractedText, customPrompt);
+
+      if (!processedData) {
         console.log("Insufficient text extracted");
         // Clean up uploaded file
         await fs.unlink(req.file.path).catch(() => {});
         return res.status(400).json({ message: "Kon geen bruikbare tekst uit het bestand halen. Controleer of het bestand tekst bevat en niet beschadigd is." });
       }
-
-      console.log("Processing text with AI...");
-      // Process the extracted text with AI
-      const processedData = await aiService.processEmailText(extractedText);
-      console.log("AI processing completed");
 
       // If AI determined this is not road work related, don't create notification
       if (!processedData) {
@@ -524,7 +533,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Set ACL policy for the uploaded document and get objectPath
       let objectPath = '';
       console.log('Document creation request body:', JSON.stringify(req.body, null, 2));
-      
+
       if (req.body.objectUrl) {
         console.log('Processing objectUrl:', req.body.objectUrl);
         const objectStorageService = new ObjectStorageService();
@@ -689,7 +698,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         updated: new Date().toISOString(),
         items: await Promise.all(notifications.map(async (notification: any) => {
           const documents = await storage.getDocumentsByNotificationId(notification.id);
-          
+
           // Get downloadUrl from first document if available
           let downloadUrl = null;
           if (documents.length > 0) {
@@ -753,18 +762,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // iPhone JSON Feed - Today's notifications only
   app.get('/api/feeds/iphone/today', async (req, res) => {
     try {
-      const notifications = await storage.getNotifications(); // Get all notifications
-
-      // Filter notifications that start today AND have status 'active'
       const today = new Date();
       today.setHours(0, 0, 0, 0);
+
       const tomorrow = new Date(today);
       tomorrow.setDate(tomorrow.getDate() + 1);
 
-      const todaysNotifications = notifications.filter((notification: any) => {
+      const notifications = await storage.getNotifications();
+
+      const todayNotifications = notifications.filter((notification: any) => {
         const startDate = new Date(notification.startDate);
         startDate.setHours(0, 0, 0, 0); // Normalize start date to compare only the date part
-        
+
         console.log('Checking notification:', {
           id: notification.id,
           title: notification.title,
@@ -775,7 +784,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           isToday: startDate.getTime() === today.getTime(),
           isActive: notification.status === 'active'
         });
-        
+
         return startDate.getTime() === today.getTime() && notification.status === 'active';
       });
 
@@ -784,9 +793,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         title: "Wegbeheer Meldingen - Vandaag",
         description: "Wegwerkzaamheden die vandaag beginnen",
         updated: new Date().toISOString(),
-        items: await Promise.all(todaysNotifications.map(async (notification: any) => {
+        items: await Promise.all(todayNotifications.map(async (notification: any) => {
           const documents = await storage.getDocumentsByNotificationId(notification.id);
-          
+
           // Get downloadUrl from first document if available
           let downloadUrl = null;
           if (documents.length > 0) {
@@ -871,7 +880,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         updated: new Date().toISOString(),
         items: await Promise.all(tomorrowNotifications.map(async (notification: any) => {
           const documents = await storage.getDocumentsByNotificationId(notification.id);
-          
+
           // Get downloadUrl from first document if available
           let downloadUrl = null;
           if (documents.length > 0) {
@@ -1146,7 +1155,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         lastUpdated: new Date().toISOString(),
         items: await Promise.all(notifications.map(async notification => {
           const documents = await storage.getDocumentsByNotificationId(notification.id);
-          
+
           // Get downloadUrl from first document if available
           let downloadUrl = null;
           if (documents.length > 0) {
@@ -1329,7 +1338,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/email/configure', async (req, res) => {
     try {
       const { emailUser, emailPass, smtpHost, smtpPort, imapHost, imapPort } = req.body;
-      
+
       if (!emailUser || !emailPass) {
         return res.status(400).json({
           success: false,
@@ -1354,9 +1363,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.warn("Could not start IMAP monitoring automatically:", imapError);
       }
 
-      res.json({ 
-        success: true, 
-        message: "Email configuratie bijgewerkt en monitoring gestart" 
+      res.json({
+        success: true,
+        message: "Email configuratie bijgewerkt en monitoring gestart"
       });
     } catch (error) {
       console.error("Error configuring email:", error);
@@ -1418,13 +1427,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
         text: 'Dit is een test email vanuit je Wegbeheer applicatie. Als je dit ontvangt, werkt je email configuratie correct!'
       });
 
-      res.json({ 
-        message: 'Test email succesvol verstuurd!', 
-        messageId: testResult.messageId 
+      res.json({
+        message: 'Test email succesvol verstuurd!',
+        messageId: testResult.messageId
       });
     } catch (error) {
       console.error('Error sending test email:', error);
       res.status(500).json({ message: 'Fout bij het versturen van test email' });
+    }
+  });
+
+  // AI Prompts Settings
+  app.get('/api/settings/ai-prompts', async (req, res) => {
+    try {
+      const prompts = await storage.getAiPrompts();
+      res.json(prompts || { email: '', text: '', file: '' });
+    } catch (error) {
+      console.error('Error fetching AI prompts:', error);
+      res.status(500).json({ message: 'Failed to fetch AI prompts' });
+    }
+  });
+
+  app.put('/api/settings/ai-prompts', async (req, res) => {
+    try {
+      const { email, text, file } = req.body;
+
+      if (typeof email !== 'string' || typeof text !== 'string' || typeof file !== 'string') {
+        return res.status(400).json({ message: 'Invalid prompt data' });
+      }
+
+      const prompts = { email, text, file };
+      await storage.saveAiPrompts(prompts);
+
+      res.json({ message: 'AI prompts saved successfully', prompts });
+    } catch (error) {
+      console.error('Error saving AI prompts:', error);
+      res.status(500).json({ message: 'Failed to save AI prompts' });
     }
   });
 

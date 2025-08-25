@@ -7,9 +7,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import apiRequest from "@/lib/apiRequests";
+
 
 export default function Settings() {
+  const queryClient = useQueryClient();
   const { toast } = useToast();
   const [selectedFeedType, setSelectedFeedType] = useState("all");
   const [emailSettings, setEmailSettings] = useState({
@@ -19,6 +22,12 @@ export default function Settings() {
     imapPort: "993",
     emailUser: "",
     emailPass: ""
+  });
+
+  const [aiPrompts, setAiPrompts] = useState({
+    email: '',
+    text: '',
+    file: ''
   });
 
   // Get email status
@@ -66,6 +75,93 @@ export default function Settings() {
     emailSettings.smtpPort !== (emailStatus?.config?.smtpPort || "587") ||
     emailSettings.imapHost !== (emailStatus?.config?.imapHost || "imap.gmail.com") ||
     emailSettings.imapPort !== (emailStatus?.config?.imapPort || "993");
+
+
+  // Save email settings mutation
+  const saveEmailSettingsMutation = useMutation({
+    mutationFn: async (settings: any) => {
+      const response = await apiRequest("POST", "/api/settings/email", settings);
+      return await response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Instellingen opgeslagen",
+        description: "Email instellingen zijn succesvol opgeslagen",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Fout bij opslaan",
+        description: "Kon instellingen niet opslaan: " + error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Fetch AI prompts
+  const { data: aiPromptsData } = useQuery({
+    queryKey: ["/api/settings/ai-prompts"],
+    queryFn: async () => {
+      const response = await apiRequest("GET", "/api/settings/ai-prompts");
+      return response.json();
+    },
+    onSuccess: (data) => {
+      if (data) {
+        setAiPrompts({
+          email: data.email || '',
+          text: data.text || '',
+          file: data.file || ''
+        });
+      }
+    }
+  });
+
+  // Save AI prompts mutation
+  const saveAiPromptsMutation = useMutation({
+    mutationFn: async (prompts: typeof aiPrompts) => {
+      const response = await apiRequest("PUT", "/api/settings/ai-prompts", prompts);
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "AI Prompts Opgeslagen",
+        description: "De aangepaste AI prompts zijn succesvol opgeslagen",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/settings/ai-prompts"] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Fout bij opslaan",
+        description: "Kon AI prompts niet opslaan: " + error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleSaveEmailSettings = () => {
+    saveEmailSettingsMutation.mutate(emailSettings);
+  };
+
+  const handleSaveAiPrompts = () => {
+    saveAiPromptsMutation.mutate(aiPrompts);
+  };
+
+  // Load current settings on component mount
+  useEffect(() => {
+    const loadSettings = async () => {
+      try {
+        // Load AI settings
+        const aiResponse = await apiRequest("GET", "/api/settings/ai");
+        const aiData = await aiResponse.json();
+        if (aiData) {
+          setAiSettings(aiData);
+        }
+      } catch (error) {
+        console.log("Could not load AI settings:", error);
+      }
+    };
+    loadSettings();
+  }, []);
 
 
   return (
@@ -346,6 +442,54 @@ export default function Settings() {
             </div>
           </CardContent>
         </Card>
+
+        {/* AI Prompt Configuration */}
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <i className="fas fa-robot text-green-500 mr-2"></i>
+              AI Prompt Configuratie
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="ai-email-prompt">AI Prompt voor Email</Label>
+                <Input
+                  id="ai-email-prompt"
+                  value={aiPrompts.email}
+                  onChange={(e) => setAiPrompts({...aiPrompts, email: e.target.value})}
+                  placeholder="Verwerk deze e-mail met de volgende instructies: ..."
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="ai-text-prompt">AI Prompt voor Tekst</Label>
+                <Input
+                  id="ai-text-prompt"
+                  value={aiPrompts.text}
+                  onChange={(e) => setAiPrompts({...aiPrompts, text: e.target.value})}
+                  placeholder="Analyseer deze tekst met de volgende instructies: ..."
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="ai-file-prompt">AI Prompt voor Bestanden</Label>
+                <Input
+                  id="ai-file-prompt"
+                  value={aiPrompts.file}
+                  onChange={(e) => setAiPrompts({...aiPrompts, file: e.target.value})}
+                  placeholder="Verwerk dit bestand met de volgende instructies: ..."
+                />
+              </div>
+            </div>
+            <div className="flex justify-end">
+              <Button onClick={handleSaveAiPrompts}>
+                <i className="fas fa-save mr-2"></i>
+                AI Prompts Opslaan
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
 
         {/* Export Settings */}
         <Card className="mb-6">
