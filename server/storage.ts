@@ -246,7 +246,7 @@ export class DatabaseStorage implements IStorage {
     try {
       // For simplicity, store as JSON in a simple key-value approach
       // You could create a dedicated table for settings if needed
-      const result = await this.db.select()
+      const result = await getDb().select()
         .from(notifications)
         .where(eq(notifications.title, '__AI_PROMPTS_SETTINGS__'))
         .limit(1);
@@ -267,22 +267,34 @@ export class DatabaseStorage implements IStorage {
       const promptsJson = JSON.stringify(prompts);
 
       // Check if settings record exists
-      const existing = await this.db.select()
+      const existing = await getDb().select()
         .from(notifications)
         .where(eq(notifications.title, '__AI_PROMPTS_SETTINGS__'))
         .limit(1);
 
       if (existing.length > 0) {
         // Update existing
-        await this.db.update(notifications)
+        await getDb().update(notifications)
           .set({ 
             description: promptsJson,
             updatedAt: new Date()
           })
           .where(eq(notifications.title, '__AI_PROMPTS_SETTINGS__'));
       } else {
+        // Create a default user if not exists for system operations
+        const defaultUserId = 'default-user';
+        let user = await this.getUser(defaultUserId);
+        if (!user) {
+          user = await this.upsertUser({
+            id: defaultUserId,
+            firstName: 'Default',
+            lastName: 'User',
+            email: 'default@example.com',
+          });
+        }
+
         // Create new settings record
-        await this.db.insert(notifications).values({
+        await getDb().insert(notifications).values({
           title: '__AI_PROMPTS_SETTINGS__',
           description: promptsJson,
           location: 'system',
@@ -292,7 +304,7 @@ export class DatabaseStorage implements IStorage {
           status: 'completed',
           isApproved: true,
           source: 'system',
-          createdById: 1, // Default system user
+          createdById: defaultUserId,
         });
       }
     } catch (error) {

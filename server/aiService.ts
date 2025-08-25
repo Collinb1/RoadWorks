@@ -50,19 +50,81 @@ class AIService {
     }
   }
 
-  async processEmailText(emailText: string): Promise<Omit<InsertNotification, 'createdById'> | null> {
+  async processText(text: string, customPrompt?: string): Promise<Omit<InsertNotification, 'createdById'> | null> {
+    try {
+      let prompt = `
+Je bent een AI-assistent die helpt bij het verwerken van tekst over wegwerkzaamheden.
+
+Analyseer de volgende tekst en bepaal of deze over wegwerkzaamheden gaat:
+
+${text}
+
+${customPrompt ? `\nExtra instructies:\n${customPrompt}` : ''}
+
+Geef je antwoord in het volgende JSON formaat:
+{
+  "title": "Titel van de werkzaamheden",
+  "description": "Uitgebreide beschrijving",
+  "location": "Locatie",
+  "startDate": "YYYY-MM-DD",
+  "endDate": "YYYY-MM-DD",
+  "workType": "Een van: asfaltering, reparatie, onderhoud, renovatie, rioolwerkzaamheden, waterleiding, gasleiding, elektriciteit, overig",
+  "alternativeRoute": "Alternatieve route indien beschikbaar",
+  "specialNotes": "Bijzondere opmerkingen",
+  "emergencyServicesAccess": "Info over toegang hulpdiensten"
+}
+
+Als de tekst niet over wegwerkzaamheden gaat, geef dan null terug.
+`;
+
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          {
+            role: "system",
+            content: "Je bent een expert in het analyseren van Nederlandse wegwerkzaamheden teksten. Geef alleen geldige JSON terug of null."
+          },
+          {
+            role: "user",
+            content: prompt
+          }
+        ],
+        temperature: 0.1,
+        max_tokens: 1000,
+      });
+
+      const content = response.choices[0]?.message?.content;
+      if (!content || content.trim() === 'null') {
+        return null;
+      }
+
+      const cleanedContent = content.replace(/```json\n?|\n?```/g, '').trim();
+      const parsedData = JSON.parse(cleanedContent);
+
+      return {
+        ...parsedData,
+        startDate: parsedData.startDate ? new Date(parsedData.startDate) : new Date(),
+        endDate: parsedData.endDate ? new Date(parsedData.endDate) : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      };
+    } catch (error) {
+      console.error('Error processing text with AI:', error);
+      return null;
+    }
+  }
+
+  async processEmailText(emailText: string, customPrompt?: string): Promise<Omit<InsertNotification, 'createdById'> | null> {
     try {
       // Load custom settings
       const { storage } = await import('./storage');
-      const aiSettings = await storage.getAiSettings();
+      const aiSettings = await storage.getAiPrompts();
 
       // First, check if this email actually contains road work information with specific focus on road closures
       let validationPrompt = `
 Analyseer de volgende email tekst en bepaal of deze daadwerkelijk over wegwerkzaamheden gaat die leiden tot wegafsluitingen of verkeersbeperkingen voor een bepaalde periode.`;
 
       // Add custom validation prompt if configured
-      if (aiSettings.validationPrompt) {
-        validationPrompt += `\n\nExtra criteria:\n${aiSettings.validationPrompt}`;
+      if (aiSettings?.email) {
+        validationPrompt += `\n\nExtra criteria voor email validatie:\n${aiSettings.email}`;
       }
 
       validationPrompt += `
@@ -161,8 +223,8 @@ Eerder gedetecteerde informatie:
 - Periode details: ${validation.periodDetails}`;
 
       // Add custom email prompt if configured
-      if (aiSettings.emailPrompt) {
-        prompt += `\n\nExtra instructies voor email verwerking:\n${aiSettings.emailPrompt}`;
+      if (aiSettings?.email) {
+        prompt += `\n\nExtra instructies voor email verwerking:\n${aiSettings.email}`;
       }
 
       prompt += `
