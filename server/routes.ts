@@ -356,9 +356,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
+      // Convert date strings to Date objects if they exist
+      const processedData = { ...data };
+      if (processedData.startDate && typeof processedData.startDate === 'string') {
+        processedData.startDate = new Date(processedData.startDate);
+      }
+      if (processedData.endDate && typeof processedData.endDate === 'string') {
+        processedData.endDate = new Date(processedData.endDate);
+      }
+
       // Create notification from processed data
       const notification = await storage.createNotification({
-        ...data,
+        ...processedData,
         createdById: defaultUserId,
         source: 'ai',
         status: 'reviewing', // AI generated notifications always need review

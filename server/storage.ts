@@ -220,12 +220,12 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
-  async updateExpiredNotifications(): Promise<{ message: string; updated }> {
+  async updateExpiredNotifications(): Promise<{ message: string; updated: number }> {
     const now = new Date();
-    const result = await this.db.update(notifications)
+    const result = await getDb().update(notifications)
       .set({ 
         status: 'completed',
-        completedAt: now
+        updatedAt: now
       })
       .where(
         and(
