@@ -305,7 +305,82 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // AI text processing
+  // AI preview text (returns processed data without saving)
+  app.post('/api/ai/preview-text', async (req: any, res) => {
+    try {
+      const { text } = req.body;
+
+      if (!text || text.trim().length === 0) {
+        return res.status(400).json({ message: "Tekst is vereist" });
+      }
+
+      console.log("Previewing text with AI:", text.substring(0, 100) + "...");
+
+      // Get custom prompts from settings
+      const aiPrompts = await storage.getAiPrompts();
+      const customPrompt = aiPrompts?.text;
+
+      const processedData = await aiService.processText(text.trim(), customPrompt);
+
+      // If AI determined this is not road work related, return error
+      if (!processedData) {
+        return res.json({
+          success: false,
+          message: "Deze tekst bevat geen informatie over wegwerkzaamheden en wordt daarom niet omgezet naar een melding.",
+          skipped: true
+        });
+      }
+
+      // Return the processed data for preview (without saving)
+      res.json({
+        success: true,
+        data: processedData,
+        originalText: text.trim()
+      });
+    } catch (error) {
+      console.error("Error previewing text with AI:", error);
+      res.status(500).json({ message: "Failed to preview text" });
+    }
+  });
+
+  // Save AI processed notification
+  app.post('/api/ai/save-notification', async (req: any, res) => {
+    try {
+      const { data } = req.body;
+
+      if (!data) {
+        return res.status(400).json({ message: "Notification data is vereist" });
+      }
+
+      // Create a default user if not exists
+      const defaultUserId = 'default-user';
+      let user = await storage.getUser(defaultUserId);
+      if (!user) {
+        user = await storage.upsertUser({
+          id: defaultUserId,
+          firstName: 'Default',
+          lastName: 'User',
+          email: 'default@example.com',
+        });
+      }
+
+      // Create notification from processed data
+      const notification = await storage.createNotification({
+        ...data,
+        createdById: defaultUserId,
+        source: 'ai',
+        status: 'reviewing', // AI generated notifications always need review
+        isApproved: false,
+      });
+
+      res.json(notification);
+    } catch (error) {
+      console.error("Error saving AI notification:", error);
+      res.status(500).json({ message: "Failed to save notification" });
+    }
+  });
+
+  // AI text processing (saves to database)
   app.post('/api/ai/process-text', async (req: any, res) => {
     try {
       const { text } = req.body;

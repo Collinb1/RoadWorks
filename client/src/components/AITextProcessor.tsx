@@ -11,9 +11,99 @@ export default function AITextProcessor() {
   const [inputText, setInputText] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [processingMode, setProcessingMode] = useState<'text' | 'file'>('text');
+  const [previewMode, setPreviewMode] = useState(false);
+  const [previewData, setPreviewData] = useState<any>(null);
+  const [originalText, setOriginalText] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  const previewTextMutation = useMutation({
+    mutationFn: async (text: string) => {
+      const response = await apiRequest("POST", "/api/ai/preview-text", { text });
+      const data = await response.json();
+
+      // Check if the response indicates the text was skipped or explicitly marked as failed
+      if (data.skipped === true || data.success === false) {
+        throw new Error(data.message || "Tekst bevat geen informatie over wegwerkzaamheden");
+      }
+
+      if (data.success && data.data) {
+        return data;
+      }
+
+      throw new Error(data.message || "Onverwachte response van server");
+    },
+    onSuccess: (data) => {
+      setPreviewData(data.data);
+      setOriginalText(data.originalText);
+      setPreviewMode(true);
+    },
+    onError: (error) => {
+      console.error("Preview error:", error);
+
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Niet geautoriseerd",
+          description: "Je bent uitgelogd. Opnieuw inloggen...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+
+      const errorMessage = error instanceof Error ? error.message : String(error);
+
+      if (errorMessage.includes('quota') || errorMessage.includes('429')) {
+        toast({
+          title: "AI Quota Overschreden",
+          description: "OpenAI quota is overschreden. Stel een geldige API key in via Secrets of probeer later opnieuw.",
+          variant: "destructive",
+        });
+      } else if (errorMessage.includes('skipped') || errorMessage.includes('geen informatie') || errorMessage.includes('niet relevant')) {
+        toast({
+          title: "Tekst niet relevant",
+          description: "De ingevoerde tekst bevat geen informatie over wegwerkzaamheden met wegafsluitingen.",
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Fout bij verwerking",
+          description: "Kon tekst niet verwerken met AI: " + errorMessage,
+          variant: "destructive",
+        });
+      }
+    },
+  });
+
+  const saveNotificationMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const response = await apiRequest("POST", "/api/ai/save-notification", { data });
+      return await response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Melding opgeslagen",
+        description: "Nieuwe melding is aangemaakt op basis van de AI-analyse",
+      });
+      handleClear();
+      setPreviewMode(false);
+      setPreviewData(null);
+      // Invalidate queries to refresh data
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
+    },
+    onError: (error) => {
+      console.error("Save error:", error);
+      toast({
+        title: "Fout bij opslaan",
+        description: "Kon melding niet opslaan: " + (error instanceof Error ? error.message : String(error)),
+        variant: "destructive",
+      });
+    },
+  });
 
   const processTextMutation = useMutation({
     mutationFn: async (text: string) => {
@@ -153,6 +243,30 @@ export default function AITextProcessor() {
     },
   });
 
+  const handlePreview = () => {
+    if (processingMode === 'text') {
+      if (!inputText.trim()) {
+        toast({
+          title: "Geen tekst",
+          description: "Voer eerst tekst in om te verwerken",
+          variant: "destructive",
+        });
+        return;
+      }
+      previewTextMutation.mutate(inputText.trim());
+    } else {
+      if (!selectedFile) {
+        toast({
+          title: "Geen bestand",
+          description: "Selecteer eerst een bestand om te verwerken",
+          variant: "destructive",
+        });
+        return;
+      }
+      processFileMutation.mutate(selectedFile);
+    }
+  };
+
   const handleProcess = () => {
     if (processingMode === 'text') {
       if (!inputText.trim()) {
@@ -177,9 +291,24 @@ export default function AITextProcessor() {
     }
   };
 
+  const handleAcceptPreview = () => {
+    if (previewData) {
+      saveNotificationMutation.mutate(previewData);
+    }
+  };
+
+  const handleRejectPreview = () => {
+    setPreviewMode(false);
+    setPreviewData(null);
+    setOriginalText("");
+  };
+
   const handleClear = () => {
     setInputText("");
     setSelectedFile(null);
+    setPreviewMode(false);
+    setPreviewData(null);
+    setOriginalText("");
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -239,10 +368,123 @@ export default function AITextProcessor() {
     setSelectedFile(file);
   };
 
-  const isProcessing = processTextMutation.isPending || processFileMutation.isPending;
+  const isProcessing = processTextMutation.isPending || processFileMutation.isPending || previewTextMutation.isPending || saveNotificationMutation.isPending;
   const canProcess = processingMode === 'text'
     ? inputText.trim().length > 10 && !isProcessing
     : selectedFile && !isProcessing;
+
+  const formatDateTime = (date: Date | string) => {
+    const dateObj = typeof date === 'string' ? new Date(date) : date;
+    return dateObj.toLocaleString('nl-NL', {
+      day: '2-digit',
+      month: 'long',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+
+  if (previewMode && previewData) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center text-lg font-medium">
+            <i className="fas fa-eye text-blue-500 mr-2"></i>
+            AI Verwerking - Controle
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="bg-muted/30 p-4 rounded-lg">
+            <h3 className="text-sm font-medium mb-2">Originele tekst:</h3>
+            <p className="text-xs text-muted-foreground max-h-20 overflow-y-auto">{originalText}</p>
+          </div>
+
+          <div className="grid gap-4">
+            <div>
+              <label className="text-sm font-medium text-muted-foreground">Titel</label>
+              <p className="mt-1 font-medium">{previewData.title}</p>
+            </div>
+            
+            <div>
+              <label className="text-sm font-medium text-muted-foreground">Beschrijving</label>
+              <p className="mt-1 text-sm">{previewData.description}</p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-sm font-medium text-muted-foreground">Locatie</label>
+                <p className="mt-1">{previewData.location}</p>
+              </div>
+              <div>
+                <label className="text-sm font-medium text-muted-foreground">Type werk</label>
+                <p className="mt-1">{previewData.workType}</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-sm font-medium text-muted-foreground">Startdatum</label>
+                <p className="mt-1">{formatDateTime(previewData.startDate)}</p>
+              </div>
+              <div>
+                <label className="text-sm font-medium text-muted-foreground">Einddatum</label>
+                <p className="mt-1">{formatDateTime(previewData.endDate)}</p>
+              </div>
+            </div>
+
+            {previewData.alternativeRoute && (
+              <div>
+                <label className="text-sm font-medium text-muted-foreground">Alternatieve route</label>
+                <p className="mt-1 text-sm">{previewData.alternativeRoute}</p>
+              </div>
+            )}
+
+            {previewData.specialNotes && (
+              <div>
+                <label className="text-sm font-medium text-muted-foreground">Bijzonderheden</label>
+                <p className="mt-1 text-sm">{previewData.specialNotes}</p>
+              </div>
+            )}
+
+            {previewData.emergencyServicesAccess && (
+              <div>
+                <label className="text-sm font-medium text-muted-foreground">Toegang hulpdiensten</label>
+                <p className="mt-1 text-sm">{previewData.emergencyServicesAccess}</p>
+              </div>
+            )}
+          </div>
+
+          <div className="flex gap-2 pt-4 border-t">
+            <Button
+              onClick={handleAcceptPreview}
+              disabled={saveNotificationMutation.isPending}
+              className="flex-1 bg-green-500 hover:bg-green-600 text-white"
+            >
+              {saveNotificationMutation.isPending ? (
+                <>
+                  <i className="fas fa-spinner fa-spin mr-2"></i>
+                  Opslaan...
+                </>
+              ) : (
+                <>
+                  <i className="fas fa-check mr-2"></i>
+                  Accepteren & Opslaan
+                </>
+              )}
+            </Button>
+            <Button
+              onClick={handleRejectPreview}
+              variant="outline"
+              disabled={saveNotificationMutation.isPending}
+            >
+              <i className="fas fa-times mr-2"></i>
+              Afwijzen
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card>
@@ -334,32 +576,55 @@ export default function AITextProcessor() {
           </div>
         )}
 
-        <div className="mt-3 flex gap-2">
-          <Button
-            onClick={handleProcess}
-            disabled={!canProcess}
-            className="flex-1 bg-green-500 hover:bg-green-600 text-white"
-            data-testid="button-process-ai"
-          >
-            {isProcessing ? (
-              <>
-                <i className="fas fa-spinner fa-spin mr-2"></i>
-                AI verwerkt...
-              </>
-            ) : (
-              <>
-                <i className="fas fa-magic mr-2"></i>
-                Verwerk met AI
-              </>
-            )}
-          </Button>
-
+        <div className="mt-3 space-y-2">
+          <div className="flex gap-2">
+            <Button
+              onClick={handlePreview}
+              disabled={!canProcess}
+              className="flex-1 bg-blue-500 hover:bg-blue-600 text-white"
+              data-testid="button-preview-ai"
+            >
+              {previewTextMutation.isPending ? (
+                <>
+                  <i className="fas fa-spinner fa-spin mr-2"></i>
+                  AI analyseert...
+                </>
+              ) : (
+                <>
+                  <i className="fas fa-eye mr-2"></i>
+                  Preview met AI
+                </>
+              )}
+            </Button>
+            
+            <Button
+              onClick={handleProcess}
+              disabled={!canProcess}
+              variant="outline"
+              className="flex-1"
+              data-testid="button-process-ai"
+            >
+              {processTextMutation.isPending ? (
+                <>
+                  <i className="fas fa-spinner fa-spin mr-2"></i>
+                  Direct opslaan...
+                </>
+              ) : (
+                <>
+                  <i className="fas fa-magic mr-2"></i>
+                  Direct Opslaan
+                </>
+              )}
+            </Button>
+          </div>
+          
           {(inputText || selectedFile) && (
             <Button
               variant="outline"
               onClick={handleClear}
               disabled={isProcessing}
               data-testid="button-clear-ai"
+              className="w-full"
             >
               <i className="fas fa-eraser mr-1"></i>
               Wissen
