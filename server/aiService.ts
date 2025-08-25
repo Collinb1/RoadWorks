@@ -142,10 +142,12 @@ Geef je antwoord in het volgende JSON formaat:
   "periodDetails": "Beschrijving van de periode (start- en einddatum/tijd)"
 }
 
-STRENGE CRITERIA voor RELEVANTE content (ALLE moeten waar zijn):
-1. Betreft daadwerkelijke wegwerkzaamheden, asfaltering, rioolwerkzaamheden, nutsvoorzieningen
+CRITERIA voor RELEVANTE content:
+1. Betreft daadwerkelijke wegwerkzaamheden, asfaltering, rioolwerkzaamheden, nutsvoorzieningen, onderhoud, kappen/snoeien
 2. Vermeld EXPLICIET wegafsluitingen, verkeersbeperkingen, doorgangen die worden geblokkeerd
 3. Bevat DUIDELIJKE periode informatie (datum/tijd start en eind, of duur)
+
+SPECIALE REGEL: Als de tekst het woord "WEGAFSLUITING" bevat in het onderwerp of de tekst, dan is dit ALTIJD relevant, ook als andere criteria minder duidelijk zijn.
 
 Voorbeelden van RELEVANTE content:
 - "Van maandag 15 januari tot vrijdag 19 januari wordt de Hoofdstraat volledig afgesloten voor asfalteringswerkzaamheden"
@@ -155,6 +157,9 @@ Voorbeelden van RELEVANTE content:
 - "WEGAFSLUITING: De Kwakel 2 te Kortenhoef - weg in beide richtingen afgesloten op zaterdag 30 augustus"
 - "De weg is afgesloten tussen 09:00 en 16:00 uur wegens boomwerkzaamheden"
 - "Geen doorgang mogelijk i.v.m. de veiligheid tijdens werkzaamheden"
+- "Onderwerp: WEGAFSLUITING: M479439: De Kwakel 2 Kortenhoef Kappen / Snoeien - weg in beide richtingen afgesloten"
+- "In verband met het kappen van een boom is de weg afgesloten tussen 09:00 en 16:00 uur"
+- "Er is tijdens de werkzaamheden geen doorgang mogelijk i.v.m. de veiligheid"
 
 Voorbeelden van NIET-RELEVANTE content:
 - Algemene nieuwsbrieven over wegwerkzaamheden zonder specifieke afsluitingen
@@ -201,12 +206,18 @@ LET OP: Alleen emails die ALLE drie criteria bevatten (wegwerkzaamheden + wegafs
       const hasExplicitClosure = emailText.toLowerCase().includes('wegafsluiting') || 
                                   emailText.toLowerCase().includes('afgesloten') ||
                                   emailText.toLowerCase().includes('afsluiting') ||
-                                  emailText.toLowerCase().includes('geen doorgang');
+                                  emailText.toLowerCase().includes('geen doorgang') ||
+                                  emailText.toLowerCase().includes('beide richtingen afgesloten') ||
+                                  emailText.toLowerCase().includes('geen doorgang mogelijk');
       
-      const shouldProcess = validation.isRoadWorkRelated &&
+      // If text explicitly mentions road closure, be more lenient with validation
+      const isExplicitRoadClosure = emailText.toLowerCase().includes('wegafsluiting');
+      
+      const shouldProcess = (validation.isRoadWorkRelated &&
                            (validation.hasRoadClosure || hasExplicitClosure) &&
                            validation.hasSpecificPeriod &&
-                           validation.confidence >= 70;
+                           validation.confidence >= 70) ||
+                           (isExplicitRoadClosure && validation.confidence >= 50);
 
       if (!shouldProcess) {
         console.log(`Email skipped: Criteria not met (confidence: ${validation.confidence}%)`);
