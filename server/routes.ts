@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import { ObjectPermission } from "./objectAcl";
-import { aiService } from "./aiService";
+import aiService from "./aiService";
 import { pdfService } from "./pdfService";
 import { ndwService } from "./ndwService";
 import { insertNotificationSchema, insertDocumentSchema, insertNdwImportSchema } from "@shared/schema";
@@ -160,18 +160,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Update expired notifications to completed status
   app.post('/api/notifications/update-expired', async (req, res) => {
     try {
-      const result = await storage.updateExpiredNotificationsToCompleted();
+      const result = await storage.updateExpiredNotifications();
       res.json({
-        message: `${result.updatedCount} meldingen bijgewerkt naar status 'voltooid'`,
-        updatedCount: result.updatedCount,
-        updatedNotifications: result.updatedNotifications.map(n => ({
-          id: n.id,
-          title: n.title,
-          location: n.location,
-          endDate: n.endDate,
-          previousStatus: 'active/planned',
-          newStatus: 'completed'
-        }))
+        message: result.message,
+        updatedCount: result.updated
       });
     } catch (error) {
       console.error("Error updating expired notifications:", error);
@@ -182,13 +174,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Fix AI notification statuses - set all AI-generated notifications to 'reviewing'
   app.post('/api/notifications/fix-ai-statuses', async (req, res) => {
     try {
-      const allNotifications = await storage.getAllNotifications();
-      const aiNotifications = allNotifications.filter(n =>
+      const allNotifications = await storage.getNotifications();
+      const aiNotifications = allNotifications.filter((n: any) =>
         n.source && (n.source.includes('ai') || n.source.includes('email')) &&
         n.status !== 'reviewing'
       );
 
-      const updatePromises = aiNotifications.map(n =>
+      const updatePromises = aiNotifications.map((n: any) =>
         storage.updateNotification(n.id, {
           status: 'reviewing',
           isApproved: false
@@ -200,7 +192,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({
         message: `${aiNotifications.length} AI-gegenereerde meldingen bijgewerkt naar status 'beoordelen'`,
         updatedCount: aiNotifications.length,
-        updatedNotifications: aiNotifications.map(n => ({
+        updatedNotifications: aiNotifications.map((n: any) => ({
           id: n.id,
           title: n.title,
           source: n.source,
@@ -569,7 +561,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const documents = await storage.getDocumentsByNotificationId(req.params.id);
-      const message = await aiService.generateCommunicationMessage(notification, documents);
+      // Generate a simple message based on notification data
+      const message = `Melding: ${notification.title}\nLocatie: ${notification.location || 'Niet opgegeven'}\nPeriode: ${notification.startDate?.toLocaleDateString()} - ${notification.endDate?.toLocaleDateString()}\nBeschrijving: ${notification.description}`;
 
       const savedMessage = await storage.createCommunicationMessage({
         notificationId: req.params.id,

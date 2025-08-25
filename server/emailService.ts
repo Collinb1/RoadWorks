@@ -2,7 +2,7 @@
 import nodemailer from 'nodemailer';
 import Imap from 'imap';
 import { simpleParser } from 'mailparser';
-import { aiService } from './aiService';
+import aiService from './aiService';
 import { storage } from './storage';
 import { ObjectStorageService } from './objectStorage';
 import { InsertNotification } from '@shared/schema';
@@ -278,7 +278,7 @@ class EmailService {
     return new Promise((resolve, reject) => {
       this.imap!.once('ready', () => {
         console.log('IMAP connection ready');
-        this.imap!.openBox('INBOX', false, (err) => {
+        this.imap!.openBox('INBOX', false, (err: any) => {
           if (err) {
             console.error('Error opening INBOX:', err);
             reject(err);
@@ -344,7 +344,7 @@ class EmailService {
       const sevenDaysAgo = new Date();
       sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
       
-      this.imap!.search(['UNSEEN', ['SINCE', sevenDaysAgo]], (err, results) => {
+      this.imap!.search(['UNSEEN', ['SINCE', sevenDaysAgo]], (err: any, results: any) => {
         if (err) {
           reject(err);
           return;
@@ -363,9 +363,9 @@ class EmailService {
           struct: true 
         });
         
-        fetch.on('message', (msg, seqno) => {
-          msg.on('body', (stream) => {
-            simpleParser(stream, async (err, parsed) => {
+        fetch.on('message', (msg: any, seqno: any) => {
+          msg.on('body', (stream: any) => {
+            simpleParser(stream, async (err: any, parsed: any) => {
               if (err) {
                 console.error('Error parsing email:', err);
                 return;
@@ -431,7 +431,7 @@ class EmailService {
           resolve();
         });
 
-        fetch.once('error', (err) => {
+        fetch.once('error', (err: any) => {
           console.error('Email fetch error:', err);
           reject(err);
         });
