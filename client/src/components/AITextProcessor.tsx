@@ -20,12 +20,18 @@ export default function AITextProcessor() {
       const response = await apiRequest("POST", "/api/ai/process-text", { text });
       const data = await response.json();
 
-      // Check if the response indicates the text was skipped
-      if (data.skipped || !data.success) {
+      // Check if the response indicates the text was skipped or explicitly marked as failed
+      if (data.skipped === true || data.success === false) {
         throw new Error(data.message || "Tekst bevat geen informatie over wegwerkzaamheden");
       }
 
-      return data;
+      // If we have notification data (ID field), it's a success
+      if (data.id) {
+        return data;
+      }
+
+      // If no ID field and no explicit success/skip markers, throw error
+      throw new Error(data.message || "Onverwachte response van server");
     },
     onSuccess: (data) => {
       toast({
