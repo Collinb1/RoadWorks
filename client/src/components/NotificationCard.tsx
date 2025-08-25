@@ -7,6 +7,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useLocation } from "wouter";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
 
 interface NotificationCardProps {
   notification: {
@@ -23,6 +25,44 @@ interface NotificationCardProps {
 
 export default function NotificationCard({ notification }: NotificationCardProps) {
   const [, setLocation] = useLocation();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const deleteNotificationMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const response = await fetch(`/api/notifications/${id}`, {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+      if (!response.ok) {
+        throw new Error("Failed to delete notification");
+      }
+      return response.status === 204 ? null : response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Succes",
+        description: "Melding succesvol verwijderd",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Fout",
+        description: "Kon melding niet verwijderen: " + error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleDelete = () => {
+    if (window.confirm(`Weet je zeker dat je de melding "${notification.title}" wilt verwijderen?`)) {
+      deleteNotificationMutation.mutate(notification.id);
+    }
+  };
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -119,6 +159,23 @@ export default function NotificationCard({ notification }: NotificationCardProps
               <DropdownMenuItem>
                 <i className="fas fa-file-pdf mr-2"></i>
                 PDF Export
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={handleDelete}
+                disabled={deleteNotificationMutation.isPending}
+                className="text-red-600 focus:text-red-600"
+              >
+                {deleteNotificationMutation.isPending ? (
+                  <>
+                    <i className="fas fa-spinner fa-spin mr-2"></i>
+                    Verwijderen...
+                  </>
+                ) : (
+                  <>
+                    <i className="fas fa-trash mr-2"></i>
+                    Verwijderen
+                  </>
+                )}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
