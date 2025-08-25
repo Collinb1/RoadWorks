@@ -152,6 +152,9 @@ Voorbeelden van RELEVANTE content:
 - "Wegafsluiting Dorpsweg van 08:00 tot 16:00 uur wegens rioolwerkzaamheden"
 - "Volledige afsluiting A12 van km 25 tot km 30 gedurende het weekend voor onderhoud"
 - "Eénrichtingsverkeer op de Kerkstraat van 1 februari tot 15 februari door opbrekingen"
+- "WEGAFSLUITING: De Kwakel 2 te Kortenhoef - weg in beide richtingen afgesloten op zaterdag 30 augustus"
+- "De weg is afgesloten tussen 09:00 en 16:00 uur wegens boomwerkzaamheden"
+- "Geen doorgang mogelijk i.v.m. de veiligheid tijdens werkzaamheden"
 
 Voorbeelden van NIET-RELEVANTE content:
 - Algemene nieuwsbrieven over wegwerkzaamheden zonder specifieke afsluitingen
@@ -194,11 +197,16 @@ LET OP: Alleen emails die ALLE drie criteria bevatten (wegwerkzaamheden + wegafs
 
       console.log('Email validation result:', validation);
 
-      // Stricter validation: ALL three criteria must be met with high confidence
+      // Improved validation: Check for explicit road closure keywords and reduce confidence threshold
+      const hasExplicitClosure = emailText.toLowerCase().includes('wegafsluiting') || 
+                                  emailText.toLowerCase().includes('afgesloten') ||
+                                  emailText.toLowerCase().includes('afsluiting') ||
+                                  emailText.toLowerCase().includes('geen doorgang');
+      
       const shouldProcess = validation.isRoadWorkRelated &&
-                           validation.hasRoadClosure &&
+                           (validation.hasRoadClosure || hasExplicitClosure) &&
                            validation.hasSpecificPeriod &&
-                           validation.confidence >= 85;
+                           validation.confidence >= 70;
 
       if (!shouldProcess) {
         console.log(`Email skipped: Criteria not met (confidence: ${validation.confidence}%)`);
