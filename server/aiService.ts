@@ -66,7 +66,7 @@ class AIService {
       console.log('Has explicit closure keywords:', hasExplicitClosure);
 
       const currentYear = new Date().getFullYear();
-      const systemPrompt = customPrompt || `Je bent een AI die wegwerkzaamheden analyseert. Het is nu ${currentYear}. Converteer de volgende tekst naar een gestructureerd JSON object met deze velden:
+      const systemInstructions = customPrompt || `Je bent een AI die wegwerkzaamheden analyseert. Het is nu ${currentYear}. Converteer de volgende tekst naar een gestructureerd JSON object met deze velden:
 
 - title: Een korte beschrijvende titel
 - description: Uitgebreide beschrijving van de werkzaamheden
@@ -82,18 +82,26 @@ class AIService {
 
 BELANGRIJK: Als er alleen een dag en maand wordt genoemd (bijvoorbeeld "30 augustus"), gebruik dan ${currentYear} als jaar. Als de datum al voorbij is, gebruik dan ${currentYear + 1}.
 
+Als de tekst GEEN informatie bevat over wegwerkzaamheden, wegafsluitingen, of infrastructuur onderhoud, geef dan 'null' terug.
+
 Geef alleen het JSON object terug, zonder extra uitleg of markdown.`;
+
+      const userPrompt = `Analyseer de volgende tekst:
+
+${text}
+
+Converteer deze tekst naar het gevraagde JSON formaat volgens de instructies.`;
 
       const response = await openai.chat.completions.create({
         model: "gpt-4o",
         messages: [
           {
             role: "system",
-            content: "Je bent een expert in het analyseren van Nederlandse wegwerkzaamheden teksten. Geef ALTIJD geldige JSON terug, nooit null. Focus op wegafsluitingen en verkeersbeperkingen."
+            content: systemInstructions
           },
           {
             role: "user",
-            content: systemPrompt
+            content: userPrompt
           }
         ],
         temperature: 0.1,
