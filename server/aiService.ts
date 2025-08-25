@@ -54,45 +54,35 @@ class AIService {
     try {
       // Check if this text contains explicit road closure information
       const textLower = text.toLowerCase();
-      const hasExplicitClosure = textLower.includes('wegafsluiting') || 
+      const hasExplicitClosure = textLower.includes('wegafsluiting') ||
                                   textLower.includes('afgesloten') ||
                                   textLower.includes('afsluiting') ||
                                   textLower.includes('geen doorgang') ||
                                   textLower.includes('kappen') ||
                                   textLower.includes('snoeien') ||
                                   textLower.includes('werkzaamheden');
-      
+
       console.log('Processing text with AI:', text.substring(0, 100) + '...');
       console.log('Has explicit closure keywords:', hasExplicitClosure);
 
-      let prompt = `
-Je bent een AI-assistent die helpt bij het verwerken van tekst over wegwerkzaamheden.
+      const currentYear = new Date().getFullYear();
+      const systemPrompt = customPrompt || `Je bent een AI die wegwerkzaamheden analyseert. Het is nu ${currentYear}. Converteer de volgende tekst naar een gestructureerd JSON object met deze velden:
 
-Analyseer de volgende tekst en verwerk deze tot een melding:
+- title: Een korte beschrijvende titel
+- description: Uitgebreide beschrijving van de werkzaamheden
+- location: Specifieke locatie (straat, huisnummer, plaats)
+- startDate: Startdatum in YYYY-MM-DD formaat (gebruik ${currentYear} als jaar tenzij expliciet anders vermeld)
+- endDate: Einddatum in YYYY-MM-DD formaat (gebruik ${currentYear} als jaar tenzij expliciet anders vermeld)
+- startTime: Starttijd in HH:MM formaat (optioneel)
+- endTime: Eindtijd in HH:MM formaat (optioneel)
+- workType: Type werkzaamheden (kies uit: asfaltering, reparatie, onderhoud, renovatie, rioolwerkzaamheden, waterleiding, gasleiding, elektriciteit, overig)
+- alternativeRoute: Beschrijving van alternatieve route (optioneel)
+- specialNotes: Bijzondere opmerkingen of beperkingen (optioneel)
+- emergencyServicesAccess: Toegankelijkheid voor hulpdiensten (optioneel)
 
-${text}
+BELANGRIJK: Als er alleen een dag en maand wordt genoemd (bijvoorbeeld "30 augustus"), gebruik dan ${currentYear} als jaar. Als de datum al voorbij is, gebruik dan ${currentYear + 1}.
 
-${customPrompt ? `\nExtra instructies:\n${customPrompt}` : ''}
-
-BELANGRIJKE REGEL: Als de tekst woorden bevat zoals "wegafsluiting", "afgesloten", "kappen", "snoeien", "werkzaamheden", dan is dit ALTIJD relevant en moet je het verwerken.
-
-TIJD EXTRACTIE: Let goed op tijden in de tekst (bijv. "tussen 09:00 en 16:00", "van 8:00 tot 17:00"). Gebruik deze voor startTime en endTime.
-
-Geef ALTIJD een JSON antwoord in het volgende formaat (geef nooit null terug):
-{
-  "title": "Titel van de werkzaamheden (bijvoorbeeld: 'WEGAFSLUITING: De Kwakel 2 Kortenhoef')",
-  "description": "Uitgebreide beschrijving inclusief wegafsluiting details",
-  "location": "Locatie (bijvoorbeeld: 'De Kwakel 2, Kortenhoef')",
-  "startDate": "YYYY-MM-DD (probeer uit tekst te halen, anders vandaag)",
-  "endDate": "YYYY-MM-DD (probeer uit tekst te halen, anders morgen)",
-  "startTime": "HH:mm (starttijd uit tekst, bijv. '09:00')",
-  "endTime": "HH:mm (eindtijd uit tekst, bijv. '16:00')",
-  "workType": "Een van: asfaltering, reparatie, onderhoud, renovatie, rioolwerkzaamheden, waterleiding, gasleiding, elektriciteit, overig",
-  "alternativeRoute": "Alternatieve route indien beschikbaar of null",
-  "specialNotes": "Bijzondere opmerkingen inclusief wegafsluiting details en tijden",
-  "emergencyServicesAccess": "Info over toegang hulpdiensten of null"
-}
-`;
+Geef alleen het JSON object terug, zonder extra uitleg of markdown.`;
 
       const response = await openai.chat.completions.create({
         model: "gpt-4o",
@@ -103,7 +93,7 @@ Geef ALTIJD een JSON antwoord in het volgende formaat (geef nooit null terug):
           },
           {
             role: "user",
-            content: prompt
+            content: systemPrompt
           }
         ],
         temperature: 0.1,
@@ -112,14 +102,14 @@ Geef ALTIJD een JSON antwoord in het volgende formaat (geef nooit null terug):
 
       const content = response.choices[0]?.message?.content;
       console.log('AI Response:', content);
-      
+
       if (!content) {
         throw new Error('Geen response van AI');
       }
 
       // Clean the response
       let cleanedContent = content.replace(/```json\n?|\n?```/g, '').trim();
-      
+
       // If response is null or empty, create fallback
       if (cleanedContent === 'null' || !cleanedContent) {
         console.log('AI returned null, creating fallback notification');
@@ -141,7 +131,7 @@ Geef ALTIJD een JSON antwoord in het volgende formaat (geef nooit null terug):
             // If only date is provided, create date at noon to avoid timezone issues
             startDate = new Date(dateStr + 'T12:00:00');
           }
-          
+
           if (parsedData.startTime) {
             const [hours, minutes] = parsedData.startTime.split(':').map(Number);
             if (!isNaN(hours) && !isNaN(minutes)) {
@@ -164,7 +154,7 @@ Geef ALTIJD een JSON antwoord in het volgende formaat (geef nooit null terug):
             // If only date is provided, create date at noon to avoid timezone issues
             endDate = new Date(dateStr + 'T12:00:00');
           }
-          
+
           if (parsedData.endTime) {
             const [hours, minutes] = parsedData.endTime.split(':').map(Number);
             if (!isNaN(hours) && !isNaN(minutes)) {
@@ -334,18 +324,18 @@ LET OP: Alleen emails die ALLE drie criteria bevatten (wegwerkzaamheden + wegafs
 
       // Enhanced validation: Check for explicit road closure keywords
       const emailLower = emailText.toLowerCase();
-      const hasExplicitClosure = emailLower.includes('wegafsluiting') || 
+      const hasExplicitClosure = emailLower.includes('wegafsluiting') ||
                                   emailLower.includes('afgesloten') ||
                                   emailLower.includes('afsluiting') ||
                                   emailLower.includes('geen doorgang') ||
                                   emailLower.includes('beide richtingen afgesloten') ||
                                   emailLower.includes('geen doorgang mogelijk');
-      
+
       // Special case: If "WEGAFSLUITING" is in the subject, it's ALWAYS relevant
       const hasWegafsluitingInSubject = emailLower.includes('onderwerp:') && emailLower.includes('wegafsluiting');
-      const hasDatumTijd = emailLower.includes('tussen') || emailLower.includes('van') || emailLower.includes('tot') || 
+      const hasDatumTijd = emailLower.includes('tussen') || emailLower.includes('van') || emailLower.includes('tot') ||
                            /\d{1,2}:\d{2}/.test(emailText) || /\d{1,2}\s+(januari|februari|maart|april|mei|juni|juli|augustus|september|oktober|november|december)/.test(emailLower);
-      
+
       // Very lenient validation for explicit road closures
       const shouldProcess = hasWegafsluitingInSubject ||
                            (validation.isRoadWorkRelated &&
@@ -545,7 +535,7 @@ BELANGRIJKE INSTRUCTIES:
           endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 1 week from now
           workType: workType,
           alternativeRoute: null,
-          specialNotes: `BELANGRIJK: Dit bestand is geüpload maar kon niet automatisch verwerkt worden door AI (quota overschreden). Controleer alle gegevens handmatig en pas aan waar nodig.\n\nGedetecteerd werktype: ${workType}\nGedetecteerde locatie: ${location}\n\nOriginele inhoud:\n${emailText.substring(0, 500)}${emailText.length > 500 ? '...' : ''}`,
+          specialNotes: `BELANGRIJK: Dit bestand is geüpload maar kon niet automatisch verwerkt worden door AI (quota overschreden). Controleer alle gegevens handmatig en pas aan waar nodig.\n\nGedetecteerde werktype: ${workType}\nGedetecteerde locatie: ${location}\n\nOriginele inhoud:\n${emailText.substring(0, 500)}${emailText.length > 500 ? '...' : ''}`,
           emergencyServicesAccess: null,
         };
       }
