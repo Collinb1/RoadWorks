@@ -18,7 +18,14 @@ export default function AITextProcessor() {
   const processTextMutation = useMutation({
     mutationFn: async (text: string) => {
       const response = await apiRequest("POST", "/api/ai/process-text", { text });
-      return response.json();
+      const data = await response.json();
+      
+      // Check if the response indicates the text was skipped
+      if (data.skipped || !data.success) {
+        throw new Error(data.message || "Tekst bevat geen informatie over wegwerkzaamheden");
+      }
+      
+      return data;
     },
     onSuccess: (data) => {
       toast({
@@ -31,6 +38,8 @@ export default function AITextProcessor() {
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
     },
     onError: (error) => {
+      console.error("Text processing error:", error);
+      
       if (isUnauthorizedError(error)) {
         toast({
           title: "Niet geautoriseerd",
@@ -43,17 +52,25 @@ export default function AITextProcessor() {
         return;
       }
       
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      
       // Check if it's a quota error
-      if (error.message && (error.message.includes('quota') || error.message.includes('429'))) {
+      if (errorMessage.includes('quota') || errorMessage.includes('429')) {
         toast({
           title: "AI Quota Overschreden",
           description: "OpenAI quota is overschreden. Stel een geldige API key in via Secrets of probeer later opnieuw.",
           variant: "destructive",
         });
+      } else if (errorMessage.includes('skipped') || errorMessage.includes('geen informatie')) {
+        toast({
+          title: "Tekst niet relevant",
+          description: "De ingevoerde tekst bevat geen informatie over wegwerkzaamheden met wegafsluitingen.",
+          variant: "destructive",
+        });
       } else {
         toast({
           title: "Fout bij verwerking",
-          description: "Kon tekst niet verwerken met AI: " + error.message,
+          description: "Kon tekst niet verwerken met AI: " + errorMessage,
           variant: "destructive",
         });
       }
