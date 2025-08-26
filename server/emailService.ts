@@ -71,21 +71,31 @@ class EmailService {
     imapHost?: string;
     imapPort?: string;
   }) {
+    // Determine defaults based on email domain
+    let defaultSmtpHost = 'smtp.gmail.com';
+    let defaultImapHost = 'imap.gmail.com';
+    
+    const emailUser = config.emailUser || process.env.EMAIL_USER || '';
+    if (emailUser && (emailUser.includes('@outlook.') || emailUser.includes('@hotmail.') || emailUser.includes('@live.') || process.env.EXCHANGE_SERVER)) {
+      defaultSmtpHost = process.env.EXCHANGE_SERVER || 'smtp-mail.outlook.com';
+      defaultImapHost = process.env.EXCHANGE_SERVER || 'imap-mail.outlook.com';
+    }
+    
     this.dynamicConfig = {
       smtp: {
-        host: config.smtpHost || process.env.SMTP_HOST || 'smtp.gmail.com',
+        host: config.smtpHost || process.env.SMTP_HOST || defaultSmtpHost,
         port: parseInt(config.smtpPort || process.env.SMTP_PORT || '587'),
         secure: process.env.SMTP_SECURE === 'true',
         auth: {
-          user: config.emailUser || process.env.EMAIL_USER || '',
+          user: emailUser,
           pass: config.emailPass || process.env.EMAIL_PASS || '',
         },
       },
       imap: {
-        host: config.imapHost || process.env.IMAP_HOST || 'imap.gmail.com',
+        host: config.imapHost || process.env.IMAP_HOST || defaultImapHost,
         port: parseInt(config.imapPort || process.env.IMAP_PORT || '993'),
         tls: process.env.IMAP_TLS !== 'false',
-        user: config.emailUser || process.env.EMAIL_USER || '',
+        user: emailUser,
         password: config.emailPass || process.env.EMAIL_PASS || '',
       },
     };
@@ -99,12 +109,26 @@ class EmailService {
     const envUser = process.env.EMAIL_USER;
     const envPass = process.env.EMAIL_PASS;
     
+    // Determine default servers based on email domain
+    let defaultSmtpHost = 'smtp.gmail.com';
+    let defaultSmtpPort = '587';
+    let defaultImapHost = 'imap.gmail.com';
+    let defaultImapPort = '993';
+    
+    // Set Exchange defaults for common Microsoft domains
+    if (envUser && (envUser.includes('@outlook.') || envUser.includes('@hotmail.') || envUser.includes('@live.') || process.env.EXCHANGE_SERVER)) {
+      defaultSmtpHost = process.env.EXCHANGE_SERVER || 'smtp-mail.outlook.com';
+      defaultSmtpPort = '587';
+      defaultImapHost = process.env.EXCHANGE_SERVER || 'imap-mail.outlook.com';
+      defaultImapPort = '993';
+    }
+    
     // If environment variables are set, use them
     if (envUser && envPass) {
       return {
         smtp: {
-          host: process.env.SMTP_HOST || 'smtp.gmail.com',
-          port: parseInt(process.env.SMTP_PORT || '587'),
+          host: process.env.SMTP_HOST || defaultSmtpHost,
+          port: parseInt(process.env.SMTP_PORT || defaultSmtpPort),
           secure: process.env.SMTP_SECURE === 'true',
           auth: {
             user: envUser,
@@ -112,8 +136,8 @@ class EmailService {
           },
         },
         imap: {
-          host: process.env.IMAP_HOST || 'imap.gmail.com',
-          port: parseInt(process.env.IMAP_PORT || '993'),
+          host: process.env.IMAP_HOST || defaultImapHost,
+          port: parseInt(process.env.IMAP_PORT || defaultImapPort),
           tls: process.env.IMAP_TLS !== 'false',
           user: envUser,
           password: envPass,
@@ -126,11 +150,11 @@ class EmailService {
       return this.dynamicConfig as EmailConfig;
     }
     
-    // Default empty config
+    // Default empty config with smart defaults
     return {
       smtp: {
-        host: process.env.SMTP_HOST || 'smtp.gmail.com',
-        port: parseInt(process.env.SMTP_PORT || '587'),
+        host: process.env.SMTP_HOST || defaultSmtpHost,
+        port: parseInt(process.env.SMTP_PORT || defaultSmtpPort),
         secure: process.env.SMTP_SECURE === 'true',
         auth: {
           user: '',
@@ -138,8 +162,8 @@ class EmailService {
         },
       },
       imap: {
-        host: process.env.IMAP_HOST || 'imap.gmail.com',
-        port: parseInt(process.env.IMAP_PORT || '993'),
+        host: process.env.IMAP_HOST || defaultImapHost,
+        port: parseInt(process.env.IMAP_PORT || defaultImapPort),
         tls: process.env.IMAP_TLS !== 'false',
         user: '',
         password: '',
