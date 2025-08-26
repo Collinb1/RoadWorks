@@ -595,11 +595,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const documents = await storage.getDocumentsByNotificationId(req.params.id);
-      
+
       // Handle dates safely - they might be strings from database
       let startDate: Date;
       let endDate: Date;
-      
+
       try {
         startDate = notification.startDate ? new Date(notification.startDate) : new Date();
         endDate = notification.endDate ? new Date(notification.endDate) : new Date();
@@ -608,7 +608,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         startDate = new Date();
         endDate = new Date();
       }
-      
+
       const formatDateTime = (date: Date) => {
         if (!date || isNaN(date.getTime())) {
           return '[datum/tijd]';
@@ -922,7 +922,6 @@ _Specifiek voor hulpdiensten: ${emergencyAccess}_`;
       };
 
       res.setHeader('Content-Type', 'application/json');
-      res.setHeader('Access-Control-Allow-Origin', '*');
       res.json(feedData);
     } catch (error) {
       console.error("Error generating iPhone feed:", error);
@@ -1019,7 +1018,6 @@ _Specifiek voor hulpdiensten: ${emergencyAccess}_`;
       };
 
       res.setHeader('Content-Type', 'application/json');
-      res.setHeader('Access-Control-Allow-Origin', '*');
       res.json(feedData);
     } catch (error) {
       console.error("Error generating today's iPhone feed:", error);
@@ -1104,7 +1102,6 @@ _Specifiek voor hulpdiensten: ${emergencyAccess}_`;
       };
 
       res.setHeader('Content-Type', 'application/json');
-      res.setHeader('Access-Control-Allow-Origin', '*');
       res.json(feedData);
     } catch (error) {
       console.error("Error generating tomorrow's iPhone feed:", error);
