@@ -12,11 +12,28 @@ import multer from 'multer';
 import fs from 'fs/promises'; // Use promises for async file operations
 import { UrlShortenerService } from "./urlShortener";
 import { emailService } from "./emailService";
+import cors from "cors";
 
 // Configure multer for file uploads
 const upload = multer({ dest: 'uploads/' }); // Store uploaded files temporarily
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // CORS configuration - must be first
+  app.use(cors({
+    origin: "*",
+    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization", "Accept"],
+    credentials: false
+  }));
+
+  // Handle preflight OPTIONS requests
+  app.options("*", (req, res) => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, Accept');
+    res.sendStatus(200);
+  });
+
   // Auth middleware
   await setupAuth(app);
 
