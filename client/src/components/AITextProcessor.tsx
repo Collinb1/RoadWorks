@@ -421,8 +421,8 @@ export default function AITextProcessor() {
                 <label className="text-sm font-medium text-muted-foreground">Locatie</label>
                 <p className="mt-1">{previewData.location}</p>
                 {previewData.latitude && previewData.longitude && (
-                  <p className="text-xs text-muted-foreground mt-1">
-                    📍 Coördinaten: {parseFloat(previewData.latitude).toFixed(4)}, {parseFloat(previewData.longitude).toFixed(4)}
+                  <p className="text-xs text-green-600 mt-1">
+                    ✓ Locatie automatisch gevonden
                   </p>
                 )}
               </div>
