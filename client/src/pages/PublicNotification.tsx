@@ -121,14 +121,14 @@ export default function PublicNotification() {
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
               <img 
-                src="/rav-fl-gv-logo.png" 
+                src="/rav-fl-gv-logo-new.png" 
                 alt="RAV FL&GV Logo" 
                 className="h-16 w-auto"
                 onError={(e) => {
-                  console.error('RAV logo failed to load, trying alternative');
-                  e.currentTarget.src = "/rav-logo-new.png";
+                  console.error('RAV FL&GV logo failed to load, trying fallback');
+                  e.currentTarget.src = "/rav-fl-gv-logo.png";
                 }}
-                onLoad={() => console.log('RAV logo loaded successfully')}
+                onLoad={() => console.log('RAV FL&GV logo loaded successfully')}
               />
               <div className="text-left">
                 <h1 className="text-2xl font-bold text-gray-900">Bereikbaarheid</h1>
