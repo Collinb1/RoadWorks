@@ -317,12 +317,12 @@ export default function PublicNotification() {
       </div>
 
       {/* Footer */}
-      <footer className="bg-blue-600 text-white py-8 mt-12">
+      <footer className="bg-white text-gray-800 py-8 mt-12 border-t">
         <div className="container mx-auto px-4 text-center">
-          <p className="text-blue-100">
+          <p className="text-gray-700">
             RAV FL&GV - Bereikbaarheid Gooi en Vechtstreek
           </p>
-          <p className="text-blue-200 text-sm mt-2">
+          <p className="text-gray-500 text-sm mt-2">
             Voor actuele informatie over wegwerkzaamheden in de regio
           </p>
         </div>
