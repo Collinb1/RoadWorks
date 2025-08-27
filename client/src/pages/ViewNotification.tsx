@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import MapComponent from "@/components/MapComponent";
-import { geocodeAddress } from "@/lib/geocoding";
+import GeocodingService from "@/lib/geocoding";
 
 export default function ViewNotification() {
   const { id } = useParams();
@@ -37,7 +37,7 @@ export default function ViewNotification() {
       const fetchGeocodedAddress = async () => {
         setIsGeocoding(true);
         try {
-          const coords = await geocodeAddress(notification.location);
+          const coords = await GeocodingService.geocodeAddress(notification.location);
           if (coords) {
             setGeocodedCoordinates(coords);
           }
@@ -75,7 +75,7 @@ export default function ViewNotification() {
     }
     setIsGeocoding(true);
     try {
-      const coords = await geocodeAddress(manualAddress);
+      const coords = await GeocodingService.geocodeAddress(manualAddress);
       if (coords) {
         setGeocodedCoordinates(coords);
         toast({
