@@ -115,6 +115,7 @@ interface MapComponentProps {
   manualMarkers?: Array<{ id: string; coordinates: [number, number]; description: string; icon?: string }>;
   onMarkerAdd?: (marker: { coordinates: [number, number]; type: string; description?: string }) => void;
   onMarkerRemove?: (markerId: string) => void;
+  enableJsonExport?: boolean;
 }
 
 // Component voor map clicks
@@ -193,7 +194,8 @@ export default function MapComponent({
   enableManualMarkers = false,
   manualMarkers = [],
   onMarkerAdd,
-  onMarkerRemove
+  onMarkerRemove,
+  enableJsonExport = false
 }: MapComponentProps) {
   const mapRef = useRef<any>(null);
   const [isDrawingLine, setIsDrawingLine] = useState(false);
@@ -553,34 +555,36 @@ export default function MapComponent({
             >
               <i className="fas fa-download text-gray-600"></i>
             </button>
-            <button 
-              className="p-2 hover:bg-gray-100"
-              onClick={async () => {
-                try {
-                  const response = await fetch('/api/feed/map');
-                  const mapData = await response.json();
-                  
-                  // Create downloadable JSON file
-                  const dataStr = JSON.stringify(mapData, null, 2);
-                  const dataBlob = new Blob([dataStr], { type: 'application/json' });
-                  const url = URL.createObjectURL(dataBlob);
-                  
-                  const a = document.createElement('a');
-                  a.href = url;
-                  a.download = `wegbeheer-kaart-data-${new Date().toISOString().split('T')[0]}.json`;
-                  document.body.appendChild(a);
-                  a.click();
-                  document.body.removeChild(a);
-                  URL.revokeObjectURL(url);
-                } catch (error) {
-                  console.error('JSON export failed:', error);
-                }
-              }}
-              title="Kaartgegevens exporteren als JSON"
-              data-testid="button-export-json"
-            >
-              
-            </button>
+            {enableJsonExport && (
+              <button 
+                className="p-2 hover:bg-gray-100"
+                onClick={async () => {
+                  try {
+                    const response = await fetch('/api/feed/map');
+                    const mapData = await response.json();
+                    
+                    // Create downloadable JSON file
+                    const dataStr = JSON.stringify(mapData, null, 2);
+                    const dataBlob = new Blob([dataStr], { type: 'application/json' });
+                    const url = URL.createObjectURL(dataBlob);
+                    
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `wegbeheer-kaart-data-${new Date().toISOString().split('T')[0]}.json`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                  } catch (error) {
+                    console.error('JSON export failed:', error);
+                  }
+                }}
+                title="Kaartgegevens exporteren als JSON"
+                data-testid="button-export-json"
+              >
+                <i className="fas fa-file-code text-gray-600"></i>
+              </button>
+            )}
           </div>
         </div>
 

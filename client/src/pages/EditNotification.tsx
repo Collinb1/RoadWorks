@@ -481,6 +481,7 @@ export default function EditNotification() {
                   onLineComplete={handleLineAdd}
                   enableManualMarkers={true}
                   manualMarkers={manualMarkers}
+                  enableJsonExport={true}
                   onMarkerAdd={(marker) => {
                     // Create the marker in the database
                     createMarkerMutation.mutate(marker, {
