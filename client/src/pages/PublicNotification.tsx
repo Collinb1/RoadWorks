@@ -37,12 +37,21 @@ export default function PublicNotification() {
   const notificationArray = useMemo(() => {
     if (!notification) return [];
     
+    console.log("PublicNotification: Processing notification for map:", notification);
+    
     // Ensure the notification has the required coordinates for MapComponent
     const notificationWithCoords = {
       ...notification,
       latitude: notification.latitude || '0',
-      longitude: notification.longitude || '0'
+      longitude: notification.longitude || '0',
+      // Ensure all required fields are present
+      id: notification.id,
+      title: notification.title || 'Melding',
+      location: notification.location || 'Onbekend',
+      status: notification.status || 'active'
     };
+    
+    console.log("PublicNotification: Notification array for map:", [notificationWithCoords]);
     
     return [notificationWithCoords];
   }, [notification]);
@@ -356,7 +365,9 @@ export default function PublicNotification() {
                 <div className="h-96 rounded-md overflow-hidden">
                   <MapComponent 
                     notifications={notificationArray}
-                    selectedCoordinates={notification?.latitude && notification?.longitude ? {
+                    selectedCoordinates={notification?.latitude && notification?.longitude && 
+                      !isNaN(parseFloat(notification.latitude)) && 
+                      !isNaN(parseFloat(notification.longitude)) ? {
                       lat: parseFloat(notification.latitude),
                       lng: parseFloat(notification.longitude)
                     } : null}

@@ -254,11 +254,26 @@ export default function MapComponent({
     console.log("MapComponent: Total notifications:", displayNotifications.length);
     console.log("MapComponent: Notifications data:", displayNotifications);
     
-    const filtered = displayNotifications.filter(n => 
-      n.latitude && n.longitude && 
-      !isNaN(parseFloat(n.latitude)) && 
-      !isNaN(parseFloat(n.longitude))
-    );
+    const filtered = displayNotifications.filter(n => {
+      if (!n) return false;
+      
+      const lat = typeof n.latitude === 'string' ? parseFloat(n.latitude) : n.latitude;
+      const lng = typeof n.longitude === 'string' ? parseFloat(n.longitude) : n.longitude;
+      
+      const hasValidCoords = lat && lng && 
+        !isNaN(lat) && !isNaN(lng) && 
+        lat !== 0 && lng !== 0;
+      
+      if (hasValidCoords) {
+        console.log("MapComponent: Valid notification found:", {
+          id: n.id,
+          title: n.title,
+          coordinates: { lat, lng }
+        });
+      }
+      
+      return hasValidCoords;
+    });
     
     console.log("MapComponent: Valid notifications with coordinates:", filtered.length);
     return filtered;
