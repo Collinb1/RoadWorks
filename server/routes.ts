@@ -1825,6 +1825,117 @@ _Specifiek voor hulpdiensten: ${emergencyAccess}_`;
     }
   });
 
+  // Public WhatsApp message endpoint
+  app.get('/api/public/notifications/:id/whatsapp', async (req, res) => {
+    try {
+      const notification = await storage.getNotificationById(req.params.id);
+      if (!notification) {
+        return res.status(404).json({ message: "Notification not found" });
+      }
+
+      const documents = await storage.getDocumentsByNotificationId(req.params.id);
+
+      // Same WhatsApp message generation logic as in the private endpoint
+      let startDate: Date;
+      let endDate: Date;
+
+      try {
+        startDate = notification.startDate ? new Date(notification.startDate) : new Date();
+        endDate = notification.endDate ? new Date(notification.endDate) : new Date();
+      } catch (error) {
+        console.error("Error parsing dates:", error);
+        startDate = new Date();
+        endDate = new Date();
+      }
+
+      const formatDateTime = (date: Date) => {
+        if (!date || isNaN(date.getTime())) {
+          return '[datum/tijd]';
+        }
+        return date.toLocaleString('nl-NL', {
+          day: '2-digit',
+          month: 'long',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+      };
+
+      const formatDate = (date: Date) => {
+        if (!date || isNaN(date.getTime())) {
+          return '[datum]';
+        }
+        return date.toLocaleDateString('nl-NL', {
+          day: '2-digit',
+          month: 'long',
+          year: 'numeric'
+        });
+      };
+
+      const formatTime = (date: Date) => {
+        if (!date || isNaN(date.getTime())) {
+          return '[tijd]';
+        }
+        return date.toLocaleTimeString('nl-NL', {
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+      };
+
+      // Generate document links
+      let documentSection = '';
+      if (documents && documents.length > 0) {
+        documentSection = '\n\nDocumenten:\n';
+        documents.forEach((doc: any) => {
+          const documentUrl = `${req.protocol}://${req.get('host')}/d/${doc.id}`;
+          documentSection += `• ${doc.originalName || doc.name} → ${documentUrl}\n`;
+        });
+      }
+
+      const location = notification.location || '[locatie niet opgegeven]';
+      const workType = notification.workType || 'werkzaamheden';
+      const alternativeRoute = notification.alternativeRoute || '[alternatieve route/omleiding]';
+      const specialNotes = notification.specialNotes || '[bijvoorbeeld: éénrichtingsafsluiting, alleen voor fietsers toegankelijk, hinder voor OV, etc.]';
+      const emergencyAccess = notification.emergencyServicesAccess || 'De Nood- en hulpdiensten kunnen onder OGS gebruik [wel/niet] blijven maken van de normale route.';
+
+      const whatsappMessage = `*Werkzaamheden ${location} ${formatDate(startDate)} ${formatTime(startDate)}*
+
+Van ${formatDateTime(startDate)} tot ${formatDateTime(endDate)} vinden er ${workType} plaats aan ${location}.
+Hierdoor is de weg richting [bestemming] afgesloten. Het verkeer kan via ${alternativeRoute} zijn weg vervolgen.
+
+Bijzonderheden: ${specialNotes}${documentSection}
+
+_Specifiek voor hulpdiensten: ${emergencyAccess}_`;
+
+      const encodedMessage = encodeURIComponent(whatsappMessage);
+      const whatsappUrl = `https://wa.me/?text=${encodedMessage}`;
+
+      res.json({
+        message: whatsappMessage,
+        whatsappUrl: whatsappUrl,
+        notification: {
+          id: notification.id,
+          title: notification.title,
+          location: notification.location,
+          startDate: notification.startDate,
+          endDate: notification.endDate,
+          workType: notification.workType,
+          status: notification.status
+        },
+        documents: documents.map((doc: any) => ({
+          id: doc.id,
+          name: doc.name,
+          originalName: doc.originalName,
+          size: doc.size
+        })),
+        success: true
+      });
+    } catch (error) {
+      console.error("Error generating public WhatsApp message:", error);
+      res.status(500).json({ message: "Failed to generate WhatsApp message" });
+    }
+  });
+
   // Public notification endpoints (no authentication required)
   app.get('/api/public/notifications/:id', async (req, res) => {
     try {

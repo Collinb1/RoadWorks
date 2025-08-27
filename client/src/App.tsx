@@ -17,6 +17,7 @@ import NotFound from "@/pages/not-found";
 import EditNotification from "@/pages/EditNotification";
 import Notifications from "@/pages/Notifications";
 import PublicNotification from "@/pages/PublicNotification";
+import PublicWhatsApp from "@/pages/PublicWhatsApp";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -25,8 +26,9 @@ function Router() {
     <Switch>
       {/* Public routes - accessible without authentication */}
       <Route path="/public/notification/:id" component={PublicNotification} />
+      <Route path="/public/whatsapp/:id" component={PublicWhatsApp} />
       <Route path="/notification/:id" component={PublicNotification} />
-      
+
       {/* Protected routes - require authentication */}
       {isLoading || !isAuthenticated ? (
         <Route path="/" component={Landing} />
@@ -46,7 +48,7 @@ function Router() {
           <Route path="/settings" component={Settings} />
         </>
       )}
-      
+
       <Route path="/not-found" component={NotFound} />
       <Route component={NotFound} />
     </Switch>
