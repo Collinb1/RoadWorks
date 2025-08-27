@@ -118,20 +118,25 @@ export default function PublicNotification() {
     <div className="min-h-screen bg-white">
       <div className="bg-white border-b-2 border-blue-600 py-6">
         <div className="container mx-auto px-4">
-          <div className="flex items-center justify-start">
+          <div className="flex items-center justify-center">
             <div className="flex items-center space-x-6">
               <img 
                 src="/rav-flevoland-gv-logo.png" 
                 alt="RAV Flevoland & Gooi en Vechtstreek Logo" 
-                className="h-16 w-auto"
+                className="h-20 w-auto"
                 onError={(e) => {
                   console.error('RAV Flevoland & GV logo failed to load');
-                  e.currentTarget.style.display = 'none';
+                  console.log('Trying fallback logo...');
+                  e.currentTarget.src = '/rav-fl-gv-logo.png';
+                  e.currentTarget.onerror = () => {
+                    console.error('Fallback logo also failed');
+                    e.currentTarget.style.display = 'none';
+                  };
                 }}
               />
-              <div className="text-left">
-                <h1 className="text-2xl font-bold text-gray-900">Bereikbaarheid</h1>
-                <p className="text-lg text-gray-700">Gooi en Vechtstreek</p>
+              <div className="text-center">
+                <h1 className="text-3xl font-bold text-gray-900">Bereikbaarheid</h1>
+                <p className="text-xl text-gray-700">Gooi en Vechtstreek</p>
               </div>
             </div>
           </div>
@@ -413,7 +418,7 @@ export default function PublicNotification() {
       <footer className="bg-white text-gray-800 py-8 mt-12 border-t">
         <div className="container mx-auto px-4 text-center">
           <p className="text-gray-700">
-            RAV FL&GV - Bereikbaarheid Gooi en Vechtstreek
+            RAV Flevoland & Gooi en Vechtstreek - Bereikbaarheid
           </p>
           <p className="text-gray-500 text-sm mt-2">
             Voor actuele informatie over wegwerkzaamheden in de regio
