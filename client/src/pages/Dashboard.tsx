@@ -176,9 +176,13 @@ export default function Dashboard() {
           />
         </div>
 
-        {/* Main Grid Layout */}
+        {/* Full Width AI Text Processor */}
+        <div className="mb-6">
+          <AITextProcessor />
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Recent Activities & Quick Actions */}
+          {/* Left Column - Main Content */}
           <div className="lg:col-span-2 space-y-6">
             {/* Quick Actions */}
             <Card>
@@ -297,11 +301,6 @@ export default function Dashboard() {
 
           {/* Sidebar */}
           <div className="space-y-6">
-            {/* AI Text Processing Widget */}
-            <div id="ai-text-processor">
-              <AITextProcessor />
-            </div>
-
             {/* Communication Template Preview */}
             <CommunicationTemplate />
 
@@ -363,7 +362,7 @@ export default function Dashboard() {
               </CardHeader>
               <CardContent>
                 <div className="aspect-square rounded-lg overflow-hidden">
-                  <MapComponent 
+                  <MapComponent
                     notifications={notifications.slice(0, 10)}
                     className="w-full h-full"
                   />
