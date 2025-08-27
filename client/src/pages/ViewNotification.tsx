@@ -1,19 +1,26 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams, useLocation } from "wouter";
+import { useState, useEffect } from "react";
 import Layout from "@/components/Layout";
 import type { Notification, Document } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import MapComponent from "@/components/MapComponent";
+import { geocodeAddress } from "@/lib/geocoding";
 
 export default function ViewNotification() {
   const { id } = useParams();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  const [manualAddress, setManualAddress] = useState("");
+  const [geocodedCoordinates, setGeocodedCoordinates] = useState<{ lat: number; lng: number } | null>(null);
+  const [isGeocoding, setIsGeocoding] = useState(false);
 
   const { data: notification, isLoading, error } = useQuery<Notification>({
     queryKey: [`/api/notifications/${id}`],
@@ -23,6 +30,79 @@ export default function ViewNotification() {
     queryKey: [`/api/notifications/${id}/documents`],
     enabled: !!id,
   });
+
+  // Geocode the address from notification.location if no coordinates are available
+  useEffect(() => {
+    if (notification && !notification.latitude && !notification.longitude && notification.location) {
+      const fetchGeocodedAddress = async () => {
+        setIsGeocoding(true);
+        try {
+          const coords = await geocodeAddress(notification.location);
+          if (coords) {
+            setGeocodedCoordinates(coords);
+          }
+        } catch (e) {
+          console.error("Failed to geocode address:", e);
+          toast({
+            title: "Fout",
+            description: "Kon locatie niet automatisch vinden.",
+            variant: "destructive",
+          });
+        } finally {
+          setIsGeocoding(false);
+        }
+      };
+      fetchGeocodedAddress();
+    }
+  }, [notification, toast]);
+
+  // Update manualAddress state and trigger geocoding on input change
+  const handleAddressChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setManualAddress(event.target.value);
+    setGeocodedCoordinates(null); // Clear previous geocoded coordinates
+    setIsGeocoding(false); // Reset geocoding state
+  };
+
+  // Function to manually geocode the address
+  const handleGeocodeManualAddress = async () => {
+    if (!manualAddress) {
+      toast({
+        title: "Fout",
+        description: "Voer een adres in om te zoeken.",
+        variant: "destructive",
+      });
+      return;
+    }
+    setIsGeocoding(true);
+    try {
+      const coords = await geocodeAddress(manualAddress);
+      if (coords) {
+        setGeocodedCoordinates(coords);
+        toast({
+          title: "Locatie gevonden",
+          description: "Locatie is succesvol geocodificeerd.",
+        });
+      } else {
+        toast({
+          title: "Locatie niet gevonden",
+          description: "Het ingevoerde adres kon niet worden gevonden.",
+          variant: "destructive",
+        });
+        setGeocodedCoordinates(null);
+      }
+    } catch (e) {
+      console.error("Failed to geocode address:", e);
+      toast({
+        title: "Fout",
+        description: "Kon locatie niet vinden.",
+        variant: "destructive",
+      });
+      setGeocodedCoordinates(null);
+    } finally {
+      setIsGeocoding(false);
+    }
+  };
+
 
   const updateStatusMutation = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
@@ -105,12 +185,12 @@ export default function ViewNotification() {
         title: "WhatsApp bericht gegenereerd",
         description: "Bericht is gekopieerd naar klembord en WhatsApp wordt geopend",
       });
-      
+
       // Copy message to clipboard
       navigator.clipboard.writeText(data.message).catch(() => {
         console.warn("Could not copy to clipboard");
       });
-      
+
       // Open WhatsApp with the message
       window.open(data.whatsappUrl, '_blank');
     },
@@ -186,7 +266,7 @@ export default function ViewNotification() {
   const coordinates = notification.latitude && notification.longitude ? {
     lat: parseFloat(notification.latitude),
     lng: parseFloat(notification.longitude)
-  } : null;
+  } : geocodedCoordinates;
 
   return (
     <Layout>
@@ -228,7 +308,7 @@ export default function ViewNotification() {
           </h1>
           <p className="mt-2 text-gray-600" data-testid="notification-location">
             <i className="fas fa-map-marker-alt mr-2"></i>
-            {notification.location}
+            {notification.location || 'Geen locatie bekend'}
           </p>
         </div>
 
@@ -394,10 +474,7 @@ export default function ViewNotification() {
                   <i className="fas fa-share-alt mr-2"></i>
                   Delen
                 </Button>
-                <Button 
-                  className="w-full" 
-                  variant="destructive" 
-                  onClick={() => deleteNotificationMutation.mutate(id!)}
+                <Button className="w-full" variant="destructive" onClick={() => deleteNotificationMutation.mutate(id!)}
                   disabled={deleteNotificationMutation.isPending}
                 >
                   <i className="fas fa-trash mr-2"></i>
@@ -412,7 +489,11 @@ export default function ViewNotification() {
                 <CardTitle>Locatie</CardTitle>
               </CardHeader>
               <CardContent>
-                {coordinates ? (
+                {isGeocoding ? (
+                  <div className="aspect-square bg-gray-50 rounded-lg flex items-center justify-center">
+                    <p>Locatie wordt geladen...</p>
+                  </div>
+                ) : coordinates ? (
                   <>
                     <div className="aspect-square">
                       <MapComponent
@@ -430,16 +511,22 @@ export default function ViewNotification() {
                     <i className="fas fa-map-marker-alt text-4xl text-gray-400 mb-4"></i>
                     <h3 className="text-lg font-medium text-gray-600 mb-2">Geen locatie ingesteld</h3>
                     <p className="text-sm text-gray-500 text-center mb-4 max-w-xs">
-                      Deze melding heeft nog geen coördinaten. Voeg een locatie toe om deze melding op de kaart te tonen.
+                      Voer een adres in of gebruik de bestaande locatie om deze melding op de kaart te tonen.
                     </p>
-                    <Button
-                      onClick={() => setLocation(`/notifications/${id}/edit`)}
-                      variant="outline"
-                      className="text-blue-600 border-blue-300 hover:bg-blue-50"
-                    >
-                      <i className="fas fa-plus mr-2"></i>
-                      Locatie toevoegen
-                    </Button>
+                    <div className="flex w-full max-w-sm items-center space-x-2 mb-4">
+                      <Input
+                        type="text"
+                        placeholder="Voer adres in..."
+                        value={manualAddress}
+                        onChange={handleAddressChange}
+                      />
+                      <Button onClick={handleGeocodeManualAddress} disabled={isGeocoding}>
+                        Zoek
+                      </Button>
+                    </div>
+                    {!notification.latitude && !notification.longitude && notification.location && (
+                      <p className="text-sm text-gray-500">Of probeer automatische detectie van: {notification.location}</p>
+                    )}
                   </div>
                 )}
               </CardContent>
