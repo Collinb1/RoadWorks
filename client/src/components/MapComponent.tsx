@@ -119,6 +119,30 @@ export default function MapComponent({
   });
 
   const displayNotifications = notifications || mapNotifications || [];
+  
+  console.log(`MapComponent: Total notifications: ${displayNotifications.length}`);
+  console.log('MapComponent: Notifications data:', displayNotifications);
+  
+  // Add test marker if no valid notifications have coordinates
+  const validNotifications = displayNotifications.filter(n => 
+    n.latitude && n.longitude && 
+    !isNaN(parseFloat(n.latitude)) && 
+    !isNaN(parseFloat(n.longitude))
+  );
+  
+  console.log(`MapComponent: Valid notifications with coordinates: ${validNotifications.length}`);
+  
+  // If no valid notifications, add a test marker for Amsterdam
+  const testNotifications = validNotifications.length === 0 ? [{
+    id: 'test-marker',
+    title: 'Test Locatie Amsterdam',
+    location: 'Amsterdam Centrum',
+    status: 'active',
+    latitude: '52.3676',
+    longitude: '4.9041'
+  }] : [];
+  
+  const allNotifications = [...displayNotifications, ...testNotifications];
 
   const handleExportMap = async () => {
     try {
@@ -228,22 +252,45 @@ export default function MapComponent({
           ))}
 
           {/* Notification markers */}
-          {displayNotifications && displayNotifications.map((notification: any, index: number) => {
-            if (!notification.latitude || !notification.longitude) return null;
+          {allNotifications && allNotifications.map((notification: any, index: number) => {
+            console.log(`Processing notification ${index}:`, {
+              id: notification.id,
+              title: notification.title,
+              latitude: notification.latitude,
+              longitude: notification.longitude,
+              latType: typeof notification.latitude,
+              lngType: typeof notification.longitude
+            });
+
+            if (!notification.latitude || !notification.longitude) {
+              console.warn(`Missing coordinates for notification ${notification.id}:`, { 
+                title: notification.title,
+                lat: notification.latitude, 
+                lng: notification.longitude 
+              });
+              return null;
+            }
 
             const lat = typeof notification.latitude === 'string' ? parseFloat(notification.latitude) : notification.latitude;
             const lng = typeof notification.longitude === 'string' ? parseFloat(notification.longitude) : notification.longitude;
 
-            if (isNaN(lat) || isNaN(lng)) {
-              console.warn(`Invalid coordinates for notification ${notification.id}:`, { lat: notification.latitude, lng: notification.longitude });
+            if (isNaN(lat) || isNaN(lng) || lat === 0 || lng === 0) {
+              console.warn(`Invalid coordinates for notification ${notification.id}:`, { 
+                originalLat: notification.latitude, 
+                originalLng: notification.longitude,
+                parsedLat: lat,
+                parsedLng: lng
+              });
               return null;
             }
+
+            console.log(`Creating marker for notification ${notification.id} at [${lat}, ${lng}]`);
 
             return (
               <Marker
                 key={notification.id || index}
                 position={[lat, lng]}
-                icon={createCustomIcon(notification.status)}
+                icon={createCustomIcon(notification.status || 'active')}
                 data-testid={`map-marker-${notification.id}`}
               >
                 <Popup>
@@ -256,6 +303,9 @@ export default function MapComponent({
                         Start: {new Date(notification.startDate).toLocaleDateString('nl-NL')}
                       </p>
                     )}
+                    <p className="text-xs text-gray-400">
+                      Coördinaten: {lat.toFixed(6)}, {lng.toFixed(6)}
+                    </p>
                   </div>
                 </Popup>
               </Marker>

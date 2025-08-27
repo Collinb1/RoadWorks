@@ -89,9 +89,16 @@ export default function NewNotification() {
   };
 
   const handleMapClick = (coordinates: { lat: number; lng: number }) => {
+    console.log('Map clicked at coordinates:', coordinates);
     setSelectedCoordinates(coordinates);
     form.setValue("latitude", coordinates.lat.toString());
     form.setValue("longitude", coordinates.lng.toString());
+    
+    // Show confirmation toast
+    toast({
+      title: "Locatie geselecteerd",
+      description: `Coördinaten: ${coordinates.lat.toFixed(6)}, ${coordinates.lng.toFixed(6)}`,
+    });
   };
 
   const workTypes = [
