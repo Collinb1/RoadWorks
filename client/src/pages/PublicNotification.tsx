@@ -100,14 +100,10 @@ export default function PublicNotification() {
 
   return (
     <div className="min-h-screen bg-white">
-      <div className="bg-white border-b-2 border-blue-600 py-4">
+      <div className="bg-white border-b-2 border-blue-600 py-6">
         <div className="container mx-auto px-4">
-          <div className="flex items-center justify-between">
-            <div></div>
-            <div className="flex-shrink-0">
-              <img src={ravLogo} alt="RAV FL&GV" className="h-24 w-auto" />
-            </div>
-            <div></div>
+          <div className="flex items-center justify-center">
+            <img src={ravLogo} alt="RAV FL&GV" className="h-20 w-auto" />
           </div>
         </div>
       </div>
