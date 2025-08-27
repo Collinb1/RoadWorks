@@ -471,131 +471,217 @@ export default function ViewNotification() {
                   variant="outline"
                   onClick={async () => {
                     try {
-                      // Haal de iPhone feed JSON op (zoals gebruikt door het Scriptable script)
-                      const response = await fetch('/api/feeds/iphone', {
-                        method: "GET",
-                        headers: {
-                          "Accept": "application/json",
-                        },
-                      });
-                      const feedData = await response.json();
+                      // Haal de documenten op voor deze melding
+                      const documents = await storage.getDocumentsByNotificationId(id!);
                       
-                      // Filter alleen deze specifieke melding
-                      const currentNotificationData = feedData.items?.find((item: any) => item.id === id);
-                      
-                      const displayData = {
-                        feed_info: {
-                          title: feedData.title,
-                          description: feedData.description,
-                          updated: feedData.updated,
-                          total_items: feedData.items?.length || 0
+                      // Maak de notification data zoals het Scriptable script het verwacht
+                      let downloadUrl = null;
+                      if (documents && documents.length > 0) {
+                        const firstDoc = documents[0];
+                        downloadUrl = `${window.location.protocol}//${window.location.host}/d/${firstDoc.id}`;
+                      }
+
+                      // Bouw de coordinates object
+                      let coordinates = null;
+                      if (notification.latitude && notification.longitude) {
+                        coordinates = {
+                          lat: parseFloat(notification.latitude),
+                          lng: parseFloat(notification.longitude)
+                        };
+                      }
+
+                      // Maak de JSON data exact zoals het script het verwacht
+                      const scriptableNotificationData = {
+                        id: notification.id,
+                        title: notification.title,
+                        description: notification.description,
+                        location: notification.location,
+                        startDate: notification.startDate,
+                        endDate: notification.endDate,
+                        workType: notification.workType,
+                        status: notification.status,
+                        alternativeRoute: notification.alternativeRoute,
+                        specialNotes: notification.specialNotes,
+                        emergencyServicesAccess: notification.emergencyServicesAccess,
+                        downloadUrl: downloadUrl,
+                        coordinates: coordinates,
+                        documents: documents?.map((doc: any) => ({
+                          id: doc.id,
+                          name: doc.name,
+                          originalName: doc.originalName,
+                          size: doc.size
+                        })) || [],
+                        source: notification.source || 'manual',
+                        createdAt: notification.createdAt,
+                        updatedAt: notification.updatedAt
+                      };
+
+                      // Helper functies voor datum/tijd formatting (zoals in het script)
+                      const formatScriptableDate = (dateStr: string) => {
+                        if (!dateStr) return null;
+                        const date = new Date(dateStr);
+                        return {
+                          iso: date.toISOString(),
+                          readable: date.toLocaleDateString('nl-NL', {
+                            day: '2-digit',
+                            month: 'long',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                          }),
+                          timestamp: date.getTime()
+                        };
+                      };
+
+                      const scriptableAnalysis = {
+                        notification_data: scriptableNotificationData,
+                        scriptable_format: {
+                          title: notification.title,
+                          location: notification.location,
+                          startDate: formatScriptableDate(notification.startDate || ''),
+                          endDate: formatScriptableDate(notification.endDate || ''),
+                          description: notification.description || '',
+                          alternativeRoute: notification.alternativeRoute || '',
+                          emergencyServicesAccess: notification.emergencyServicesAccess || 'wel',
+                          coordinates: coordinates,
+                          downloadUrl: downloadUrl
                         },
-                        current_notification: currentNotificationData || null,
-                        scriptable_mapping: {
-                          location: currentNotificationData?.location,
-                          startDate: currentNotificationData?.startDate,
-                          endDate: currentNotificationData?.endDate,
-                          description: currentNotificationData?.description,
-                          downloadUrl: currentNotificationData?.downloadUrl,
-                          coordinates: currentNotificationData?.coordinates,
-                          workType: currentNotificationData?.workType,
-                          alternativeRoute: currentNotificationData?.alternativeRoute,
-                          emergencyServicesAccess: currentNotificationData?.emergencyServicesAccess
+                        script_usage: {
+                          feed_url: `${window.location.protocol}//${window.location.host}/api/feeds/iphone/tomorrow`,
+                          fields_used: [
+                            'title', 'location', 'startDate', 'endDate', 'description', 
+                            'alternativeRoute', 'emergencyServicesAccess', 'downloadUrl', 'coordinates'
+                          ]
                         }
                       };
                       
                       // Creëer een nieuw venster om de JSON output te tonen
-                      const newWindow = window.open('', '_blank', 'width=900,height=700');
+                      const newWindow = window.open('', '_blank', 'width=1000,height=800');
                       if (newWindow) {
                         newWindow.document.write(`
                           <html>
                             <head>
-                              <title>iPhone Feed JSON Output - ${notification.title}</title>
+                              <title>Scriptable JSON Output - ${notification.title}</title>
                               <style>
                                 body { 
-                                  font-family: 'Monaco', 'Menlo', monospace; 
+                                  font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace; 
                                   margin: 20px; 
-                                  background: #f5f5f5; 
+                                  background: #1e1e1e; 
+                                  color: #d4d4d4;
                                   line-height: 1.4;
                                 }
                                 .container { 
-                                  background: white; 
+                                  background: #252526; 
                                   padding: 20px; 
                                   border-radius: 8px; 
-                                  box-shadow: 0 2px 10px rgba(0,0,0,0.1); 
+                                  border: 1px solid #3c3c3c;
                                 }
                                 h2 { 
-                                  color: #333; 
-                                  border-bottom: 2px solid #007cba; 
-                                  padding-bottom: 10px; 
+                                  color: #4fc1ff; 
+                                  border-bottom: 2px solid #007acc; 
+                                  padding-bottom: 10px;
+                                  margin-top: 0;
+                                }
+                                h3 {
+                                  color: #c586c0;
+                                  margin-top: 25px;
                                 }
                                 pre { 
-                                  background: #f8f8f8; 
+                                  background: #1e1e1e; 
                                   padding: 15px; 
                                   border-radius: 5px; 
                                   overflow: auto; 
-                                  border: 1px solid #e0e0e0;
+                                  border: 1px solid #3c3c3c;
                                   font-size: 12px;
+                                  max-height: 400px;
+                                  color: #d4d4d4;
                                 }
                                 .copy-btn { 
-                                  margin-bottom: 10px; 
+                                  margin: 5px 5px 15px 0; 
                                   padding: 8px 15px; 
-                                  background: #007cba; 
+                                  background: #007acc; 
                                   color: white; 
                                   border: none; 
                                   border-radius: 4px; 
                                   cursor: pointer; 
-                                  font-size: 14px;
+                                  font-size: 13px;
+                                  font-family: inherit;
                                 }
-                                .copy-btn:hover { background: #005a87; }
+                                .copy-btn:hover { background: #005a9e; }
                                 .info { 
-                                  background: #e3f2fd; 
+                                  background: #264f78; 
+                                  color: #cccccc;
                                   padding: 15px; 
                                   border-radius: 5px; 
                                   margin-bottom: 20px; 
-                                  border-left: 4px solid #2196f3;
+                                  border-left: 4px solid #4fc1ff;
                                 }
                                 .warning { 
-                                  background: #fff3e0; 
+                                  background: #553c00; 
+                                  color: #ffcc99;
                                   padding: 10px; 
                                   border-radius: 5px; 
                                   margin-bottom: 15px; 
-                                  border-left: 4px solid #ff9800;
+                                  border-left: 4px solid #ffcc99;
                                   font-size: 14px;
+                                }
+                                .url-box {
+                                  background: #0f1419;
+                                  padding: 10px;
+                                  border-radius: 4px;
+                                  border: 1px solid #3c3c3c;
+                                  margin: 5px 0;
+                                  font-size: 12px;
+                                  color: #9cdcfe;
                                 }
                               </style>
                             </head>
                             <body>
                               <div class="container">
-                                <h2>iPhone Scriptable Feed JSON Output</h2>
+                                <h2>📱 Scriptable Script JSON Data</h2>
                                 <div class="info">
                                   <strong>Melding:</strong> ${notification.title}<br>
-                                  <strong>Feed URL:</strong> /api/feeds/iphone<br>
-                                  <strong>Script verwacht:</strong> JSON met "items" array
+                                  <strong>Locatie:</strong> ${notification.location}<br>
+                                  <strong>Status:</strong> ${notification.status}<br>
+                                  <strong>Coördinaten:</strong> ${coordinates ? `${coordinates.lat}, ${coordinates.lng}` : 'Geen coördinaten'}
                                 </div>
                                 
                                 <div class="warning">
-                                  <strong>Let op:</strong> Het Scriptable script gebruikt deze velden: location, startDate, endDate, description, downloadUrl, coordinates, workType, alternativeRoute, emergencyServicesAccess
+                                  <strong>🔧 Script velden:</strong> Het Scriptable script gebruikt: location, startDate, endDate, description, downloadUrl, coordinates, workType, alternativeRoute, emergencyServicesAccess
                                 </div>
                                 
-                                <button class="copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('json-output').textContent).then(() => alert('JSON gekopieerd!'))">
-                                  📋 Kopieer Complete JSON
+                                <button class="copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('notification-json').textContent).then(() => alert('Melding JSON gekopieerd! 📋'))">
+                                  📋 Kopieer Melding JSON
                                 </button>
-                                <button class="copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('current-notification').textContent).then(() => alert('Melding JSON gekopieerd!'))">
-                                  📋 Kopieer Alleen Deze Melding
+                                <button class="copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('scriptable-format').textContent).then(() => alert('Scriptable Format gekopieerd! 📱'))">
+                                  📱 Kopieer Scriptable Format
+                                </button>
+                                <button class="copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('complete-analysis').textContent).then(() => alert('Complete Analyse gekopieerd! 📊'))">
+                                  📊 Kopieer Alles
                                 </button>
                                 
-                                <h3>Complete Feed Data:</h3>
-                                <pre id="json-output">${JSON.stringify(displayData, null, 2)}</pre>
+                                <h3>📄 Basis Melding Data:</h3>
+                                <pre id="notification-json">${JSON.stringify(scriptableNotificationData, null, 2)}</pre>
                                 
-                                <h3>Alleen Deze Melding (voor script testen):</h3>
-                                <pre id="current-notification">${JSON.stringify(currentNotificationData, null, 2)}</pre>
+                                <h3>📱 Scriptable Script Format:</h3>
+                                <pre id="scriptable-format">${JSON.stringify(scriptableAnalysis.scriptable_format, null, 2)}</pre>
                                 
-                                <h3>URL voor Scriptable (morgen):</h3>
-                                <pre>https://${window.location.host}/api/feeds/iphone/tomorrow</pre>
+                                <h3>🔗 API URLs:</h3>
+                                <div class="url-box">
+                                  <strong>Morgen feed:</strong><br>
+                                  https://${window.location.host}/api/feeds/iphone/tomorrow
+                                </div>
+                                <div class="url-box">
+                                  <strong>Alle actieve:</strong><br>
+                                  https://${window.location.host}/api/feeds/iphone
+                                </div>
+                                <div class="url-box">
+                                  <strong>Vandaag feed:</strong><br>
+                                  https://${window.location.host}/api/feeds/iphone/today
+                                </div>
                                 
-                                <h3>URL voor Scriptable (alle actieve):</h3>
-                                <pre>https://${window.location.host}/api/feeds/iphone</pre>
+                                <h3>📊 Complete Analyse (voor debugging):</h3>
+                                <pre id="complete-analysis">${JSON.stringify(scriptableAnalysis, null, 2)}</pre>
                               </div>
                             </body>
                           </html>
@@ -605,14 +691,14 @@ export default function ViewNotification() {
                     } catch (error) {
                       toast({
                         title: "Fout",
-                        description: "Kon iPhone feed JSON niet ophalen: " + (error instanceof Error ? error.message : String(error)),
+                        description: "Kon Scriptable JSON niet genereren: " + (error instanceof Error ? error.message : String(error)),
                         variant: "destructive",
                       });
                     }
                   }}
                 >
                   <i className="fas fa-mobile-alt mr-2"></i>
-                  iPhone Script JSON
+                  Scriptable JSON
                 </Button>
                 <Button className="w-full" variant="outline">
                   <i className="fas fa-file-pdf mr-2"></i>
