@@ -385,6 +385,105 @@ export default function ViewNotification() {
           </p>
         </div>
 
+        {/* Map Section - Full Width */}
+        <div className="mb-8">
+          <Card>
+            <CardHeader>
+              <CardTitle>Locatie</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {isGeocoding ? (
+                <div className="h-96 bg-gray-50 rounded-lg flex items-center justify-center">
+                  <p>Locatie wordt geladen...</p>
+                </div>
+              ) : coordinates ? (
+                <>
+                  <div className="h-96">
+                    <MapComponent
+                      selectedCoordinates={coordinates}
+                      notifications={[notification]}
+                      manualMarkers={manualMarkers}
+                      enableManualMarkers={true}
+                      className="w-full h-full rounded-lg"
+                      onMapClick={(coords) => {
+                        setGeocodedCoordinates(coords);
+                        updateLocationMutation.mutate({
+                          id: id!,
+                          latitude: coords.lat.toString(),
+                          longitude: coords.lng.toString()
+                        });
+                      }}
+                      onMarkerAdd={(marker) => {
+                        const newMarker: ManualMarker = {
+                          id: `marker-${Date.now()}-${Math.random()}`,
+                          coordinates: marker.coordinates,
+                          description: marker.description || "Handmatige marker",
+                          icon: marker.type
+                        };
+                        setManualMarkers(prev => [...prev, newMarker]);
+                        toast({
+                          title: "Marker toegevoegd",
+                          description: `${marker.description} is toegevoegd op de kaart`,
+                        });
+                      }}
+                      onMarkerRemove={handleMarkerRemove}
+                    />
+                  </div>
+                  <div className="mt-3 text-sm text-muted-foreground">
+                    <div className="flex justify-between items-center">
+                      <span>Klik om werklocatie handmatig aan te passen</span>
+                      {manualMarkers.length > 0 && (
+                        <span className="text-blue-600 font-medium">
+                          {manualMarkers.length} handmatige marker(s)
+                        </span>
+                      )}
+                    </div>
+                    {manualMarkers.length > 0 && (
+                      <div className="mt-2 p-2 bg-gray-50 rounded border">
+                        <div className="text-xs font-medium mb-1">Geplaatste markers:</div>
+                        {manualMarkers.map((marker) => (
+                          <div key={marker.id} className="text-xs text-gray-600 flex items-center justify-between">
+                            <span>{marker.description} ({marker.coordinates[0].toFixed(5)}, {marker.coordinates[1].toFixed(5)})</span>
+                            <button
+                              onClick={() => handleMarkerRemove(marker.id)}
+                              className="text-red-500 hover:text-red-700 ml-2"
+                              title="Verwijder marker"
+                            >
+                              <i className="fas fa-times text-xs"></i>
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <div className="h-96 bg-gray-50 rounded-lg flex flex-col items-center justify-center">
+                  <i className="fas fa-map-marker-alt text-4xl text-gray-400 mb-4"></i>
+                  <h3 className="text-lg font-medium text-gray-600 mb-2">Geen locatie ingesteld</h3>
+                  <p className="text-sm text-gray-500 text-center mb-4 max-w-xs">
+                    Voer een adres in of gebruik de bestaande locatie om deze melding op de kaart te tonen.
+                  </p>
+                  <div className="flex w-full max-w-sm items-center space-x-2 mb-4">
+                    <Input
+                      type="text"
+                      placeholder="Voer adres in..."
+                      value={manualAddress}
+                      onChange={handleAddressChange}
+                    />
+                    <Button onClick={handleGeocodeManualAddress} disabled={isGeocoding}>
+                      Zoek
+                    </Button>
+                  </div>
+                  {!notification.latitude && !notification.longitude && notification.location && (
+                    <p className="text-sm text-gray-500">Of probeer automatische detectie van: {notification.location}</p>
+                  )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Main Content */}
           <div className="lg:col-span-2 space-y-6">
@@ -1122,103 +1221,7 @@ _Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'De Nood
               </CardContent>
             </Card>
 
-            {/* Map */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Locatie</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {isGeocoding ? (
-                  <div className="aspect-square bg-gray-50 rounded-lg flex items-center justify-center">
-                    <p>Locatie wordt geladen...</p>
-                  </div>
-                ) : coordinates ? (
-                  <>
-                    <div className="aspect-square">
-                      <MapComponent
-                        selectedCoordinates={coordinates}
-                        notifications={[notification]}
-                        manualMarkers={manualMarkers}
-                        enableManualMarkers={true}
-                        className="w-full h-full rounded-lg"
-                        onMapClick={(coords) => {
-                          setGeocodedCoordinates(coords);
-                          // Save the new coordinates to the database
-                          updateLocationMutation.mutate({
-                            id: id!,
-                            latitude: coords.lat.toString(),
-                            longitude: coords.lng.toString()
-                          });
-                        }}
-                        onMarkerAdd={(marker) => {
-                          const newMarker: ManualMarker = {
-                            id: `marker-${Date.now()}-${Math.random()}`,
-                            coordinates: marker.coordinates,
-                            description: marker.description || "Handmatige marker",
-                            icon: marker.type
-                          };
-                          setManualMarkers(prev => [...prev, newMarker]);
-                          toast({
-                            title: "Marker toegevoegd",
-                            description: `${marker.description} is toegevoegd op de kaart`,
-                          });
-                        }}
-                        onMarkerRemove={handleMarkerRemove}
-                      />
-                    </div>
-                    <div className="mt-3 text-sm text-muted-foreground">
-                      <div className="flex justify-between items-center">
-                        <span>Klik om werklocatie handmatig aan te passen</span>
-                        {manualMarkers.length > 0 && (
-                          <span className="text-blue-600 font-medium">
-                            {manualMarkers.length} handmatige marker(s)
-                          </span>
-                        )}
-                      </div>
-                      {manualMarkers.length > 0 && (
-                        <div className="mt-2 p-2 bg-gray-50 rounded border">
-                          <div className="text-xs font-medium mb-1">Geplaatste markers:</div>
-                          {manualMarkers.map((marker) => (
-                            <div key={marker.id} className="text-xs text-gray-600 flex items-center justify-between">
-                              <span>{marker.description} ({marker.coordinates[0].toFixed(5)}, {marker.coordinates[1].toFixed(5)})</span>
-                              <button
-                                onClick={() => handleMarkerRemove(marker.id)}
-                                className="text-red-500 hover:text-red-700 ml-2"
-                                title="Verwijder marker"
-                              >
-                                <i className="fas fa-times text-xs"></i>
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </>
-                ) : (
-                  <div className="aspect-square bg-gray-50 rounded-lg flex flex-col items-center justify-center">
-                    <i className="fas fa-map-marker-alt text-4xl text-gray-400 mb-4"></i>
-                    <h3 className="text-lg font-medium text-gray-600 mb-2">Geen locatie ingesteld</h3>
-                    <p className="text-sm text-gray-500 text-center mb-4 max-w-xs">
-                      Voer een adres in of gebruik de bestaande locatie om deze melding op de kaart te tonen.
-                    </p>
-                    <div className="flex w-full max-w-sm items-center space-x-2 mb-4">
-                      <Input
-                        type="text"
-                        placeholder="Voer adres in..."
-                        value={manualAddress}
-                        onChange={handleAddressChange}
-                      />
-                      <Button onClick={handleGeocodeManualAddress} disabled={isGeocoding}>
-                        Zoek
-                      </Button>
-                    </div>
-                    {!notification.latitude && !notification.longitude && notification.location && (
-                      <p className="text-sm text-gray-500">Of probeer automatische detectie van: {notification.location}</p>
-                    )}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+            
 
             {/* Metadata */}
             <Card>

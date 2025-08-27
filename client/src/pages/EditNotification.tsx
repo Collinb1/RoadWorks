@@ -298,6 +298,62 @@ export default function EditNotification() {
           <p className="mt-2 text-gray-600">Pas de gegevens van de wegwerkzaamheden aan</p>
         </div>
 
+        {/* Map Section - Full Width */}
+        <div className="mb-8">
+          <Card>
+            <CardHeader>
+              <CardTitle>Locatie op Kaart</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {/* Address Search */}
+              <div className="mb-4 space-y-2">
+                <label className="text-sm font-medium">Zoek op adres</label>
+                <div className="flex gap-2">
+                  <Input
+                    placeholder="Bijv. Hoofdstraat 123, Amsterdam"
+                    value={addressSearch}
+                    onChange={(e) => setAddressSearch(e.target.value)}
+                    onKeyPress={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleAddressSearch();
+                      }
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleAddressSearch}
+                    disabled={isGeocoding}
+                  >
+                    {isGeocoding ? (
+                      <i className="fas fa-spinner fa-spin"></i>
+                    ) : (
+                      <i className="fas fa-search"></i>
+                    )}
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Voer een adres in om automatisch de coördinaten te vinden
+                </p>
+              </div>
+
+              <div className="h-96 rounded-lg overflow-hidden">
+                <MapComponent
+                  onMapClick={handleMapClick}
+                  selectedCoordinates={selectedCoordinates}
+                  notifications={notification ? [notification] : []}
+                  roadLines={roadLines}
+                  onLineComplete={handleLineAdd}
+                />
+              </div>
+              <p className="text-sm text-muted-foreground mt-2">
+                Klik op de kaart om de locatie van de werkzaamheden aan te passen
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* Form */}
           <Card>
@@ -597,61 +653,7 @@ export default function EditNotification() {
             </CardContent>
           </Card>
 
-          {/* Map */}
-          <div className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Locatie op Kaart</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {/* Address Search */}
-                <div className="mb-4 space-y-2">
-                  <label className="text-sm font-medium">Zoek op adres</label>
-                  <div className="flex gap-2">
-                    <Input
-                      placeholder="Bijv. Hoofdstraat 123, Amsterdam"
-                      value={addressSearch}
-                      onChange={(e) => setAddressSearch(e.target.value)}
-                      onKeyPress={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          handleAddressSearch();
-                        }
-                      }}
-                    />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={handleAddressSearch}
-                      disabled={isGeocoding}
-                    >
-                      {isGeocoding ? (
-                        <i className="fas fa-spinner fa-spin"></i>
-                      ) : (
-                        <i className="fas fa-search"></i>
-                      )}
-                    </Button>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    Voer een adres in om automatisch de coördinaten te vinden
-                  </p>
-                </div>
-
-                <div className="h-64 rounded-lg overflow-hidden">
-                  <MapComponent
-                    onMapClick={handleMapClick}
-                    selectedCoordinates={selectedCoordinates}
-                    notifications={notification ? [notification] : []}
-                    roadLines={roadLines}
-                    onLineComplete={handleLineAdd}
-                  />
-                </div>
-                <p className="text-sm text-muted-foreground mt-2">
-                  Klik op de kaart om de locatie van de werkzaamheden aan te passen
-                </p>
-              </CardContent>
-            </Card>
-          </div>
+          
         </div>
       </div>
     </Layout>
