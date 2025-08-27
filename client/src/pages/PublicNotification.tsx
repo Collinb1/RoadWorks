@@ -103,15 +103,14 @@ export default function PublicNotification() {
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
               <img 
-                src="https://lh3.googleusercontent.com/d/1Qypk3BqHxqywWsNJy" 
+                src="/rav-fl-gv-logo.png" 
                 alt="RAV FL&GV Logo" 
                 className="h-16 w-auto"
                 onError={(e) => {
-                  console.error('Logo failed to load from Google link');
-                  console.error('Trying local fallback...');
-                  e.currentTarget.src = "/rav-fl-gv-logo.png";
+                  console.error('RAV logo failed to load, trying alternative');
+                  e.currentTarget.src = "/rav-logo-new.png";
                 }}
-                onLoad={() => console.log('Logo loaded successfully from Google Drive')}
+                onLoad={() => console.log('RAV logo loaded successfully')}
               />
               <div className="text-left">
                 <h1 className="text-2xl font-bold text-gray-900">Bereikbaarheid</h1>
@@ -120,10 +119,11 @@ export default function PublicNotification() {
             </div>
             <div className="flex items-center">
               <img 
-                src="/assets/IMG_0009_1756028454690.png" 
+                src="/assets/bereikbaarheid-logo.png" 
                 alt="Wegbeheer Logo" 
                 className="h-12 w-auto"
                 onError={(e) => {
+                  console.error('Bereikbaarheid logo failed to load');
                   e.currentTarget.style.display = 'none';
                 }}
               />
