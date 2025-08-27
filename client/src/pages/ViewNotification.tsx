@@ -444,23 +444,7 @@ export default function ViewNotification() {
                         </span>
                       )}
                     </div>
-                    {manualMarkers.length > 0 && (
-                      <div className="mt-2 p-2 bg-gray-50 rounded border">
-                        <div className="text-xs font-medium mb-1">Geplaatste markers:</div>
-                        {manualMarkers.map((marker) => (
-                          <div key={marker.id} className="text-xs text-gray-600 flex items-center justify-between">
-                            <span>{marker.description} ({marker.coordinates[0].toFixed(5)}, {marker.coordinates[1].toFixed(5)})</span>
-                            <button
-                              onClick={() => handleMarkerRemove(marker.id)}
-                              className="text-red-500 hover:text-red-700 ml-2"
-                              title="Verwijder marker"
-                            >
-                              <i className="fas fa-times text-xs"></i>
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                    
                   </div>
                 </>
               ) : (
