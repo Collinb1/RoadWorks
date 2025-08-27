@@ -250,6 +250,9 @@ export default function PublicNotification() {
                           <div>
                             <h4 className="font-semibold text-gray-900">{doc.originalName || doc.name}</h4>
                             <p className="text-sm text-gray-500">
+                              {doc.originalName && doc.originalName !== doc.name && (
+                                <span>Bestand: {doc.name} • </span>
+                              )}
                               {isPdf(doc.originalName || doc.name) ? 'PDF Document' :
                                (doc.originalName?.toLowerCase().endsWith('.jpg') || 
                                 doc.originalName?.toLowerCase().endsWith('.jpeg') || 
