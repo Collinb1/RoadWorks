@@ -23,7 +23,7 @@ import type { Notification, Document } from "@shared/schema";
 function ExistingDocuments({ notificationId }: { notificationId?: string }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  
+
   const { data: documents, isLoading } = useQuery<Document[]>({
     queryKey: [`/api/notifications/${notificationId}/documents`],
     enabled: !!notificationId,
@@ -168,6 +168,14 @@ export default function EditNotification() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/notifications/${id}/markers`] });
     },
+    onError: (error) => {
+      console.error("Failed to create marker:", error);
+      toast({
+        title: "Fout",
+        description: "Kon marker niet toevoegen",
+        variant: "destructive",
+      });
+    },
   });
 
   // Delete marker mutation
@@ -177,6 +185,14 @@ export default function EditNotification() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/notifications/${id}/markers`] });
+    },
+    onError: (error) => {
+      console.error("Failed to delete marker:", error);
+      toast({
+        title: "Fout",
+        description: "Kon marker niet verwijderen",
+        variant: "destructive",
+      });
     },
   });
 
@@ -323,12 +339,12 @@ export default function EditNotification() {
     setIsGeocoding(true);
     try {
       const result = await GeocodingService.geocodeAddress(addressSearch);
-      
+
       if (result) {
         setSelectedCoordinates({ lat: result.lat, lng: result.lng });
         form.setValue("latitude", result.lat.toString());
         form.setValue("longitude", result.lng.toString());
-        
+
         toast({
           title: "Adres gevonden!",
           description: `Coördinaten: ${result.lat.toFixed(6)}, ${result.lng.toFixed(6)}`,
@@ -732,12 +748,12 @@ export default function EditNotification() {
                         try {
                           const response = await fetch('/api/feed/map');
                           const mapData = await response.json();
-                          
+
                           // Create downloadable JSON file
                           const dataStr = JSON.stringify(mapData, null, 2);
                           const dataBlob = new Blob([dataStr], { type: 'application/json' });
                           const url = URL.createObjectURL(dataBlob);
-                          
+
                           const a = document.createElement('a');
                           a.href = url;
                           a.download = `wegbeheer-kaart-data-${new Date().toISOString().split('T')[0]}.json`;
@@ -842,7 +858,7 @@ export default function EditNotification() {
             </CardContent>
           </Card>
 
-          
+
         </div>
       </div>
     </Layout>
