@@ -251,9 +251,6 @@ export default function MapComponent({
   
   // Filter notifications with valid coordinates
   const validNotifications = useMemo(() => {
-    console.log("MapComponent: Total notifications:", displayNotifications.length);
-    console.log("MapComponent: Notifications data:", displayNotifications);
-    
     const filtered = displayNotifications.filter(n => {
       if (!n) return false;
       
@@ -264,18 +261,9 @@ export default function MapComponent({
         !isNaN(lat) && !isNaN(lng) && 
         lat !== 0 && lng !== 0;
       
-      if (hasValidCoords) {
-        console.log("MapComponent: Valid notification found:", {
-          id: n.id,
-          title: n.title,
-          coordinates: { lat, lng }
-        });
-      }
-      
       return hasValidCoords;
     });
     
-    console.log("MapComponent: Valid notifications with coordinates:", filtered.length);
     return filtered;
   }, [displayNotifications]);
   
@@ -482,7 +470,7 @@ export default function MapComponent({
                 dragend: (e: any) => {
                   const position = e.target.getLatLng();
                   // Update marker position if callback provided
-                  console.log(`Manual marker ${marker.id} moved to:`, [position.lat, position.lng]);
+                  // Manual marker moved to new position
                 },
                 contextmenu: () => {
                   // Right-click to remove marker

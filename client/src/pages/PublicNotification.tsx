@@ -37,8 +37,6 @@ export default function PublicNotification() {
   const notificationArray = useMemo(() => {
     if (!notification) return [];
     
-    console.log("PublicNotification: Processing notification for map:", notification);
-    
     // Ensure the notification has the required coordinates for MapComponent
     const notificationWithCoords = {
       ...notification,
@@ -51,13 +49,10 @@ export default function PublicNotification() {
       status: notification.status || 'active'
     };
     
-    console.log("PublicNotification: Notification array for map:", [notificationWithCoords]);
-    
     return [notificationWithCoords];
   }, [notification]);
 
   if (isLoading) {
-    console.log("PublicNotification: Loading...");
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
@@ -69,7 +64,6 @@ export default function PublicNotification() {
   }
 
   if (error || !notification) {
-    console.error("PublicNotification: Error or no notification found", { error, notification, id });
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
@@ -86,7 +80,6 @@ export default function PublicNotification() {
     );
   }
 
-  console.log("PublicNotification: Rendering notification", notification.id);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -125,13 +118,14 @@ export default function PublicNotification() {
                 alt="RAV Flevoland & Gooi en Vechtstreek Logo" 
                 className="h-20 w-auto"
                 onError={(e) => {
-                  console.error('RAV Flevoland & GV logo failed to load');
-                  console.log('Trying fallback logo...');
-                  e.currentTarget.src = '/rav-fl-gv-logo.png';
-                  e.currentTarget.onerror = () => {
-                    console.error('Fallback logo also failed');
-                    e.currentTarget.style.display = 'none';
-                  };
+                  if (e.currentTarget) {
+                    e.currentTarget.src = '/rav-fl-gv-logo.png';
+                    e.currentTarget.onerror = () => {
+                      if (e.currentTarget) {
+                        e.currentTarget.style.display = 'none';
+                      }
+                    };
+                  }
                 }}
               />
               <div className="text-center">

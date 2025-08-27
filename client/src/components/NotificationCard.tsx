@@ -144,19 +144,52 @@ export default function NotificationCard({ notification }: NotificationCardProps
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setLocation(`/notifications/${notification.id}/edit`);
+                }}
+              >
                 <i className="fas fa-edit mr-2"></i>
                 Bewerken
               </DropdownMenuItem>
-              <DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const shareUrl = `${window.location.origin}/notification/${notification.id}`;
+                  navigator.clipboard.writeText(shareUrl);
+                  toast({
+                    title: "Gekopieerd",
+                    description: "Publieke link is gekopieerd naar klembord",
+                  });
+                }}
+              >
                 <i className="fas fa-share-alt mr-2"></i>
                 Delen
               </DropdownMenuItem>
-              <DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={(e) => {
+                  e.stopPropagation();
+                  // TODO: Implement message generation
+                  toast({
+                    title: "Functie komt binnenkort",
+                    description: "Bericht genereren is nog niet beschikbaar",
+                  });
+                }}
+              >
                 <i className="fas fa-comment-alt mr-2"></i>
                 Bericht Genereren
               </DropdownMenuItem>
-              <DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={(e) => {
+                  e.stopPropagation();
+                  // TODO: Implement PDF export
+                  toast({
+                    title: "Functie komt binnenkort",
+                    description: "PDF export is nog niet beschikbaar",
+                  });
+                }}
+              >
                 <i className="fas fa-file-pdf mr-2"></i>
                 PDF Export
               </DropdownMenuItem>
