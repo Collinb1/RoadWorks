@@ -389,6 +389,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         source: 'ai',
         status: 'reviewing', // AI generated notifications always need review
         isApproved: false,
+        latitude: processedData.latitude?.toString() || null,
+        longitude: processedData.longitude?.toString() || null,
       });
 
       res.json(notification);
@@ -443,6 +445,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         source: 'ai',
         status: 'reviewing', // AI generated notifications always need review
         isApproved: false,
+        latitude: processedData.latitude?.toString() || null,
+        longitude: processedData.longitude?.toString() || null,
       });
 
       res.json(notification);
@@ -519,6 +523,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         source: 'ai-file',
         status: 'reviewing', // AI generated notifications always need review
         isApproved: false,
+        latitude: processedData.latitude?.toString() || null,
+        longitude: processedData.longitude?.toString() || null,
       });
       console.log("Notification created:", notification.id);
 

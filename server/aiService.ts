@@ -3,6 +3,48 @@ import { InsertNotification } from "@shared/schema";
 import fs from "fs/promises";
 import { createRequire } from "module";
 
+// Geocoding service for address resolution
+class GeocodingService {
+  private static readonly BASE_URL = 'https://nominatim.openstreetmap.org';
+  
+  static async geocodeAddress(address: string, countryCode: string = 'NL'): Promise<{lat: number; lng: number} | null> {
+    try {
+      const params = new URLSearchParams({
+        q: address,
+        format: 'json',
+        addressdetails: '1',
+        limit: '1',
+        countrycodes: countryCode
+      });
+
+      const response = await fetch(`${this.BASE_URL}/search?${params}`, {
+        headers: {
+          'User-Agent': 'Wegbeheer-App/1.0'
+        }
+      });
+
+      if (!response.ok) {
+        return null;
+      }
+
+      const results = await response.json();
+      
+      if (!results || results.length === 0) {
+        return null;
+      }
+
+      const result = results[0];
+      return {
+        lat: parseFloat(result.lat),
+        lng: parseFloat(result.lon)
+      };
+    } catch (error) {
+      console.error('Geocoding error:', error);
+      return null;
+    }
+  }
+}
+
 // Dynamic import to handle CommonJS module compatibility
 let pdfParse: any;
 
@@ -123,6 +165,22 @@ Geef alleen het JSON object terug zonder extra tekst.`;
       const parsedData = JSON.parse(cleanedContent);
       console.log('AI processed email data:', parsedData);
 
+      // Try to geocode the location if provided
+      let coordinates = null;
+      if (parsedData.location) {
+        console.log('Attempting to geocode location:', parsedData.location);
+        try {
+          coordinates = await GeocodingService.geocodeAddress(parsedData.location);
+          if (coordinates) {
+            console.log('Successfully geocoded location:', coordinates);
+          } else {
+            console.log('Could not geocode location:', parsedData.location);
+          }
+        } catch (error) {
+          console.error('Geocoding failed:', error);
+        }
+      }
+
       // Create start date with time
       let startDate = new Date();
       if (parsedData.startDate) {
@@ -179,6 +237,8 @@ Geef alleen het JSON object terug zonder extra tekst.`;
         alternativeRoute: parsedData.alternativeRoute,
         specialNotes: parsedData.specialNotes,
         emergencyServicesAccess: parsedData.emergencyServicesAccess,
+        latitude: coordinates?.lat || null,
+        longitude: coordinates?.lng || null,
       };
     } catch (error) {
       console.error('Error processing email text with AI:', error);
