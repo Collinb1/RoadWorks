@@ -112,7 +112,7 @@ interface MapComponentProps {
   roadLines?: Array<{ id: string; coordinates: [number, number][]; color?: string; description?: string }>;
   onLineComplete?: (coordinates: [number, number][]) => void;
   enableManualMarkers?: boolean;
-  manualMarkers?: Array<{ id: string; coordinates: [number, number]; type: string; description?: string }>;
+  manualMarkers?: Array<{ id: string; coordinates: [number, number]; description: string; icon?: string }>;
   onMarkerAdd?: (marker: { coordinates: [number, number]; type: string; description?: string }) => void;
   onMarkerRemove?: (markerId: string) => void;
 }
@@ -426,7 +426,7 @@ export default function MapComponent({
             <Marker
               key={marker.id}
               position={marker.coordinates}
-              icon={createManualMarkerIcon(marker.type)}
+              icon={createManualMarkerIcon(marker.icon || 'info')}
               draggable={true}
               eventHandlers={{
                 dragend: (e: any) => {
@@ -446,7 +446,7 @@ export default function MapComponent({
                 <div className="p-2">
                   <h3 className="font-semibold text-sm">{marker.description}</h3>
                   <p className="text-xs text-gray-600 mt-1">
-                    Type: {MARKER_TYPES[marker.type as keyof typeof MARKER_TYPES]?.name || marker.type}
+                    Type: {MARKER_TYPES[marker.icon as keyof typeof MARKER_TYPES]?.name || marker.icon}
                   </p>
                   <p className="text-xs text-gray-400">
                     Coördinaten: {marker.coordinates[0].toFixed(6)}, {marker.coordinates[1].toFixed(6)}
