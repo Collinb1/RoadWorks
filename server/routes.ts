@@ -772,6 +772,34 @@ _Specifiek voor hulpdiensten: ${emergencyAccess}_`;
     }
   });
 
+  app.delete('/api/documents/:id', async (req, res) => {
+    try {
+      const document = await storage.getDocumentById(req.params.id);
+      if (!document) {
+        return res.status(404).json({ message: "Document not found" });
+      }
+
+      // Optionally delete from object storage as well
+      if (document.objectPath) {
+        try {
+          const objectStorageService = new ObjectStorageService();
+          const objectFile = await objectStorageService.getObjectEntityFile(document.objectPath);
+          await objectFile.delete();
+        } catch (error) {
+          console.warn("Could not delete file from object storage:", error);
+          // Continue with database deletion even if object storage deletion fails
+        }
+      }
+
+      // Delete from database
+      await storage.deleteDocument(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting document:", error);
+      res.status(500).json({ message: "Failed to delete document" });
+    }
+  });
+
   // Short document download route
   app.get("/d/:documentId", async (req, res) => {
     try {

@@ -21,10 +21,45 @@ import type { Notification, Document } from "@shared/schema";
 
 // Component to show existing documents
 function ExistingDocuments({ notificationId }: { notificationId?: string }) {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  
   const { data: documents, isLoading } = useQuery<Document[]>({
     queryKey: [`/api/notifications/${notificationId}/documents`],
     enabled: !!notificationId,
   });
+
+  const deleteDocumentMutation = useMutation({
+    mutationFn: async (documentId: string) => {
+      const response = await fetch(`/api/documents/${documentId}`, {
+        method: 'DELETE',
+      });
+      if (!response.ok) {
+        throw new Error('Kon document niet verwijderen');
+      }
+    },
+    onSuccess: () => {
+      toast({
+        title: "Document verwijderd",
+        description: "Het document is succesvol verwijderd",
+      });
+      // Refresh documents list
+      queryClient.invalidateQueries({ queryKey: [`/api/notifications/${notificationId}/documents`] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Fout",
+        description: "Kon document niet verwijderen: " + error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleDeleteDocument = (documentId: string, documentName: string) => {
+    if (window.confirm(`Weet je zeker dat je "${documentName}" wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt.`)) {
+      deleteDocumentMutation.mutate(documentId);
+    }
+  };
 
   if (isLoading) {
     return <div className="text-sm text-muted-foreground">Documenten laden...</div>;
@@ -52,14 +87,29 @@ function ExistingDocuments({ notificationId }: { notificationId?: string }) {
                 </div>
               </div>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => window.open(`/d/${document.id}`, '_blank')}
-            >
-              <i className="fas fa-download mr-1"></i>
-              Download
-            </Button>
+            <div className="flex items-center space-x-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => window.open(`/d/${document.id}`, '_blank')}
+              >
+                <i className="fas fa-download mr-1"></i>
+                Download
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleDeleteDocument(document.id, document.originalName || document.name)}
+                disabled={deleteDocumentMutation.isPending}
+                className="text-red-600 hover:text-red-700 hover:bg-red-50"
+              >
+                {deleteDocumentMutation.isPending ? (
+                  <i className="fas fa-spinner fa-spin"></i>
+                ) : (
+                  <i className="fas fa-trash"></i>
+                )}
+              </Button>
+            </div>
           </div>
         ))}
       </div>
