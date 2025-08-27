@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import MapComponent from "@/components/MapComponent";
 import { useMemo } from "react";
+import ravLogo from "@/assets/rav-logo-new.png";
 
 export default function PublicNotification() {
   const { id } = useParams();
@@ -101,15 +102,9 @@ export default function PublicNotification() {
     <div className="min-h-screen bg-white">
       <div className="bg-white border-b-2 border-blue-600 py-4">
         <div className="container mx-auto px-4">
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center justify-center">
             <div className="flex-shrink-0">
-              <div className="w-16 h-16 bg-blue-600 rounded-lg flex items-center justify-center">
-                <span className="text-white font-bold text-lg">RAV</span>
-              </div>
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900 mb-1">RAV FL&GV</h1>
-              <p className="text-blue-600 font-medium">Bereikbaarheid Gooi en Vechtstreek</p>
+              <img src={ravLogo} alt="RAV FL&GV" className="h-20 w-auto" />
             </div>
           </div>
         </div>
