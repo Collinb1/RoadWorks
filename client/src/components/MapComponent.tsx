@@ -26,7 +26,7 @@ const MARKER_TYPES = {
 };
 
 // Custom markers voor verschillende statussen
-const createCustomIcon = (status: string, isConstructionSite: boolean = false) => {
+const createCustomIcon = (status: string, isConstructionSite: boolean = false, zoomLevel: number = 13) => {
   const colors = {
     'active': '#ef4444',
     'planned': '#3b82f6',
@@ -35,13 +35,23 @@ const createCustomIcon = (status: string, isConstructionSite: boolean = false) =
   };
 
   const color = colors[status as keyof typeof colors] || colors.default;
+  
+  // Scale icons based on zoom level (zoom 8-18 typical range)
+  const baseSize = isConstructionSite ? 28 : 20;
+  const minSize = isConstructionSite ? 16 : 12;
+  const maxSize = isConstructionSite ? 40 : 32;
+  
+  // Calculate size based on zoom (scale between 0.6 and 1.4)
+  const scaleFactor = Math.max(0.6, Math.min(1.4, (zoomLevel - 8) / 10 + 0.6));
+  const scaledSize = Math.max(minSize, Math.min(maxSize, Math.round(baseSize * scaleFactor)));
+  const fontSize = Math.max(10, Math.min(20, Math.round((isConstructionSite ? 14 : 10) * scaleFactor)));
 
   // Wegwerk hekje icoon voor werkzaamheden
   if (isConstructionSite) {
     return L.divIcon({
       html: `<div style="
-        width: 28px; 
-        height: 28px; 
+        width: ${scaledSize}px; 
+        height: ${scaledSize}px; 
         background-color: ${color}; 
         border: 2px solid white; 
         border-radius: 6px; 
@@ -50,41 +60,52 @@ const createCustomIcon = (status: string, isConstructionSite: boolean = false) =
         align-items: center;
         justify-content: center;
         color: white;
-        font-size: 14px;
+        font-size: ${fontSize}px;
         font-weight: bold;
         cursor: move;
+        transition: all 0.2s ease;
         ${status === 'active' ? 'animation: pulse 2s infinite;' : ''}
       ">🚧</div>`,
       className: 'construction-marker',
-      iconSize: [28, 28],
-      iconAnchor: [14, 14]
+      iconSize: [scaledSize, scaledSize],
+      iconAnchor: [scaledSize/2, scaledSize/2]
     });
   }
 
   return L.divIcon({
     html: `<div style="
-      width: 20px; 
-      height: 20px; 
+      width: ${scaledSize}px; 
+      height: ${scaledSize}px; 
       background-color: ${color}; 
       border: 2px solid white; 
       border-radius: 50%; 
       box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+      transition: all 0.2s ease;
       ${status === 'active' ? 'animation: pulse 2s infinite;' : ''}
     "></div>`,
     className: 'custom-marker',
-    iconSize: [20, 20],
-    iconAnchor: [10, 10]
+    iconSize: [scaledSize, scaledSize],
+    iconAnchor: [scaledSize/2, scaledSize/2]
   });
 };
 
 // Create manual marker icon
-const createManualMarkerIcon = (type: string) => {
+const createManualMarkerIcon = (type: string, zoomLevel: number = 13) => {
   const markerType = MARKER_TYPES[type as keyof typeof MARKER_TYPES] || MARKER_TYPES.info;
+  
+  // Scale manual markers based on zoom level
+  const baseSize = 32;
+  const minSize = 20;
+  const maxSize = 48;
+  
+  const scaleFactor = Math.max(0.6, Math.min(1.5, (zoomLevel - 8) / 10 + 0.6));
+  const scaledSize = Math.max(minSize, Math.min(maxSize, Math.round(baseSize * scaleFactor)));
+  const fontSize = Math.max(12, Math.min(24, Math.round(16 * scaleFactor)));
   
   return L.divIcon({
     html: `<div style="
-      width: 32px; 
-      height: 32px; 
+      width: ${scaledSize}px; 
+      height: ${scaledSize}px; 
       background-color: ${markerType.color}; 
       border: 2px solid white; 
       border-radius: 6px; 
@@ -93,13 +114,14 @@ const createManualMarkerIcon = (type: string) => {
       align-items: center;
       justify-content: center;
       color: white;
-      font-size: 16px;
+      font-size: ${fontSize}px;
       font-weight: bold;
       cursor: pointer;
+      transition: all 0.2s ease;
     ">${markerType.icon}</div>`,
     className: 'manual-marker',
-    iconSize: [32, 32],
-    iconAnchor: [16, 16]
+    iconSize: [scaledSize, scaledSize],
+    iconAnchor: [scaledSize/2, scaledSize/2]
   });
 };
 
@@ -123,13 +145,17 @@ function MapClickHandler({
   onMapClick, 
   isPlacingMarker, 
   selectedMarkerType, 
-  onMarkerAdd 
+  onMarkerAdd,
+  onZoomChange
 }: { 
   onMapClick?: (coords: { lat: number; lng: number }) => void;
   isPlacingMarker?: boolean;
   selectedMarkerType?: string;
   onMarkerAdd?: (marker: { coordinates: [number, number]; type: string; description?: string }) => void;
+  onZoomChange?: (zoom: number) => void;
 }) {
+  const map = useMap();
+  
   useMapEvents({
     click(e: any) {
       if (isPlacingMarker && onMarkerAdd && selectedMarkerType) {
@@ -142,7 +168,14 @@ function MapClickHandler({
         onMapClick({ lat: e.latlng.lat, lng: e.latlng.lng });
       }
     },
+    zoomend() {
+      const zoom = map.getZoom();
+      if (onZoomChange) {
+        onZoomChange(zoom);
+      }
+    }
   });
+  
   return null;
 }
 
@@ -201,6 +234,7 @@ export default function MapComponent({
   const [isDrawingLine, setIsDrawingLine] = useState(false);
   const [isPlacingMarker, setIsPlacingMarker] = useState(false);
   const [selectedMarkerType, setSelectedMarkerType] = useState<string>('prohibition_start');
+  const [currentZoom, setCurrentZoom] = useState(13);
 
   // Fetch notifications for map markers if not provided
   const { data: mapNotifications } = useQuery<Notification[]>({
@@ -322,6 +356,7 @@ export default function MapComponent({
             isPlacingMarker={isPlacingMarker}
             selectedMarkerType={selectedMarkerType}
             onMarkerAdd={onMarkerAdd}
+            onZoomChange={setCurrentZoom}
           />
           
           {/* Line drawer */}
@@ -372,7 +407,7 @@ export default function MapComponent({
               <Marker
                 key={notification.id || index}
                 position={[lat, lng]}
-                icon={createCustomIcon(notification.status || 'active', true)}
+                icon={createCustomIcon(notification.status || 'active', true, currentZoom)}
                 draggable={!!onMapClick}
                 eventHandlers={onMapClick ? {
                   dragend: (e: any) => {
@@ -413,7 +448,7 @@ export default function MapComponent({
             <Marker
               key={marker.id}
               position={marker.coordinates}
-              icon={createManualMarkerIcon(marker.icon || 'info')}
+              icon={createManualMarkerIcon(marker.icon || 'info', currentZoom)}
               draggable={true}
               eventHandlers={{
                 dragend: (e: any) => {
@@ -457,27 +492,37 @@ export default function MapComponent({
           {selectedCoordinates && (
             <Marker
               position={[selectedCoordinates.lat, selectedCoordinates.lng]}
-              icon={L.divIcon({
-                html: `<div style="
-                  width: 32px; 
-                  height: 32px; 
-                  background-color: #10b981; 
-                  border: 3px solid white; 
-                  border-radius: 8px; 
-                  box-shadow: 0 3px 8px rgba(0,0,0,0.4);
-                  display: flex;
-                  align-items: center;
-                  justify-content: center;
-                  color: white;
-                  font-size: 16px;
-                  font-weight: bold;
-                  animation: pulse 2s infinite;
-                  cursor: move;
-                ">🚧</div>`,
-                className: 'selected-construction-marker',
-                iconSize: [32, 32],
-                iconAnchor: [16, 16]
-              })}
+              icon={(() => {
+                const baseSize = 32;
+                const minSize = 20;
+                const maxSize = 48;
+                const scaleFactor = Math.max(0.6, Math.min(1.5, (currentZoom - 8) / 10 + 0.6));
+                const scaledSize = Math.max(minSize, Math.min(maxSize, Math.round(baseSize * scaleFactor)));
+                const fontSize = Math.max(12, Math.min(24, Math.round(16 * scaleFactor)));
+                
+                return L.divIcon({
+                  html: `<div style="
+                    width: ${scaledSize}px; 
+                    height: ${scaledSize}px; 
+                    background-color: #10b981; 
+                    border: 3px solid white; 
+                    border-radius: 8px; 
+                    box-shadow: 0 3px 8px rgba(0,0,0,0.4);
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    color: white;
+                    font-size: ${fontSize}px;
+                    font-weight: bold;
+                    animation: pulse 2s infinite;
+                    cursor: move;
+                    transition: all 0.2s ease;
+                  ">🚧</div>`,
+                  className: 'selected-construction-marker',
+                  iconSize: [scaledSize, scaledSize],
+                  iconAnchor: [scaledSize/2, scaledSize/2]
+                });
+              })()}
               draggable={true}
               eventHandlers={{
                 dragend: (e: any) => {
