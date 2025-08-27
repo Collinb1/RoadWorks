@@ -40,6 +40,26 @@ export default function ViewNotification() {
     enabled: !!id,
   });
 
+  // Query to fetch markers for this notification
+  const { data: markers = [] } = useQuery({
+    queryKey: [`/api/notifications/${id}/markers`],
+    enabled: !!id,
+    staleTime: 0, // Always refetch to ensure fresh data
+  });
+
+  // Load markers from database into local state
+  useEffect(() => {
+    if (markers && Array.isArray(markers)) {
+      const formattedMarkers = markers.map((marker: any) => ({
+        id: marker.id,
+        coordinates: [parseFloat(marker.latitude), parseFloat(marker.longitude)] as [number, number],
+        description: marker.description,
+        icon: marker.markerType || 'info'
+      }));
+      setManualMarkers(formattedMarkers);
+    }
+  }, [markers]);
+
   // Geocode the address from notification.location if no coordinates are available
   useEffect(() => {
     if (notification && !notification.latitude && !notification.longitude && notification.location) {
@@ -1119,7 +1139,7 @@ _Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'De Nood
                   variant="outline"
                   onClick={async () => {
                     try {
-                      // Get map data for just this notification
+                      // Create map data for just this notification
                       const mapData = {
                         version: "1.0",
                         title: `Kaartgegevens - ${notification.title}`,
@@ -1161,7 +1181,7 @@ _Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'De Nood
                       const dataStr = JSON.stringify(mapData, null, 2);
                       const dataBlob = new Blob([dataStr], { type: 'application/json' });
                       const url = URL.createObjectURL(dataBlob);
-                      
+
                       const a = document.createElement('a');
                       a.href = url;
                       a.download = `melding-${notification.id}-kaartgegevens.json`;
@@ -1207,7 +1227,7 @@ _Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'De Nood
               </CardContent>
             </Card>
 
-            
+
 
             {/* Metadata */}
             <Card>
