@@ -407,25 +407,43 @@ export default function ViewNotification() {
             </Card>
 
             {/* Map */}
-            {coordinates && (
-              <Card>
-                <CardHeader>
-                  <CardTitle>Locatie</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="aspect-square">
-                    <MapComponent
-                      selectedCoordinates={coordinates}
-                      notifications={[notification]}
-                      className="w-full h-full rounded-lg"
-                    />
+            <Card>
+              <CardHeader>
+                <CardTitle>Locatie</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {coordinates ? (
+                  <>
+                    <div className="aspect-square">
+                      <MapComponent
+                        selectedCoordinates={coordinates}
+                        notifications={[notification]}
+                        className="w-full h-full rounded-lg"
+                      />
+                    </div>
+                    <div className="mt-3 text-sm text-muted-foreground">
+                      Coördinaten: {coordinates.lat.toFixed(6)}, {coordinates.lng.toFixed(6)}
+                    </div>
+                  </>
+                ) : (
+                  <div className="aspect-square bg-gray-50 rounded-lg flex flex-col items-center justify-center">
+                    <i className="fas fa-map-marker-alt text-4xl text-gray-400 mb-4"></i>
+                    <h3 className="text-lg font-medium text-gray-600 mb-2">Geen locatie ingesteld</h3>
+                    <p className="text-sm text-gray-500 text-center mb-4 max-w-xs">
+                      Deze melding heeft nog geen coördinaten. Voeg een locatie toe om deze melding op de kaart te tonen.
+                    </p>
+                    <Button
+                      onClick={() => setLocation(`/notifications/${id}/edit`)}
+                      variant="outline"
+                      className="text-blue-600 border-blue-300 hover:bg-blue-50"
+                    >
+                      <i className="fas fa-plus mr-2"></i>
+                      Locatie toevoegen
+                    </Button>
                   </div>
-                  <div className="mt-3 text-sm text-muted-foreground">
-                    Coördinaten: {coordinates.lat.toFixed(6)}, {coordinates.lng.toFixed(6)}
-                  </div>
-                </CardContent>
-              </Card>
-            )}
+                )}
+              </CardContent>
+            </Card>
 
             {/* Metadata */}
             <Card>
