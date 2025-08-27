@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import MapComponent from "@/components/MapComponent";
 import { useMemo } from "react";
-const bereikbaarheidLogo = "/bereikbaarheid-logo.png";
+const ravLogo = "/rav-logo-new.png";
 
 export default function PublicNotification() {
   const { id } = useParams();
@@ -104,11 +104,13 @@ export default function PublicNotification() {
         <div className="container mx-auto px-4">
           <div className="flex items-center justify-start">
             <div className="flex items-center space-x-4">
-              <img src={bereikbaarheidLogo} alt="Bereikbaarheid Gooi en Vechtstreek" className="h-20 w-auto" />
-              <div className="text-left">
-                <h1 className="text-2xl font-bold text-gray-900">Bereikbaarheid</h1>
-                <p className="text-lg text-gray-700">Gooi en Vechtstreek</p>
-              </div>
+              <a href="/" className="flex items-center space-x-4 hover:opacity-80 transition-opacity">
+                <img src={ravLogo} alt="RAV FL&GV - Bereikbaarheid Gooi en Vechtstreek" className="h-20 w-auto" />
+                <div className="text-left">
+                  <h1 className="text-2xl font-bold text-gray-900">Bereikbaarheid</h1>
+                  <p className="text-lg text-gray-700">Gooi en Vechtstreek</p>
+                </div>
+              </a>
             </div>
           </div>
         </div>
