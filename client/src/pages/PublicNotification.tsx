@@ -98,15 +98,24 @@ export default function PublicNotification() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="bg-blue-600 text-white py-6">
+    <div className="min-h-screen bg-white">
+      <div className="bg-white border-b-2 border-blue-600 py-4">
         <div className="container mx-auto px-4">
-          <h1 className="text-2xl font-bold mb-2">Wegbeheer Melding</h1>
-          <p className="text-blue-100">Publieke weergave van wegwerkzaamheden</p>
+          <div className="flex items-center space-x-4">
+            <div className="flex-shrink-0">
+              <div className="w-16 h-16 bg-blue-600 rounded-lg flex items-center justify-center">
+                <span className="text-white font-bold text-lg">RAV</span>
+              </div>
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900 mb-1">RAV FL&GV</h1>
+              <p className="text-blue-600 font-medium">Bereikbaarheid Gooi en Vechtstreek</p>
+            </div>
+          </div>
         </div>
       </div>
 
-      <div className="container mx-auto px-4 py-8">
+      <div className="container mx-auto px-4 py-8 bg-white">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Main Content */}
           <div className="space-y-6">
@@ -308,13 +317,13 @@ export default function PublicNotification() {
       </div>
 
       {/* Footer */}
-      <footer className="bg-gray-800 text-white py-8 mt-12">
+      <footer className="bg-blue-600 text-white py-8 mt-12">
         <div className="container mx-auto px-4 text-center">
-          <p className="text-gray-300">
-            Wegbeheer Meldingen - Voor actuele informatie over wegwerkzaamheden
+          <p className="text-blue-100">
+            RAV FL&GV - Bereikbaarheid Gooi en Vechtstreek
           </p>
-          <p className="text-gray-400 text-sm mt-2">
-            Deze melding is publiek beschikbaar voor informatiedoeleinden
+          <p className="text-blue-200 text-sm mt-2">
+            Voor actuele informatie over wegwerkzaamheden in de regio
           </p>
         </div>
       </footer>
