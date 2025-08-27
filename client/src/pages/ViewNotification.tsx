@@ -168,6 +168,37 @@ export default function ViewNotification() {
     },
   });
 
+  const updateLocationMutation = useMutation({
+    mutationFn: async ({ id, latitude, longitude }: { id: string; latitude: string; longitude: string }) => {
+      const response = await fetch(`/api/notifications/${id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ latitude, longitude }),
+      });
+      if (!response.ok) {
+        throw new Error("Failed to update location");
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Locatie opgeslagen",
+        description: "De nieuwe locatie is succesvol opgeslagen",
+      });
+      queryClient.invalidateQueries({ queryKey: [`/api/notifications/${id}`] });
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Fout",
+        description: "Kon locatie niet opslaan: " + error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   const generateWhatsAppMutation = useMutation({
     mutationFn: async (id: string) => {
       const response = await fetch(`/api/notifications/${id}/generate-whatsapp`, {
@@ -989,9 +1020,11 @@ _Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'De Nood
                         className="w-full h-full rounded-lg"
                         onMapClick={(coords) => {
                           setGeocodedCoordinates(coords);
-                          toast({
-                            title: "Locatie aangepast",
-                            description: `Nieuwe coördinaten: ${coords.lat.toFixed(6)}, ${coords.lng.toFixed(6)}`,
+                          // Save the new coordinates to the database
+                          updateLocationMutation.mutate({
+                            id: id!,
+                            latitude: coords.lat.toString(),
+                            longitude: coords.lng.toString()
                           });
                         }}
                       />
