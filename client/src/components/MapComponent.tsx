@@ -40,6 +40,7 @@ const createCustomIcon = (status: string, isConstructionSite: boolean = false) =
         color: white;
         font-size: 14px;
         font-weight: bold;
+        cursor: move;
         ${status === 'active' ? 'animation: pulse 2s infinite;' : ''}
       ">🚧</div>`,
       className: 'construction-marker',
@@ -316,6 +317,14 @@ export default function MapComponent({
                 key={notification.id || index}
                 position={[lat, lng]}
                 icon={createCustomIcon(notification.status || 'active', true)}
+                draggable={!!onMapClick}
+                eventHandlers={onMapClick ? {
+                  dragend: (e: any) => {
+                    const marker = e.target;
+                    const position = marker.getLatLng();
+                    onMapClick({ lat: position.lat, lng: position.lng });
+                  }
+                } : {}}
                 data-testid={`map-marker-${notification.id}`}
               >
                 <Popup>
@@ -331,6 +340,12 @@ export default function MapComponent({
                     <p className="text-xs text-gray-400">
                       Coördinaten: {lat.toFixed(6)}, {lng.toFixed(6)}
                     </p>
+                    {onMapClick && (
+                      <p className="text-xs text-green-600 mt-1">
+                        <i className="fas fa-arrows-alt mr-1"></i>
+                        Sleep om te verplaatsen
+                      </p>
+                    )}
                   </div>
                 </Popup>
               </Marker>
@@ -356,11 +371,22 @@ export default function MapComponent({
                   font-size: 16px;
                   font-weight: bold;
                   animation: pulse 2s infinite;
+                  cursor: move;
                 ">🚧</div>`,
                 className: 'selected-construction-marker',
                 iconSize: [32, 32],
                 iconAnchor: [16, 16]
               })}
+              draggable={true}
+              eventHandlers={{
+                dragend: (e: any) => {
+                  const marker = e.target;
+                  const position = marker.getLatLng();
+                  if (onMapClick) {
+                    onMapClick({ lat: position.lat, lng: position.lng });
+                  }
+                }
+              }}
               data-testid="selected-location-marker"
             >
               <Popup>
@@ -368,6 +394,10 @@ export default function MapComponent({
                   <h3 className="font-semibold text-sm">Geselecteerde locatie</h3>
                   <p className="text-xs text-gray-600">
                     {selectedCoordinates.lat.toFixed(6)}, {selectedCoordinates.lng.toFixed(6)}
+                  </p>
+                  <p className="text-xs text-green-600 mt-1">
+                    <i className="fas fa-arrows-alt mr-1"></i>
+                    Sleep om te verplaatsen
                   </p>
                 </div>
               </Popup>
@@ -403,7 +433,7 @@ export default function MapComponent({
         {onMapClick && !isDrawingLine && (
           <div className="absolute bottom-2 left-2 text-xs text-gray-600 bg-white/90 px-3 py-2 rounded-lg shadow z-[1000]">
             <i className="fas fa-mouse-pointer mr-1"></i>
-            Klik om werklocatie handmatig aan te passen
+            Klik om werklocatie aan te passen of sleep het 🚧 icoon
           </div>
         )}
         
