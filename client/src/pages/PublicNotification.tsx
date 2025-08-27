@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import MapComponent from "@/components/MapComponent";
 import { useMemo } from "react";
-import ravLogo from "../assets/rav-logo-new.png";
+const ravLogo = "/assets/rav-logo-new.png";
 
 export default function PublicNotification() {
   const { id } = useParams();
