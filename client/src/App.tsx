@@ -16,12 +16,17 @@ import Landing from "@/pages/Landing";
 import NotFound from "@/pages/not-found";
 import EditNotification from "@/pages/EditNotification";
 import Notifications from "@/pages/Notifications";
+import PublicNotification from "@/pages/PublicNotification";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
 
   return (
     <Switch>
+      {/* Public routes - accessible without authentication */}
+      <Route path="/public/notification/:id" component={PublicNotification} />
+      
+      {/* Protected routes - require authentication */}
       {isLoading || !isAuthenticated ? (
         <Route path="/" component={Landing} />
       ) : (
@@ -40,7 +45,7 @@ function Router() {
           <Route path="/settings" component={Settings} />
         </>
       )}
-      <Route path="/public/notification/:id" component={() => import("./pages/PublicNotification")} />
+      
       <Route path="/not-found" component={NotFound} />
       <Route component={NotFound} />
     </Switch>

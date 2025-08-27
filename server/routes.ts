@@ -1697,6 +1697,57 @@ _Specifiek voor hulpdiensten: ${emergencyAccess}_`;
     }
   });
 
+  // Public notification endpoints (no authentication required)
+  app.get('/api/public/notifications/:id', async (req, res) => {
+    try {
+      const notification = await storage.getNotificationById(req.params.id);
+      if (!notification) {
+        return res.status(404).json({ message: "Notification not found" });
+      }
+      // Only return public-safe data
+      const publicNotification = {
+        id: notification.id,
+        title: notification.title,
+        description: notification.description,
+        location: notification.location,
+        startDate: notification.startDate,
+        endDate: notification.endDate,
+        workType: notification.workType,
+        status: notification.status,
+        alternativeRoute: notification.alternativeRoute,
+        specialNotes: notification.specialNotes,
+        emergencyServicesAccess: notification.emergencyServicesAccess,
+        latitude: notification.latitude,
+        longitude: notification.longitude,
+        source: notification.source,
+        createdAt: notification.createdAt,
+        updatedAt: notification.updatedAt
+      };
+      res.json(publicNotification);
+    } catch (error) {
+      console.error("Error fetching public notification:", error);
+      res.status(500).json({ message: "Failed to fetch notification" });
+    }
+  });
+
+  app.get('/api/public/notifications/:id/documents', async (req, res) => {
+    try {
+      const documents = await storage.getDocumentsByNotificationId(req.params.id);
+      // Only return public-safe document data
+      const publicDocuments = documents.map(doc => ({
+        id: doc.id,
+        name: doc.name,
+        originalName: doc.originalName,
+        size: doc.size,
+        createdAt: doc.createdAt
+      }));
+      res.json(publicDocuments);
+    } catch (error) {
+      console.error("Error fetching public documents:", error);
+      res.status(500).json({ message: "Failed to fetch documents" });
+    }
+  });
+
   // Email configuration endpoint
   app.post('/api/email/configure', async (req, res) => {
     try {
