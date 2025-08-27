@@ -74,6 +74,10 @@ export default function PublicNotification() {
     }
   };
 
+  const isPdf = (filename: string) => {
+    return filename.toLowerCase().endsWith('.pdf');
+  };
+
   return (
     <div className="min-h-screen bg-gray-50">
       <div className="bg-blue-600 text-white py-6">
@@ -84,9 +88,9 @@ export default function PublicNotification() {
       </div>
 
       <div className="container mx-auto px-4 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Main Content */}
-          <div className="lg:col-span-2 space-y-6">
+          <div className="space-y-6">
             {/* Notification Details */}
             <Card>
               <CardHeader>
@@ -100,15 +104,15 @@ export default function PublicNotification() {
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <h4 className="font-medium text-gray-700 mb-1">📍 Locatie</h4>
+                    <h4 className="font-medium text-gray-700 mb-1">Locatie</h4>
                     <p className="text-gray-900">{notification.location}</p>
                   </div>
                   <div>
-                    <h4 className="font-medium text-gray-700 mb-1">🔧 Type werkzaamheden</h4>
+                    <h4 className="font-medium text-gray-700 mb-1">Type werkzaamheden</h4>
                     <p className="text-gray-900">{notification.workType}</p>
                   </div>
                   <div>
-                    <h4 className="font-medium text-gray-700 mb-1">📅 Startdatum</h4>
+                    <h4 className="font-medium text-gray-700 mb-1">Startdatum</h4>
                     <p className="text-gray-900">
                       {new Date(notification.startDate).toLocaleDateString('nl-NL', {
                         weekday: 'long',
@@ -119,7 +123,7 @@ export default function PublicNotification() {
                     </p>
                   </div>
                   <div>
-                    <h4 className="font-medium text-gray-700 mb-1">📅 Einddatum</h4>
+                    <h4 className="font-medium text-gray-700 mb-1">Einddatum</h4>
                     <p className="text-gray-900">
                       {new Date(notification.endDate).toLocaleDateString('nl-NL', {
                         weekday: 'long',
@@ -133,7 +137,7 @@ export default function PublicNotification() {
 
                 {notification.description && (
                   <div>
-                    <h4 className="font-medium text-gray-700 mb-2">📝 Beschrijving</h4>
+                    <h4 className="font-medium text-gray-700 mb-2">Beschrijving</h4>
                     <p className="text-gray-900 bg-gray-50 p-3 rounded-md">
                       {notification.description}
                     </p>
@@ -142,7 +146,7 @@ export default function PublicNotification() {
 
                 {notification.alternativeRoute && (
                   <div>
-                    <h4 className="font-medium text-gray-700 mb-2">🔄 Alternatieve route</h4>
+                    <h4 className="font-medium text-gray-700 mb-2">Alternatieve route</h4>
                     <p className="text-gray-900 bg-blue-50 p-3 rounded-md border-l-4 border-blue-400">
                       {notification.alternativeRoute}
                     </p>
@@ -151,7 +155,7 @@ export default function PublicNotification() {
 
                 {notification.specialNotes && (
                   <div>
-                    <h4 className="font-medium text-gray-700 mb-2">⚠️ Bijzonderheden</h4>
+                    <h4 className="font-medium text-gray-700 mb-2">Bijzonderheden</h4>
                     <p className="text-gray-900 bg-yellow-50 p-3 rounded-md border-l-4 border-yellow-400">
                       {notification.specialNotes}
                     </p>
@@ -160,7 +164,7 @@ export default function PublicNotification() {
 
                 {notification.emergencyServicesAccess && (
                   <div>
-                    <h4 className="font-medium text-gray-700 mb-2">🚑 Hulpdiensten</h4>
+                    <h4 className="font-medium text-gray-700 mb-2">Hulpdiensten</h4>
                     <p className="text-gray-900 bg-green-50 p-3 rounded-md border-l-4 border-green-400">
                       {notification.emergencyServicesAccess}
                     </p>
@@ -173,34 +177,49 @@ export default function PublicNotification() {
             {documents && documents.length > 0 && (
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center">
-                    <i className="fas fa-file-alt mr-2"></i>
-                    Documenten
-                  </CardTitle>
+                  <CardTitle>Documenten</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-3">
                     {documents.map((doc: any) => (
-                      <div key={doc.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-md">
-                        <div className="flex items-center">
-                          <i className="fas fa-download mr-3 text-blue-500"></i>
-                          <div>
-                            <p className="font-medium text-gray-900">{doc.originalName || doc.name}</p>
-                            {doc.size && (
-                              <p className="text-sm text-gray-500">
-                                {Math.round(parseInt(doc.size) / 1024)} KB
-                              </p>
-                            )}
+                      <div key={doc.id}>
+                        {isPdf(doc.originalName || doc.name) ? (
+                          // Direct PDF viewer
+                          <div className="border rounded-md overflow-hidden">
+                            <div className="bg-gray-100 p-2 border-b">
+                              <p className="font-medium text-gray-900">{doc.originalName || doc.name}</p>
+                              {doc.size && (
+                                <p className="text-sm text-gray-500">
+                                  {Math.round(parseInt(doc.size) / 1024)} KB
+                                </p>
+                              )}
+                            </div>
+                            <iframe
+                              src={`/d/${doc.id}`}
+                              className="w-full h-96"
+                              title={doc.originalName || doc.name}
+                            />
                           </div>
-                        </div>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => window.open(`/d/${doc.id}`, '_blank')}
-                        >
-                          <i className="fas fa-download mr-1"></i>
-                          Download
-                        </Button>
+                        ) : (
+                          // Regular download for non-PDF files
+                          <div className="flex items-center justify-between p-3 bg-gray-50 rounded-md">
+                            <div>
+                              <p className="font-medium text-gray-900">{doc.originalName || doc.name}</p>
+                              {doc.size && (
+                                <p className="text-sm text-gray-500">
+                                  {Math.round(parseInt(doc.size) / 1024)} KB
+                                </p>
+                              )}
+                            </div>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => window.open(`/d/${doc.id}`, '_blank')}
+                            >
+                              Download
+                            </Button>
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -209,28 +228,24 @@ export default function PublicNotification() {
             )}
           </div>
 
-          {/* Sidebar with Map */}
-          <div className="lg:col-span-1">
+          {/* Sidebar with Larger Map */}
+          <div>
             <Card className="sticky top-6">
               <CardHeader>
-                <CardTitle className="flex items-center">
-                  <i className="fas fa-map-marker-alt mr-2"></i>
-                  Locatie op kaart
-                </CardTitle>
+                <CardTitle>Locatie op kaart</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="h-64 rounded-md overflow-hidden">
+                <div className="h-96 rounded-md overflow-hidden">
                   <MapComponent 
                     notifications={[notification]}
-                    onMapClick={() => {}}
-                    onLocationUpdate={() => {}}
-                    selectedMarkerType="workSite"
-                    showMarkerControls={false}
+                    className="w-full h-full"
+                    enableLineDrawing={false}
+                    enableManualMarkers={false}
                   />
                 </div>
                 {notification.latitude && notification.longitude && (
                   <div className="mt-3 text-sm text-gray-600">
-                    <p>📍 Coördinaten:</p>
+                    <p>Coördinaten:</p>
                     <p className="font-mono">
                       {parseFloat(notification.latitude).toFixed(6)}, {parseFloat(notification.longitude).toFixed(6)}
                     </p>
@@ -242,7 +257,7 @@ export default function PublicNotification() {
             {/* Quick Info */}
             <Card className="mt-6">
               <CardHeader>
-                <CardTitle className="text-sm">ℹ️ Melding informatie</CardTitle>
+                <CardTitle className="text-sm">Melding informatie</CardTitle>
               </CardHeader>
               <CardContent className="text-sm space-y-2">
                 <div className="flex justify-between">
