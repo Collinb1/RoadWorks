@@ -124,23 +124,10 @@ export default function Dashboard() {
     <Layout>
       <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
         {/* Page Header */}
-        <div className="flex justify-between items-center mb-8">
+        <div className="mb-8">
           <div>
             <h1 className="text-3xl font-bold text-gray-900" data-testid="text-page-title">Dashboard</h1>
             <p className="mt-2 text-gray-600">Overzicht van alle wegwerkzaamheden en meldingen</p>
-          </div>
-          <div className="flex gap-2">
-            {/* Manual update button - now optional since auto-update runs on load */}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => updateExpiredMutation.mutate()}
-              disabled={updateExpiredMutation.isPending}
-              className="text-muted-foreground hover:text-foreground"
-            >
-              <i className="fas fa-sync mr-2"></i>
-              {updateExpiredMutation.isPending ? "Bijwerken..." : "Handmatig Bijwerken"}
-            </Button>
           </div>
         </div>
 
