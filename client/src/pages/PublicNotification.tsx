@@ -123,7 +123,7 @@ export default function PublicNotification() {
               <img 
                 src="/rav-fl-gv-logo-new.png" 
                 alt="RAV FL&GV Logo" 
-                className="h-16 w-auto"
+                className="h-20 w-auto"
                 onError={(e) => {
                   console.error('RAV FL&GV logo failed to load, trying fallback');
                   e.currentTarget.src = "/rav-fl-gv-logo.png";
