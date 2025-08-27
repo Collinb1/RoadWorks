@@ -14,7 +14,7 @@ L.Icon.Default.mergeOptions({
 });
 
 // Custom markers voor verschillende statussen
-const createCustomIcon = (status: string) => {
+const createCustomIcon = (status: string, isConstructionSite: boolean = false) => {
   const colors = {
     'active': '#ef4444',
     'planned': '#3b82f6',
@@ -23,6 +23,30 @@ const createCustomIcon = (status: string) => {
   };
 
   const color = colors[status as keyof typeof colors] || colors.default;
+
+  // Wegwerk hekje icoon voor werkzaamheden
+  if (isConstructionSite) {
+    return L.divIcon({
+      html: `<div style="
+        width: 28px; 
+        height: 28px; 
+        background-color: ${color}; 
+        border: 2px solid white; 
+        border-radius: 6px; 
+        box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 14px;
+        font-weight: bold;
+        ${status === 'active' ? 'animation: pulse 2s infinite;' : ''}
+      ">🚧</div>`,
+      className: 'construction-marker',
+      iconSize: [28, 28],
+      iconAnchor: [14, 14]
+    });
+  }
 
   return L.divIcon({
     html: `<div style="
@@ -291,7 +315,7 @@ export default function MapComponent({
               <Marker
                 key={notification.id || index}
                 position={[lat, lng]}
-                icon={createCustomIcon(notification.status || 'active')}
+                icon={createCustomIcon(notification.status || 'active', true)}
                 data-testid={`map-marker-${notification.id}`}
               >
                 <Popup>
@@ -319,17 +343,23 @@ export default function MapComponent({
               position={[selectedCoordinates.lat, selectedCoordinates.lng]}
               icon={L.divIcon({
                 html: `<div style="
-                  width: 16px; 
-                  height: 16px; 
+                  width: 32px; 
+                  height: 32px; 
                   background-color: #10b981; 
-                  border: 2px solid white; 
-                  border-radius: 50%; 
-                  box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+                  border: 3px solid white; 
+                  border-radius: 8px; 
+                  box-shadow: 0 3px 8px rgba(0,0,0,0.4);
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  color: white;
+                  font-size: 16px;
+                  font-weight: bold;
                   animation: pulse 2s infinite;
-                "></div>`,
-                className: 'selected-marker',
-                iconSize: [16, 16],
-                iconAnchor: [8, 8]
+                ">🚧</div>`,
+                className: 'selected-construction-marker',
+                iconSize: [32, 32],
+                iconAnchor: [16, 16]
               })}
               data-testid="selected-location-marker"
             >
@@ -373,7 +403,7 @@ export default function MapComponent({
         {onMapClick && !isDrawingLine && (
           <div className="absolute bottom-2 left-2 text-xs text-gray-600 bg-white/90 px-3 py-2 rounded-lg shadow z-[1000]">
             <i className="fas fa-mouse-pointer mr-1"></i>
-            Klik om locatie te selecteren
+            Klik om werklocatie handmatig aan te passen
           </div>
         )}
         
