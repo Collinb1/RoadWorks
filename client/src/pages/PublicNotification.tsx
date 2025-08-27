@@ -5,7 +5,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import MapComponent from "@/components/MapComponent";
 import { useMemo } from "react";
-const ravLogo = "/rav-fl-gv-logo.png";
 
 export default function PublicNotification() {
   const { id } = useParams();
@@ -103,7 +102,16 @@ export default function PublicNotification() {
         <div className="container mx-auto px-4">
           <div className="flex items-center justify-start">
             <div className="flex items-center space-x-4">
-              <img src={ravLogo} alt="RAV FL&GV" className="h-16 w-auto" />
+              <img 
+                src="/rav-fl-gv-logo.png" 
+                alt="RAV FL&GV Logo" 
+                className="h-16 w-auto"
+                onError={(e) => {
+                  console.error('Logo failed to load:', e);
+                  e.currentTarget.style.display = 'none';
+                }}
+                onLoad={() => console.log('Logo loaded successfully')}
+              />
               <div className="text-left">
                 <h1 className="text-2xl font-bold text-gray-900">Bereikbaarheid</h1>
                 <p className="text-lg text-gray-700">Gooi en Vechtstreek</p>
