@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import MapComponent from "@/components/MapComponent";
 import { useMemo } from "react";
-const bereikbaarheidLogo = "/assets/bereikbaarheid-logo.png";
+const bereikbaarheidLogo = "/bereikbaarheid-logo.png";
 
 export default function PublicNotification() {
   const { id } = useParams();
@@ -207,13 +207,46 @@ export default function PublicNotification() {
                   <CardTitle>Documenten</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-3">
+                  <div className="space-y-4">
                     {documents.map((doc: any) => (
                       <div key={doc.id}>
                         {isPdf(doc.originalName || doc.name) ? (
-                          // Direct PDF viewer
-                          <div className="border rounded-md overflow-hidden">
-                            <div className="bg-gray-100 p-2 border-b">
+                          // Direct PDF viewer with better sizing
+                          <div className="border rounded-md overflow-hidden bg-white shadow-sm">
+                            <div className="bg-gray-100 p-3 border-b flex items-center justify-between">
+                              <div>
+                                <p className="font-medium text-gray-900">{doc.originalName || doc.name}</p>
+                                {doc.size && (
+                                  <p className="text-sm text-gray-500">
+                                    {Math.round(parseInt(doc.size) / 1024)} KB
+                                  </p>
+                                )}
+                              </div>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => window.open(`/d/${doc.id}`, '_blank')}
+                              >
+                                <i className="fas fa-external-link-alt mr-2"></i>
+                                Volledig scherm
+                              </Button>
+                            </div>
+                            <div className="relative">
+                              <iframe
+                                src={`/d/${doc.id}`}
+                                className="w-full h-[600px] border-0"
+                                title={doc.originalName || doc.name}
+                                style={{ minHeight: '600px' }}
+                              />
+                            </div>
+                          </div>
+                        ) : doc.originalName?.toLowerCase().endsWith('.jpg') || 
+                              doc.originalName?.toLowerCase().endsWith('.jpeg') || 
+                              doc.originalName?.toLowerCase().endsWith('.png') || 
+                              doc.originalName?.toLowerCase().endsWith('.gif') ? (
+                          // Image viewer
+                          <div className="border rounded-md overflow-hidden bg-white shadow-sm">
+                            <div className="bg-gray-100 p-3 border-b">
                               <p className="font-medium text-gray-900">{doc.originalName || doc.name}</p>
                               {doc.size && (
                                 <p className="text-sm text-gray-500">
@@ -221,28 +254,36 @@ export default function PublicNotification() {
                                 </p>
                               )}
                             </div>
-                            <iframe
-                              src={`/d/${doc.id}`}
-                              className="w-full h-96"
-                              title={doc.originalName || doc.name}
-                            />
+                            <div className="p-4 text-center">
+                              <img
+                                src={`/d/${doc.id}`}
+                                alt={doc.originalName || doc.name}
+                                className="max-w-full max-h-96 mx-auto rounded-md shadow-sm"
+                              />
+                            </div>
                           </div>
                         ) : (
-                          // Regular download for non-PDF files
-                          <div className="flex items-center justify-between p-3 bg-gray-50 rounded-md">
-                            <div>
-                              <p className="font-medium text-gray-900">{doc.originalName || doc.name}</p>
-                              {doc.size && (
-                                <p className="text-sm text-gray-500">
-                                  {Math.round(parseInt(doc.size) / 1024)} KB
-                                </p>
-                              )}
+                          // Regular download for other file types
+                          <div className="flex items-center justify-between p-4 bg-gray-50 rounded-md border">
+                            <div className="flex items-center space-x-3">
+                              <div className="flex-shrink-0">
+                                <i className="fas fa-file-alt text-2xl text-gray-400"></i>
+                              </div>
+                              <div>
+                                <p className="font-medium text-gray-900">{doc.originalName || doc.name}</p>
+                                {doc.size && (
+                                  <p className="text-sm text-gray-500">
+                                    {Math.round(parseInt(doc.size) / 1024)} KB
+                                  </p>
+                                )}
+                              </div>
                             </div>
                             <Button
                               variant="outline"
                               size="sm"
                               onClick={() => window.open(`/d/${doc.id}`, '_blank')}
                             >
+                              <i className="fas fa-download mr-2"></i>
                               Download
                             </Button>
                           </div>
