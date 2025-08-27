@@ -15,6 +15,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import MapComponent from "@/components/MapComponent";
+import GeocodingService from "@/lib/geocoding";
 import { ObjectUploader } from "@/components/ObjectUploader";
 import type { Notification, Document } from "@shared/schema";
 
@@ -85,6 +86,8 @@ export default function EditNotification() {
   const [, setLocation] = useLocation();
   const [selectedCoordinates, setSelectedCoordinates] = useState<{ lat: number; lng: number } | null>(null);
   const [roadLines, setRoadLines] = useState<Array<{ id: string; coordinates: [number, number][]; description?: string }>>([]);
+  const [addressSearch, setAddressSearch] = useState("");
+  const [isGeocoding, setIsGeocoding] = useState(false);
 
   const handleLineAdd = (coordinates: [number, number][]) => {
     // Convert coordinates to the road line format
@@ -189,6 +192,48 @@ export default function EditNotification() {
     setSelectedCoordinates(coordinates);
     form.setValue("latitude", coordinates.lat.toString());
     form.setValue("longitude", coordinates.lng.toString());
+  };
+
+  const handleAddressSearch = async () => {
+    if (!addressSearch.trim()) {
+      toast({
+        title: "Fout",
+        description: "Voer een adres in om te zoeken",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsGeocoding(true);
+    try {
+      const result = await GeocodingService.geocodeAddress(addressSearch);
+      
+      if (result) {
+        setSelectedCoordinates({ lat: result.lat, lng: result.lng });
+        form.setValue("latitude", result.lat.toString());
+        form.setValue("longitude", result.lng.toString());
+        
+        toast({
+          title: "Adres gevonden!",
+          description: `Coördinaten: ${result.lat.toFixed(6)}, ${result.lng.toFixed(6)}`,
+        });
+      } else {
+        toast({
+          title: "Adres niet gevonden",
+          description: "Controleer het adres en probeer het opnieuw",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error('Geocoding error:', error);
+      toast({
+        title: "Fout bij zoeken",
+        description: "Er is een fout opgetreden bij het zoeken naar het adres",
+        variant: "destructive",
+      });
+    } finally {
+      setIsGeocoding(false);
+    }
   };
 
   if (isLoading) {
@@ -559,6 +604,39 @@ export default function EditNotification() {
                 <CardTitle>Locatie op Kaart</CardTitle>
               </CardHeader>
               <CardContent>
+                {/* Address Search */}
+                <div className="mb-4 space-y-2">
+                  <label className="text-sm font-medium">Zoek op adres</label>
+                  <div className="flex gap-2">
+                    <Input
+                      placeholder="Bijv. Hoofdstraat 123, Amsterdam"
+                      value={addressSearch}
+                      onChange={(e) => setAddressSearch(e.target.value)}
+                      onKeyPress={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleAddressSearch();
+                        }
+                      }}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={handleAddressSearch}
+                      disabled={isGeocoding}
+                    >
+                      {isGeocoding ? (
+                        <i className="fas fa-spinner fa-spin"></i>
+                      ) : (
+                        <i className="fas fa-search"></i>
+                      )}
+                    </Button>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Voer een adres in om automatisch de coördinaten te vinden
+                  </p>
+                </div>
+
                 <div className="h-64 rounded-lg overflow-hidden">
                   <MapComponent
                     onMapClick={handleMapClick}

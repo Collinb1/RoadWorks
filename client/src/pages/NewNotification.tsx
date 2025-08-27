@@ -15,6 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import MapComponent from "@/components/MapComponent";
 import { ObjectUploader } from "@/components/ObjectUploader";
+import GeocodingService from "@/lib/geocoding";
 
 const notificationSchema = z.object({
   title: z.string().min(1, "Titel is verplicht"),
@@ -34,6 +35,8 @@ export default function NewNotification() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [selectedCoordinates, setSelectedCoordinates] = useState<{ lat: number; lng: number } | null>(null);
+  const [addressSearch, setAddressSearch] = useState("");
+  const [isGeocoding, setIsGeocoding] = useState(false);
 
   const form = useForm<z.infer<typeof notificationSchema>>({
     resolver: zodResolver(notificationSchema),
@@ -93,12 +96,43 @@ export default function NewNotification() {
     setSelectedCoordinates(coordinates);
     form.setValue("latitude", coordinates.lat.toString());
     form.setValue("longitude", coordinates.lng.toString());
-    
+
     // Show confirmation toast
     toast({
       title: "Locatie geselecteerd",
       description: `Coördinaten: ${coordinates.lat.toFixed(6)}, ${coordinates.lng.toFixed(6)}`,
     });
+  };
+
+  const handleAddressSearch = async () => {
+    if (!addressSearch) {
+      toast({ title: "Fout", description: "Voer een adres in om te zoeken.", variant: "destructive" });
+      return;
+    }
+
+    setIsGeocoding(true);
+    try {
+      const coords = await GeocodingService.forwardGeocode(addressSearch);
+      if (coords && coords.length > 0) {
+        const { lat, lon } = coords[0];
+        setSelectedCoordinates({ lat, lng: lon });
+        form.setValue("latitude", lat.toString());
+        form.setValue("longitude", lon.toString());
+        form.setValue("location", addressSearch); // Set location input to the searched address
+
+        toast({
+          title: "Locatie gevonden",
+          description: `Coördinaten: ${lat.toFixed(6)}, ${lon.toFixed(6)}`,
+        });
+      } else {
+        toast({ title: "Niet gevonden", description: "Het opgegeven adres kon niet worden gevonden.", variant: "destructive" });
+      }
+    } catch (error) {
+      console.error("Geocoding error:", error);
+      toast({ title: "Fout bij geocoding", description: "Er is een probleem opgetreden bij het zoeken naar de locatie.", variant: "destructive" });
+    } finally {
+      setIsGeocoding(false);
+    }
   };
 
   const workTypes = [
@@ -334,6 +368,39 @@ export default function NewNotification() {
                 <CardTitle>Locatie op Kaart</CardTitle>
               </CardHeader>
               <CardContent>
+                {/* Address Search */}
+                <div className="mb-4 space-y-2">
+                  <label className="text-sm font-medium">Zoek op adres</label>
+                  <div className="flex gap-2">
+                    <Input
+                      placeholder="Bijv. Hoofdstraat 123, Amsterdam"
+                      value={addressSearch}
+                      onChange={(e) => setAddressSearch(e.target.value)}
+                      onKeyPress={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleAddressSearch();
+                        }
+                      }}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={handleAddressSearch}
+                      disabled={isGeocoding}
+                    >
+                      {isGeocoding ? (
+                        <i className="fas fa-spinner fa-spin"></i>
+                      ) : (
+                        <i className="fas fa-search"></i>
+                      )}
+                    </Button>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Voer een adres in om automatisch de coördinaten te vinden
+                  </p>
+                </div>
+
                 <div className="h-64 rounded-lg overflow-hidden">
                   <MapComponent
                     onMapClick={handleMapClick}
@@ -341,8 +408,15 @@ export default function NewNotification() {
                   />
                 </div>
                 <p className="text-sm text-muted-foreground mt-2">
-                  Klik op de kaart om de locatie van de werkzaamheden aan te geven
+                  Klik op de kaart om de locatie van de werkzaamheden aan te passen
                 </p>
+                {selectedCoordinates && (
+                  <div className="mt-3 text-sm text-muted-foreground">
+                    <p>Geselecteerde coördinaten:</p>
+                    <p>Breedtegraad: {selectedCoordinates.lat.toFixed(6)}</p>
+                    <p>Lengtegraad: {selectedCoordinates.lng.toFixed(6)}</p>
+                  </div>
+                )}
               </CardContent>
             </Card>
 
