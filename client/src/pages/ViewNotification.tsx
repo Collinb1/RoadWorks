@@ -403,7 +403,7 @@ export default function ViewNotification() {
                       selectedCoordinates={coordinates}
                       notifications={[notification]}
                       manualMarkers={manualMarkers}
-                      enableManualMarkers={true}
+                      enableManualMarkers={false}
                       className="w-full h-full rounded-lg"
                       onMapClick={(coords) => {
                         setGeocodedCoordinates(coords);
@@ -413,20 +413,6 @@ export default function ViewNotification() {
                           longitude: coords.lng.toString()
                         });
                       }}
-                      onMarkerAdd={(marker) => {
-                        const newMarker: ManualMarker = {
-                          id: `marker-${Date.now()}-${Math.random()}`,
-                          coordinates: marker.coordinates,
-                          description: marker.description || "Handmatige marker",
-                          icon: marker.type
-                        };
-                        setManualMarkers(prev => [...prev, newMarker]);
-                        toast({
-                          title: "Marker toegevoegd",
-                          description: `${marker.description} is toegevoegd op de kaart`,
-                        });
-                      }}
-                      onMarkerRemove={handleMarkerRemove}
                     />
                   </div>
                   <div className="mt-3 text-sm text-muted-foreground">
