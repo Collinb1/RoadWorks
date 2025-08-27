@@ -109,7 +109,7 @@ export default function MapComponent({
   onLineComplete
 }: MapComponentProps) {
   const mapRef = useRef<any>(null);
-  const [mapCenter] = useState<[number, number]>([52.3676, 4.9041]); // Amsterdam center
+  const [mapCenter] = useState<[number, number]>([52.3676, 4.9041]); // Amsterdam center - always fixed
   const [isDrawingLine, setIsDrawingLine] = useState(false);
 
   // Fetch notifications for map markers if not provided
@@ -132,17 +132,8 @@ export default function MapComponent({
   
   console.log(`MapComponent: Valid notifications with coordinates: ${validNotifications.length}`);
   
-  // If no valid notifications, add a test marker for Amsterdam
-  const testNotifications = validNotifications.length === 0 ? [{
-    id: 'test-marker',
-    title: 'Test Locatie Amsterdam',
-    location: 'Amsterdam Centrum',
-    status: 'active',
-    latitude: '52.3676',
-    longitude: '4.9041'
-  }] : [];
-  
-  const allNotifications = [...displayNotifications, ...testNotifications];
+  // Use only the actual notifications with valid coordinates
+  const allNotifications = validNotifications;
 
   const handleExportMap = async () => {
     try {
@@ -206,7 +197,7 @@ export default function MapComponent({
       <div className="relative w-full h-full rounded-lg overflow-hidden">
         <MapContainer
           center={mapCenter}
-          zoom={11}
+          zoom={12}
           scrollWheelZoom={true}
           className="w-full h-full z-0"
           ref={mapRef}
