@@ -118,18 +118,9 @@ function ExistingDocuments({ notificationId }: { notificationId?: string }) {
 }
 
 const notificationSchema = z.object({
-  title: z.string().min(1, "Titel is verplicht"),
-  description: z.string().optional(),
   location: z.string().min(1, "Locatie is verplicht"),
-  startDate: z.string().min(1, "Startdatum is verplicht"),
-  endDate: z.string().min(1, "Einddatum is verplicht"),
-  workType: z.string().min(1, "Soort werkzaamheden is verplicht"),
-  alternativeRoute: z.string().optional(),
-  specialNotes: z.string().optional(),
-  emergencyServicesAccess: z.string().default(""),
   latitude: z.string().optional(),
   longitude: z.string().optional(),
-  status: z.string().optional(),
 });
 
 export default function EditNotification() {
@@ -159,39 +150,18 @@ export default function EditNotification() {
   const form = useForm<z.infer<typeof notificationSchema>>({
     resolver: zodResolver(notificationSchema),
     defaultValues: {
-      title: "",
-      description: "",
       location: "",
-      startDate: "",
-      endDate: "",
-      workType: "",
-      alternativeRoute: "",
-      specialNotes: "",
-      emergencyServicesAccess: "",
       latitude: "",
       longitude: "",
-      status: "active",
     },
   });
 
   useEffect(() => {
     if (notification) {
-      const startDate = notification.startDate ? new Date(notification.startDate).toISOString().slice(0, 16) : "";
-      const endDate = notification.endDate ? new Date(notification.endDate).toISOString().slice(0, 16) : "";
-
       form.reset({
-        title: notification.title || "",
-        description: notification.description || "",
         location: notification.location || "",
-        startDate,
-        endDate,
-        workType: notification.workType || "",
-        alternativeRoute: notification.alternativeRoute || "",
-        specialNotes: notification.specialNotes || "",
-        emergencyServicesAccess: notification.emergencyServicesAccess ?? "",
         latitude: notification.latitude || "",
         longitude: notification.longitude || "",
-        status: notification.status || "active",
       });
 
       if (notification.latitude && notification.longitude) {
@@ -200,20 +170,15 @@ export default function EditNotification() {
           lng: parseFloat(notification.longitude)
         });
       }
-
-      // Remove route initialization since it's not part of the notification schema
     }
   }, [notification, form]);
 
   const updateNotificationMutation = useMutation({
     mutationFn: async (data: z.infer<typeof notificationSchema>) => {
       const formattedData = {
-        ...data,
-        startDate: new Date(data.startDate).toISOString(),
-        endDate: new Date(data.endDate).toISOString(),
+        location: data.location,
         latitude: data.latitude || selectedCoordinates?.lat?.toString(),
         longitude: data.longitude || selectedCoordinates?.lng?.toString(),
-        // Remove route field since it's not part of the notification schema
       };
 
       return await apiRequest("PUT", `/api/notifications/${id}`, formattedData);
@@ -347,8 +312,8 @@ export default function EditNotification() {
               Terug naar melding
             </Button>
           </div>
-          <h1 className="text-3xl font-bold text-gray-900">Melding bewerken</h1>
-          <p className="mt-2 text-gray-600">Pas de gegevens van de wegwerkzaamheden aan</p>
+          <h1 className="text-3xl font-bold text-gray-900">Locatie aanpassen</h1>
+          <p className="mt-2 text-gray-600">Pas de locatie van de wegwerkzaamheden aan</p>
         </div>
 
         {/* Map Section - Full Width */}
@@ -411,25 +376,11 @@ export default function EditNotification() {
           {/* Form */}
           <Card>
             <CardHeader>
-              <CardTitle>Melding Details</CardTitle>
+              <CardTitle>Locatie Aanpassen</CardTitle>
             </CardHeader>
             <CardContent>
               <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                  <FormField
-                    control={form.control}
-                    name="title"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Titel *</FormLabel>
-                        <FormControl>
-                          <Input placeholder="Bijv. Wegwerkzaamheden Hoofdstraat" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
                   <FormField
                     control={form.control}
                     name="location"
@@ -438,156 +389,6 @@ export default function EditNotification() {
                         <FormLabel>Locatie *</FormLabel>
                         <FormControl>
                           <Input placeholder="Bijv. Hoofdstraat 120-150, Amsterdam" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="workType"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Soort Werkzaamheden *</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value}>
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Selecteer soort werkzaamheden" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {workTypes.map((type) => (
-                              <SelectItem key={type.value} value={type.value}>
-                                {type.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="status"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Status *</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value}>
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Selecteer status" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            <SelectItem value="active">Actief</SelectItem>
-                            <SelectItem value="planned">Gepland</SelectItem>
-                            <SelectItem value="completed">Voltooid</SelectItem>
-                            <SelectItem value="cancelled">Geannuleerd</SelectItem>
-                            <SelectItem value="reviewing">Beoordelen</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <FormField
-                      control={form.control}
-                      name="startDate"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Startdatum *</FormLabel>
-                          <FormControl>
-                            <Input type="datetime-local" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="endDate"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Einddatum *</FormLabel>
-                          <FormControl>
-                            <Input type="datetime-local" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-
-                  <FormField
-                    control={form.control}
-                    name="description"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Beschrijving</FormLabel>
-                        <FormControl>
-                          <Textarea
-                            placeholder="Uitgebreide beschrijving van de werkzaamheden"
-                            className="min-h-[100px]"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="alternativeRoute"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Alternatieve Route</FormLabel>
-                        <FormControl>
-                          <Textarea
-                            placeholder="Beschrijf de alternatieve route voor verkeer"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="specialNotes"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Bijzonderheden</FormLabel>
-                        <FormControl>
-                          <Textarea
-                            placeholder="Bijv. éénrichtingsafsluiting, alleen voor fietsers toegankelijk, hinder voor OV"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="emergencyServicesAccess"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Toegang hulpdiensten</FormLabel>
-                        <FormControl>
-                          <Textarea
-                            placeholder="Beschrijf de toegankelijkheid voor nood- en hulpdiensten (bijv. 'Volledige toegang via parallelweg' of 'Geen toegang tussen 09:00-17:00')"
-                            {...field}
-                            data-testid="textarea-emergency-access"
-                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -615,7 +416,7 @@ export default function EditNotification() {
                       ) : (
                         <>
                           <i className="fas fa-save mr-2"></i>
-                          Wijzigingen Opslaan
+                          Locatie Opslaan
                         </>
                       )}
                     </Button>
