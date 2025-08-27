@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
+import MapComponent from "@/components/MapComponent";
 import type { Notification } from "@shared/schema";
 
 export default function Notifications() {
@@ -236,6 +237,57 @@ export default function Notifications() {
           </CardContent>
         </Card>
 
+        {/* Map Overview */}
+        <Card className="mb-4">
+          <CardHeader>
+            <CardTitle className="flex items-center justify-between">
+              <div className="flex items-center">
+                <i className="fas fa-map text-blue-500 mr-2"></i>
+                Kaart Overzicht
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setLocation("/map")}
+              >
+                <i className="fas fa-expand-arrows-alt mr-2"></i>
+                Volledige kaart
+              </Button>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {notifications.some(n => n.latitude && n.longitude) ? (
+              <div className="h-64 rounded-lg overflow-hidden">
+                <MapComponent
+                  notifications={notifications.filter(n => n.latitude && n.longitude)}
+                  className="w-full h-full"
+                />
+              </div>
+            ) : (
+              <div className="h-64 flex items-center justify-center bg-gray-50 rounded-lg border-2 border-dashed border-gray-300">
+                <div className="text-center">
+                  <i className="fas fa-map-marker-alt text-4xl text-gray-400 mb-3"></i>
+                  <p className="text-gray-600 mb-2">Geen locaties beschikbaar</p>
+                  <p className="text-sm text-gray-500 mb-4">
+                    Voeg locaties toe aan je meldingen om ze op de kaart te zien
+                  </p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setLocation("/map")}
+                  >
+                    <i className="fas fa-plus mr-2"></i>
+                    Naar kaart pagina
+                  </Button>
+                </div>
+              </div>
+            )}
+            <div className="mt-3 text-sm text-muted-foreground">
+              {notifications.filter(n => n.latitude && n.longitude).length} van {notifications.length} meldingen hebben een locatie
+            </div>
+          </CardContent>
+        </Card>
+
         {notifications.length > 0 && (
           <Card className="mb-4">
             <CardContent className="p-4">
@@ -331,7 +383,18 @@ export default function Notifications() {
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-sm text-muted-foreground mb-4">
                         <div className="flex items-center">
                           <i className="fas fa-map-marker-alt mr-2 text-red-500"></i>
-                          {notification.location}
+                          <span className="flex-1">{notification.location}</span>
+                          {notification.latitude && notification.longitude ? (
+                            <Badge variant="outline" className="ml-2 text-xs bg-green-50 text-green-700 border-green-200">
+                              <i className="fas fa-map mr-1"></i>
+                              Op kaart
+                            </Badge>
+                          ) : (
+                            <Badge variant="outline" className="ml-2 text-xs bg-orange-50 text-orange-700 border-orange-200">
+                              <i className="fas fa-map-marker-alt mr-1"></i>
+                              Geen locatie
+                            </Badge>
+                          )}
                         </div>
                         <div className="flex items-center">
                           <i className="fas fa-calendar mr-2 text-blue-500"></i>
