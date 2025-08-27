@@ -102,10 +102,10 @@ export default function PublicNotification() {
     <div className="min-h-screen bg-white">
       <div className="bg-white border-b-2 border-blue-600 py-6">
         <div className="container mx-auto px-4">
-          <div className="flex items-center justify-end">
+          <div className="flex items-center justify-start">
             <div className="flex items-center space-x-4">
               <img src={bereikbaarheidLogo} alt="Bereikbaarheid Gooi en Vechtstreek" className="h-20 w-auto" />
-              <div className="text-right">
+              <div className="text-left">
                 <h1 className="text-2xl font-bold text-gray-900">Bereikbaarheid</h1>
                 <p className="text-lg text-gray-700">Gooi en Vechtstreek</p>
               </div>
