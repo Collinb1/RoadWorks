@@ -25,6 +25,7 @@ function Router() {
     <Switch>
       {/* Public routes - accessible without authentication */}
       <Route path="/public/notification/:id" component={PublicNotification} />
+      <Route path="/notification/:id" component={PublicNotification} />
       
       {/* Protected routes - require authentication */}
       {isLoading || !isAuthenticated ? (
