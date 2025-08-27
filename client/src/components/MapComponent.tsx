@@ -109,7 +109,6 @@ export default function MapComponent({
   onLineComplete
 }: MapComponentProps) {
   const mapRef = useRef<any>(null);
-  const [mapCenter] = useState<[number, number]>([52.3676, 4.9041]); // Amsterdam center - always fixed
   const [isDrawingLine, setIsDrawingLine] = useState(false);
 
   // Fetch notifications for map markers if not provided
@@ -123,7 +122,7 @@ export default function MapComponent({
   console.log(`MapComponent: Total notifications: ${displayNotifications.length}`);
   console.log('MapComponent: Notifications data:', displayNotifications);
   
-  // Add test marker if no valid notifications have coordinates
+  // Filter notifications with valid coordinates
   const validNotifications = displayNotifications.filter(n => 
     n.latitude && n.longitude && 
     !isNaN(parseFloat(n.latitude)) && 
@@ -132,7 +131,28 @@ export default function MapComponent({
   
   console.log(`MapComponent: Valid notifications with coordinates: ${validNotifications.length}`);
   
-  // Use only the actual notifications with valid coordinates
+  // Calculate map center based on available data
+  const calculateMapCenter = (): [number, number] => {
+    // If there are selected coordinates, use those
+    if (selectedCoordinates) {
+      return [selectedCoordinates.lat, selectedCoordinates.lng];
+    }
+    
+    // If there are valid notifications with coordinates, center on the first one
+    if (validNotifications.length > 0) {
+      const firstNotification = validNotifications[0];
+      const lat = typeof firstNotification.latitude === 'string' ? 
+        parseFloat(firstNotification.latitude) : firstNotification.latitude;
+      const lng = typeof firstNotification.longitude === 'string' ? 
+        parseFloat(firstNotification.longitude) : firstNotification.longitude;
+      return [lat, lng];
+    }
+    
+    // Default to Amsterdam center
+    return [52.3676, 4.9041];
+  };
+
+  const mapCenter = calculateMapCenter();
   const allNotifications = validNotifications;
 
   const handleExportMap = async () => {
