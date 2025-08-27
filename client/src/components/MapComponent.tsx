@@ -231,10 +231,13 @@ export default function MapComponent({
           {displayNotifications && displayNotifications.map((notification: any, index: number) => {
             if (!notification.latitude || !notification.longitude) return null;
 
-            const lat = parseFloat(notification.latitude);
-            const lng = parseFloat(notification.longitude);
+            const lat = typeof notification.latitude === 'string' ? parseFloat(notification.latitude) : notification.latitude;
+            const lng = typeof notification.longitude === 'string' ? parseFloat(notification.longitude) : notification.longitude;
 
-            if (isNaN(lat) || isNaN(lng)) return null;
+            if (isNaN(lat) || isNaN(lng)) {
+              console.warn(`Invalid coordinates for notification ${notification.id}:`, { lat: notification.latitude, lng: notification.longitude });
+              return null;
+            }
 
             return (
               <Marker
