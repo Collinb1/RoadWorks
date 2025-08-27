@@ -33,9 +33,18 @@ export default function PublicNotification() {
     refetchOnWindowFocus: false,
   });
 
-  // Memoize notification array to prevent MapComponent re-renders
+  // Memoize notification array with proper coordinates for MapComponent
   const notificationArray = useMemo(() => {
-    return notification ? [notification] : [];
+    if (!notification) return [];
+    
+    // Ensure the notification has the required coordinates for MapComponent
+    const notificationWithCoords = {
+      ...notification,
+      latitude: notification.latitude || '0',
+      longitude: notification.longitude || '0'
+    };
+    
+    return [notificationWithCoords];
   }, [notification]);
 
   if (isLoading) {
@@ -347,6 +356,10 @@ export default function PublicNotification() {
                 <div className="h-96 rounded-md overflow-hidden">
                   <MapComponent 
                     notifications={notificationArray}
+                    selectedCoordinates={notification?.latitude && notification?.longitude ? {
+                      lat: parseFloat(notification.latitude),
+                      lng: parseFloat(notification.longitude)
+                    } : null}
                     className="w-full h-full"
                     enableLineDrawing={false}
                     enableManualMarkers={false}

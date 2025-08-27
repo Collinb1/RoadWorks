@@ -271,9 +271,22 @@ export default function MapComponent({
       return [selectedCoordinates.lat, selectedCoordinates.lng];
     }
     
+    // If there are valid notifications with coordinates, center on the first one
+    if (validNotifications.length > 0) {
+      const firstNotification = validNotifications[0];
+      const lat = typeof firstNotification.latitude === 'string' ? 
+        parseFloat(firstNotification.latitude) : firstNotification.latitude;
+      const lng = typeof firstNotification.longitude === 'string' ? 
+        parseFloat(firstNotification.longitude) : firstNotification.longitude;
+      
+      if (!isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0) {
+        return [lat, lng];
+      }
+    }
+    
     // Always default to Gooi en Vecht region center (Hilversum area)
     return [52.2213, 5.1756];
-  }, [selectedCoordinates]);
+  }, [selectedCoordinates, validNotifications]);
 
   const allNotifications = validNotifications;
 
@@ -339,7 +352,7 @@ export default function MapComponent({
       <div className="relative w-full h-full rounded-lg overflow-hidden">
         <MapContainer
           center={mapCenter}
-          zoom={selectedCoordinates ? 15 : 11}
+          zoom={selectedCoordinates ? 16 : validNotifications.length > 0 ? 15 : 11}
           scrollWheelZoom={true}
           className="w-full h-full z-0"
           ref={mapRef}
