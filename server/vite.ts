@@ -68,18 +68,41 @@ export async function setupVite(app: Express, server: Server) {
 }
 
 export function serveStatic(app: Express) {
-  const distPath = path.resolve(import.meta.dirname, "public");
+  const distPath = path.resolve(import.meta.dirname, '../dist/public');
 
   if (!fs.existsSync(distPath)) {
-    throw new Error(
-      `Could not find the build directory: ${distPath}, make sure to build the client first`,
-    );
+    console.warn(`Build directory not found at ${distPath}. Attempting to serve from alternate locations.`);
+
+    // Try alternate build paths
+    const alternatePaths = [
+      path.resolve(import.meta.dirname, '../client/dist'),
+      path.resolve(import.meta.dirname, '../dist'),
+      path.resolve(process.cwd(), 'dist/public'),
+      path.resolve(process.cwd(), 'client/dist')
+    ];
+
+    let foundPath = null;
+    for (const altPath of alternatePaths) {
+      if (fs.existsSync(altPath)) {
+        foundPath = altPath;
+        break;
+      }
+    }
+
+    if (!foundPath) {
+      throw new Error(`Build directory not found. Checked paths: ${distPath}, ${alternatePaths.join(', ')}. Run 'npm run build' first.`);
+    }
+
+    console.log(`Using alternate build path: ${foundPath}`);
+    app.use(express.static(foundPath));
+    app.get('*', (_req, res) => {
+      res.sendFile(path.resolve(foundPath, 'index.html'));
+    });
+    return;
   }
 
   app.use(express.static(distPath));
-
-  // fall through to index.html if the file doesn't exist
-  app.use("*", (_req, res) => {
-    res.sendFile(path.resolve(distPath, "index.html"));
+  app.get('*', (_req, res) => {
+    res.sendFile(path.resolve(distPath, 'index.html'));
   });
 }

@@ -57,7 +57,9 @@ app.get('/health', (req, res) => {
     pid: process.pid,
     uptime: process.uptime(),
     environment: process.env.NODE_ENV || 'development',
-    database: !!process.env.DATABASE_URL
+    database: !!process.env.DATABASE_URL,
+    port: process.env.PORT || '5000',
+    node_version: process.version
   });
 });
 
