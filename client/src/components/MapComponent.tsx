@@ -137,7 +137,7 @@ function MapClickHandler({
           type: selectedMarkerType,
           description: MARKER_TYPES[selectedMarkerType as keyof typeof MARKER_TYPES]?.name || 'Marker'
         });
-      } else if (onMapClick && !isPlacingMarker) {
+      } else if (onMapClick) {
         onMapClick({ lat: e.latlng.lat, lng: e.latlng.lng });
       }
     },
@@ -208,17 +208,12 @@ export default function MapComponent({
 
   const displayNotifications = notifications || mapNotifications || [];
   
-  console.log(`MapComponent: Total notifications: ${displayNotifications.length}`);
-  console.log('MapComponent: Notifications data:', displayNotifications);
-  
   // Filter notifications with valid coordinates
   const validNotifications = displayNotifications.filter(n => 
     n.latitude && n.longitude && 
     !isNaN(parseFloat(n.latitude)) && 
     !isNaN(parseFloat(n.longitude))
   );
-  
-  console.log(`MapComponent: Valid notifications with coordinates: ${validNotifications.length}`);
   
   // Calculate map center based on available data
   const calculateMapCenter = (): [number, number] => {
@@ -347,22 +342,8 @@ export default function MapComponent({
           ))}
 
           {/* Notification markers */}
-          {allNotifications && allNotifications.map((notification: any, index: number) => {
-            console.log(`Processing notification ${index}:`, {
-              id: notification.id,
-              title: notification.title,
-              latitude: notification.latitude,
-              longitude: notification.longitude,
-              latType: typeof notification.latitude,
-              lngType: typeof notification.longitude
-            });
-
+          {allNotifications.map((notification: any, index: number) => {
             if (!notification.latitude || !notification.longitude) {
-              console.warn(`Missing coordinates for notification ${notification.id}:`, { 
-                title: notification.title,
-                lat: notification.latitude, 
-                lng: notification.longitude 
-              });
               return null;
             }
 
@@ -370,16 +351,8 @@ export default function MapComponent({
             const lng = typeof notification.longitude === 'string' ? parseFloat(notification.longitude) : notification.longitude;
 
             if (isNaN(lat) || isNaN(lng) || lat === 0 || lng === 0) {
-              console.warn(`Invalid coordinates for notification ${notification.id}:`, { 
-                originalLat: notification.latitude, 
-                originalLng: notification.longitude,
-                parsedLat: lat,
-                parsedLng: lng
-              });
               return null;
             }
-
-            console.log(`Creating marker for notification ${notification.id} at [${lat}, ${lng}]`);
 
             return (
               <Marker
