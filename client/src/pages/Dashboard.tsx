@@ -209,6 +209,33 @@ export default function Dashboard() {
             <div id="ai-text-processor">
               <AITextProcessor />
             </div>
+
+            {/* Map Overview */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center text-lg font-medium">
+                  <i className="fas fa-map text-blue-500 mr-2"></i>
+                  Kaart Overzicht
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="aspect-video rounded-lg overflow-hidden">
+                  <MapComponent
+                    notifications={notifications.slice(0, 10)}
+                    className="w-full h-full"
+                  />
+                </div>
+                <Button
+                  variant="ghost"
+                  className="mt-3 w-full text-primary hover:text-primary/80"
+                  onClick={() => window.location.href = '/map'}
+                  data-testid="button-full-map"
+                >
+                  <i className="fas fa-expand-arrows-alt mr-2"></i>
+                  Volledige kaart bekijken
+                </Button>
+              </CardContent>
+            </Card>
           </div>
 
           {/* Sidebar */}
@@ -337,33 +364,6 @@ export default function Dashboard() {
                     </Button>
                   </div>
                 </div>
-              </CardContent>
-            </Card>
-
-            {/* Map Preview */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center text-lg font-medium">
-                  <i className="fas fa-map text-blue-500 mr-2"></i>
-                  Kaart Overzicht
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="aspect-square rounded-lg overflow-hidden">
-                  <MapComponent
-                    notifications={notifications.slice(0, 10)}
-                    className="w-full h-full"
-                  />
-                </div>
-                <Button
-                  variant="ghost"
-                  className="mt-3 w-full text-primary hover:text-primary/80"
-                  onClick={() => window.location.href = '/map'}
-                  data-testid="button-full-map"
-                >
-                  <i className="fas fa-expand-arrows-alt mr-2"></i>
-                  Volledige kaart bekijken
-                </Button>
               </CardContent>
             </Card>
           </div>
