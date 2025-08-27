@@ -1102,6 +1102,17 @@ _Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'De Nood
                   <i className="fas fa-code mr-2"></i>
                   JSON Delen
                 </Button>
+                <Button 
+                  className="w-full" 
+                  variant="outline"
+                  onClick={() => {
+                    const publicUrl = `${window.location.protocol}//${window.location.host}/public/notification/${notification.id}`;
+                    window.open(publicUrl, '_blank');
+                  }}
+                >
+                  <i className="fas fa-external-link-alt mr-2"></i>
+                  Publieke Pagina
+                </Button>
                 <Button className="w-full" variant="destructive" onClick={() => deleteNotificationMutation.mutate(id!)}
                   disabled={deleteNotificationMutation.isPending}
                 >
