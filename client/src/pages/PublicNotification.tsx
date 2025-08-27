@@ -5,8 +5,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import MapComponent from "@/components/MapComponent";
 import { useMemo } from "react";
-import logoImage from "@assets/IMG_0009_1756028454690.png";
-
 export default function PublicNotification() {
   const { id } = useParams();
 
@@ -115,7 +113,7 @@ export default function PublicNotification() {
           <div className="flex items-center justify-center">
             <div className="flex items-center space-x-6">
               <img 
-                src={logoImage} 
+                src="/rav-logo-new.png" 
                 alt="RAV FL&GV Logo" 
                 className="h-16 w-auto"
               />
