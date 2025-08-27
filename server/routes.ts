@@ -1430,6 +1430,127 @@ _Specifiek voor hulpdiensten: ${emergencyAccess}_`;
     }
   });
 
+  // Map data JSON sharing endpoint
+  app.get('/api/feed/map', async (req, res) => {
+    try {
+      const notifications = await storage.getNotifications();
+      
+      // Filter notifications with coordinates
+      const geoNotifications = notifications.filter(n => 
+        n.latitude && n.longitude && 
+        !isNaN(parseFloat(n.latitude)) && 
+        !isNaN(parseFloat(n.longitude))
+      );
+
+      const mapData = {
+        version: "1.0",
+        title: "Wegbeheer Kaartgegevens",
+        description: "Geografische locaties van wegwerkzaamheden",
+        updated: new Date().toISOString(),
+        center: {
+          lat: 52.2213,
+          lng: 5.1756,
+          zoom: 11
+        },
+        bounds: {
+          north: Math.max(...geoNotifications.map(n => parseFloat(n.latitude!))),
+          south: Math.min(...geoNotifications.map(n => parseFloat(n.latitude!))),
+          east: Math.max(...geoNotifications.map(n => parseFloat(n.longitude!))),
+          west: Math.min(...geoNotifications.map(n => parseFloat(n.longitude!)))
+        },
+        markers: await Promise.all(geoNotifications.map(async (notification: any) => {
+          const documents = await storage.getDocumentsByNotificationId(notification.id);
+
+          // Get downloadUrl from first document if available
+          let downloadUrl = null;
+          if (documents.length > 0) {
+            const firstDoc = documents[0];
+            let shortCode;
+            try {
+              shortCode = await UrlShortenerService.createShortUrl(firstDoc.id);
+            } catch (error) {
+              console.warn(`Failed to create short URL for document ${firstDoc.id}:`, error);
+              shortCode = null;
+            }
+            downloadUrl = shortCode
+              ? `${req.protocol}://${req.get('host')}/s/${shortCode}`
+              : `${req.protocol}://${req.get('host')}/d/${firstDoc.id}`;
+          }
+
+          return {
+            id: notification.id,
+            title: notification.title,
+            description: notification.description,
+            location: notification.location,
+            coordinates: {
+              lat: parseFloat(notification.latitude),
+              lng: parseFloat(notification.longitude)
+            },
+            startDate: notification.startDate,
+            endDate: notification.endDate,
+            workType: notification.workType,
+            status: notification.status,
+            alternativeRoute: notification.alternativeRoute,
+            specialNotes: notification.specialNotes,
+            emergencyServicesAccess: notification.emergencyServicesAccess,
+            downloadUrl: downloadUrl,
+            markerColor: notification.status === 'active' ? '#ef4444' : 
+                        notification.status === 'planned' ? '#3b82f6' : 
+                        notification.status === 'reviewing' ? '#f59e0b' : '#6b7280',
+            markerIcon: '🚧',
+            popup: {
+              title: notification.title,
+              content: `
+                <strong>Locatie:</strong> ${notification.location}<br>
+                <strong>Type:</strong> ${notification.workType}<br>
+                <strong>Status:</strong> ${notification.status}<br>
+                <strong>Periode:</strong> ${new Date(notification.startDate).toLocaleDateString('nl-NL')} - ${new Date(notification.endDate).toLocaleDateString('nl-NL')}<br>
+                ${notification.alternativeRoute ? `<strong>Omleiding:</strong> ${notification.alternativeRoute}<br>` : ''}
+                ${downloadUrl ? `<strong>Document:</strong> <a href="${downloadUrl}" target="_blank">Download</a>` : ''}
+              `
+            },
+            documents: documents.map((doc: any) => ({
+              id: doc.id,
+              name: doc.name,
+              originalName: doc.originalName,
+              size: doc.size,
+              url: `${req.protocol}://${req.get('host')}/d/${doc.id}`
+            })),
+            source: notification.source || 'manual',
+            createdAt: notification.createdAt,
+            updatedAt: notification.updatedAt
+          };
+        })),
+        statistics: {
+          totalMarkers: geoNotifications.length,
+          byStatus: {
+            active: geoNotifications.filter(n => n.status === 'active').length,
+            planned: geoNotifications.filter(n => n.status === 'planned').length,
+            completed: geoNotifications.filter(n => n.status === 'completed').length,
+            reviewing: geoNotifications.filter(n => n.status === 'reviewing').length,
+            cancelled: geoNotifications.filter(n => n.status === 'cancelled').length
+          },
+          byWorkType: geoNotifications.reduce((acc: any, n) => {
+            acc[n.workType] = (acc[n.workType] || 0) + 1;
+            return acc;
+          }, {})
+        }
+      };
+
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Content-Type', 'application/json');
+      res.json(mapData);
+    } catch (error) {
+      console.error("Error generating map JSON feed:", error);
+      res.status(500).json({ 
+        error: "Failed to generate map data",
+        version: "1.0",
+        title: "Wegbeheer Kaartgegevens",
+        markers: []
+      });
+    }
+  });
+
   // Email sending endpoint
   app.post('/api/email/send', async (req, res) => {
     try {

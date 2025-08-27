@@ -561,12 +561,40 @@ export default function MapComponent({
               </>
             )}
             <button 
-              className="p-2 hover:bg-gray-100"
+              className="p-2 hover:bg-gray-100 border-b"
               onClick={handleExportMap}
-              title="Kaart exporteren"
+              title="Kaart exporteren als PNG"
               data-testid="button-export-map"
             >
               <i className="fas fa-download text-gray-600"></i>
+            </button>
+            <button 
+              className="p-2 hover:bg-gray-100"
+              onClick={async () => {
+                try {
+                  const response = await fetch('/api/feed/map');
+                  const mapData = await response.json();
+                  
+                  // Create downloadable JSON file
+                  const dataStr = JSON.stringify(mapData, null, 2);
+                  const dataBlob = new Blob([dataStr], { type: 'application/json' });
+                  const url = URL.createObjectURL(dataBlob);
+                  
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `wegbeheer-kaart-data-${new Date().toISOString().split('T')[0]}.json`;
+                  document.body.appendChild(a);
+                  a.click();
+                  document.body.removeChild(a);
+                  URL.revokeObjectURL(url);
+                } catch (error) {
+                  console.error('JSON export failed:', error);
+                }
+              }}
+              title="Kaartgegevens exporteren als JSON"
+              data-testid="button-export-json"
+            >
+              <i className="fas fa-code text-gray-600"></i>
             </button>
           </div>
         </div>
