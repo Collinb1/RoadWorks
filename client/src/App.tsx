@@ -40,6 +40,8 @@ function Router() {
           <Route path="/settings" component={Settings} />
         </>
       )}
+      <Route path="/public/notification/:id" component={() => import("./pages/PublicNotification")} />
+      <Route path="/not-found" component={NotFound} />
       <Route component={NotFound} />
     </Switch>
   );

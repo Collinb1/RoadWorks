@@ -926,7 +926,8 @@ _Specifiek voor hulpdiensten: ${emergencyAccess}_`;
             alternativeRoute: notification.alternativeRoute,
             specialNotes: notification.specialNotes,
             emergencyServicesAccess: notification.emergencyServicesAccess,
-            downloadUrl: downloadUrl,
+            downloadUrl: `${req.protocol}://${req.get('host')}/public/notification/${notification.id}`,
+            documentUrl: downloadUrl,
             coordinates: notification.latitude && notification.longitude ? {
               lat: parseFloat(notification.latitude),
               lng: parseFloat(notification.longitude)
@@ -1022,7 +1023,8 @@ _Specifiek voor hulpdiensten: ${emergencyAccess}_`;
             alternativeRoute: notification.alternativeRoute,
             specialNotes: notification.specialNotes,
             emergencyServicesAccess: notification.emergencyServicesAccess,
-            downloadUrl: downloadUrl,
+            downloadUrl: `${req.protocol}://${req.get('host')}/public/notification/${notification.id}`,
+            documentUrl: downloadUrl,
             coordinates: notification.latitude && notification.longitude ? {
               lat: parseFloat(notification.latitude),
               lng: parseFloat(notification.longitude)
@@ -1106,7 +1108,8 @@ _Specifiek voor hulpdiensten: ${emergencyAccess}_`;
             alternativeRoute: notification.alternativeRoute,
             specialNotes: notification.specialNotes,
             emergencyServicesAccess: notification.emergencyServicesAccess,
-            downloadUrl: downloadUrl,
+            downloadUrl: `${req.protocol}://${req.get('host')}/public/notification/${notification.id}`,
+            documentUrl: downloadUrl,
             coordinates: notification.latitude && notification.longitude ? {
               lat: parseFloat(notification.latitude),
               lng: parseFloat(notification.longitude)
@@ -1434,7 +1437,7 @@ _Specifiek voor hulpdiensten: ${emergencyAccess}_`;
   app.get('/api/feed/map', async (req, res) => {
     try {
       const notifications = await storage.getNotifications();
-      
+
       // Filter notifications with coordinates
       const geoNotifications = notifications.filter(n => 
         n.latitude && n.longitude && 
@@ -1493,7 +1496,8 @@ _Specifiek voor hulpdiensten: ${emergencyAccess}_`;
             alternativeRoute: notification.alternativeRoute,
             specialNotes: notification.specialNotes,
             emergencyServicesAccess: notification.emergencyServicesAccess,
-            downloadUrl: downloadUrl,
+            downloadUrl: `${req.protocol}://${req.get('host')}/public/notification/${notification.id}`,
+            documentUrl: downloadUrl,
             markerColor: notification.status === 'active' ? '#ef4444' : 
                         notification.status === 'planned' ? '#3b82f6' : 
                         notification.status === 'reviewing' ? '#f59e0b' : '#6b7280',
