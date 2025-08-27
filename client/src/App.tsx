@@ -18,6 +18,7 @@ import EditNotification from "@/pages/EditNotification";
 import Notifications from "@/pages/Notifications";
 import PublicNotification from "@/pages/PublicNotification";
 import PublicWhatsApp from "@/pages/PublicWhatsApp";
+import PublicWhatsAppPlain from "@/pages/PublicWhatsAppPlain";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -27,6 +28,7 @@ function Router() {
       {/* Public routes - accessible without authentication */}
       <Route path="/public/notification/:id" component={PublicNotification} />
       <Route path="/public/whatsapp/:id" component={PublicWhatsApp} />
+      <Route path="/public/whatsapp/:id/plain" component={PublicWhatsAppPlain} />
       <Route path="/notification/:id" component={PublicNotification} />
 
       {/* Protected routes - require authentication */}

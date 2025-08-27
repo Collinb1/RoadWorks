@@ -188,6 +188,16 @@ export default function PublicWhatsApp() {
                 </Button>
 
                 <Button 
+                  className="flex-1 bg-gray-600 hover:bg-gray-700 text-white"
+                  onClick={() => {
+                    window.open(`/public/whatsapp/${id}/plain`, '_blank');
+                  }}
+                >
+                  <i className="fas fa-file-text mr-2"></i>
+                  Platte Tekst Versie
+                </Button>
+
+                <Button 
                   variant="outline"
                   className="flex-1"
                   onClick={viewNotificationPage}
