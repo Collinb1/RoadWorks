@@ -12,6 +12,7 @@ import { useEffect } from "react";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import type { Notification } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
+import MapComponent from "@/components/MapComponent";
 
 
 type DashboardStats = {
@@ -361,14 +362,11 @@ export default function Dashboard() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="aspect-square bg-muted rounded-lg flex items-center justify-center relative overflow-hidden">
-                  <div className="h-full w-full bg-gray-200 rounded-lg relative overflow-hidden">
-                    <div className="absolute inset-0 bg-primary/20"></div>
-                    {/* Mock map markers */}
-                    <div className="absolute top-1/4 left-1/3 w-3 h-3 bg-red-500 rounded-full border-2 border-white shadow-lg animate-pulse"></div>
-                    <div className="absolute top-2/3 left-1/2 w-3 h-3 bg-yellow-500 rounded-full border-2 border-white shadow-lg"></div>
-                    <div className="absolute top-1/2 right-1/4 w-3 h-3 bg-orange-500 rounded-full border-2 border-white shadow-lg"></div>
-                  </div>
+                <div className="aspect-square rounded-lg overflow-hidden">
+                  <MapComponent 
+                    notifications={notifications.slice(0, 10)}
+                    className="w-full h-full"
+                  />
                 </div>
                 <Button
                   variant="ghost"
