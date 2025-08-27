@@ -41,10 +41,10 @@ const createCustomIcon = (status: string, isConstructionSite: boolean = false, z
   const minSize = isConstructionSite ? 16 : 12;
   const maxSize = isConstructionSite ? 40 : 32;
   
-  // Calculate size based on zoom (scale between 0.4 and 1.2, smaller when zoomed out)
-  const scaleFactor = Math.max(0.4, Math.min(1.2, (zoomLevel - 6) / 12 + 0.4));
+  // Calculate size based on zoom (scale between 0.3 and 0.9, smaller when zoomed out) - 30% smaller
+  const scaleFactor = Math.max(0.3, Math.min(0.9, (zoomLevel - 6) / 12 + 0.3));
   const scaledSize = Math.max(minSize, Math.min(maxSize, Math.round(baseSize * scaleFactor)));
-  const fontSize = Math.max(8, Math.min(18, Math.round((isConstructionSite ? 14 : 10) * scaleFactor)));
+  const fontSize = Math.max(6, Math.min(14, Math.round((isConstructionSite ? 12 : 8) * scaleFactor)));
 
   // Wegwerk hekje icoon voor werkzaamheden
   if (isConstructionSite) {
@@ -98,9 +98,9 @@ const createManualMarkerIcon = (type: string, zoomLevel: number = 13) => {
   const minSize = 20;
   const maxSize = 48;
   
-  const scaleFactor = Math.max(0.4, Math.min(1.3, (zoomLevel - 6) / 12 + 0.4));
+  const scaleFactor = Math.max(0.3, Math.min(0.9, (zoomLevel - 6) / 12 + 0.3));
   const scaledSize = Math.max(minSize, Math.min(maxSize, Math.round(baseSize * scaleFactor)));
-  const fontSize = Math.max(10, Math.min(22, Math.round(16 * scaleFactor)));
+  const fontSize = Math.max(8, Math.min(16, Math.round(12 * scaleFactor)));
   
   return L.divIcon({
     html: `<div style="
@@ -496,9 +496,9 @@ export default function MapComponent({
                 const baseSize = 32;
                 const minSize = 20;
                 const maxSize = 48;
-                const scaleFactor = Math.max(0.4, Math.min(1.3, (currentZoom - 6) / 12 + 0.4));
+                const scaleFactor = Math.max(0.3, Math.min(0.9, (currentZoom - 6) / 12 + 0.3));
                 const scaledSize = Math.max(minSize, Math.min(maxSize, Math.round(baseSize * scaleFactor)));
-                const fontSize = Math.max(10, Math.min(22, Math.round(16 * scaleFactor)));
+                const fontSize = Math.max(8, Math.min(16, Math.round(12 * scaleFactor)));
                 
                 return L.divIcon({
                   html: `<div style="
