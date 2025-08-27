@@ -622,6 +622,35 @@ export default function EditNotification() {
                     <Button
                       type="button"
                       variant="outline"
+                      onClick={async () => {
+                        try {
+                          const response = await fetch('/api/feed/map');
+                          const mapData = await response.json();
+                          
+                          // Create downloadable JSON file
+                          const dataStr = JSON.stringify(mapData, null, 2);
+                          const dataBlob = new Blob([dataStr], { type: 'application/json' });
+                          const url = URL.createObjectURL(dataBlob);
+                          
+                          const a = document.createElement('a');
+                          a.href = url;
+                          a.download = `wegbeheer-kaart-data-${new Date().toISOString().split('T')[0]}.json`;
+                          document.body.appendChild(a);
+                          a.click();
+                          document.body.removeChild(a);
+                          URL.revokeObjectURL(url);
+                        } catch (error) {
+                          console.error('JSON export failed:', error);
+                        }
+                      }}
+                      title="Kaartgegevens exporteren als JSON"
+                    >
+                      <i className="fas fa-code mr-2"></i>
+                      Export JSON
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
                       onClick={() => setLocation(`/notifications/${id}`)}
                     >
                       Annuleren
