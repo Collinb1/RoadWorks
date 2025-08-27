@@ -471,26 +471,23 @@ export default function ViewNotification() {
                   variant="outline"
                   onClick={async () => {
                     try {
-                      // Haal de documenten op voor deze melding
-                      const documents = await storage.getDocumentsByNotificationId(id!);
-                      
-                      // Maak de notification data zoals het Scriptable script het verwacht
+                      // Bouw de coordinates object
+                      let coordinatesData = null;
+                      if (notification.latitude && notification.longitude) {
+                        coordinatesData = {
+                          lat: parseFloat(notification.latitude),
+                          lng: parseFloat(notification.longitude)
+                        };
+                      }
+
+                      // Maak downloadUrl op basis van beschikbare documenten
                       let downloadUrl = null;
                       if (documents && documents.length > 0) {
                         const firstDoc = documents[0];
                         downloadUrl = `${window.location.protocol}//${window.location.host}/d/${firstDoc.id}`;
                       }
 
-                      // Bouw de coordinates object
-                      let coordinates = null;
-                      if (notification.latitude && notification.longitude) {
-                        coordinates = {
-                          lat: parseFloat(notification.latitude),
-                          lng: parseFloat(notification.longitude)
-                        };
-                      }
-
-                      // Maak de JSON data exact zoals het script het verwacht
+                      // Maak de JSON data exact zoals het Scriptable script het verwacht
                       const scriptableNotificationData = {
                         id: notification.id,
                         title: notification.title,
@@ -502,9 +499,9 @@ export default function ViewNotification() {
                         status: notification.status,
                         alternativeRoute: notification.alternativeRoute,
                         specialNotes: notification.specialNotes,
-                        emergencyServicesAccess: notification.emergencyServicesAccess,
+                        emergencyServicesAccess: notification.emergencyServicesAccess || 'wel',
                         downloadUrl: downloadUrl,
-                        coordinates: coordinates,
+                        coordinates: coordinatesData,
                         documents: documents?.map((doc: any) => ({
                           id: doc.id,
                           name: doc.name,
@@ -517,7 +514,7 @@ export default function ViewNotification() {
                       };
 
                       // Helper functies voor datum/tijd formatting (zoals in het script)
-                      const formatScriptableDate = (dateStr: string) => {
+                      const formatScriptableDate = (dateStr: string | null) => {
                         if (!dateStr) return null;
                         const date = new Date(dateStr);
                         return {
@@ -538,12 +535,12 @@ export default function ViewNotification() {
                         scriptable_format: {
                           title: notification.title,
                           location: notification.location,
-                          startDate: formatScriptableDate(notification.startDate || ''),
-                          endDate: formatScriptableDate(notification.endDate || ''),
+                          startDate: formatScriptableDate(notification.startDate),
+                          endDate: formatScriptableDate(notification.endDate),
                           description: notification.description || '',
                           alternativeRoute: notification.alternativeRoute || '',
                           emergencyServicesAccess: notification.emergencyServicesAccess || 'wel',
-                          coordinates: coordinates,
+                          coordinates: coordinatesData,
                           downloadUrl: downloadUrl
                         },
                         script_usage: {
@@ -643,45 +640,45 @@ export default function ViewNotification() {
                                   <strong>Melding:</strong> ${notification.title}<br>
                                   <strong>Locatie:</strong> ${notification.location}<br>
                                   <strong>Status:</strong> ${notification.status}<br>
-                                  <strong>Coördinaten:</strong> ${coordinates ? `${coordinates.lat}, ${coordinates.lng}` : 'Geen coördinaten'}
+                                  <strong>Coördinaten:</strong> ${coordinatesData ? `${coordinatesData.lat}, ${coordinatesData.lng}` : 'Geen coördinaten'}
                                 </div>
                                 
                                 <div class="warning">
                                   <strong>🔧 Script velden:</strong> Het Scriptable script gebruikt: location, startDate, endDate, description, downloadUrl, coordinates, workType, alternativeRoute, emergencyServicesAccess
                                 </div>
                                 
-                                <button class="copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('notification-json').textContent).then(() => alert('Melding JSON gekopieerd! 📋'))">
+                                <button class="copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('notification-json').textContent).then(() => alert('Melding JSON gekopieerd! 📋')).catch(() => alert('Kon niet kopiëren'))">
                                   📋 Kopieer Melding JSON
                                 </button>
-                                <button class="copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('scriptable-format').textContent).then(() => alert('Scriptable Format gekopieerd! 📱'))">
+                                <button class="copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('scriptable-format').textContent).then(() => alert('Scriptable Format gekopieerd! 📱')).catch(() => alert('Kon niet kopiëren'))">
                                   📱 Kopieer Scriptable Format
                                 </button>
-                                <button class="copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('complete-analysis').textContent).then(() => alert('Complete Analyse gekopieerd! 📊'))">
+                                <button class="copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('complete-analysis').textContent).then(() => alert('Complete Analyse gekopieerd! 📊')).catch(() => alert('Kon niet kopiëren'))">
                                   📊 Kopieer Alles
                                 </button>
                                 
                                 <h3>📄 Basis Melding Data:</h3>
-                                <pre id="notification-json">${JSON.stringify(scriptableNotificationData, null, 2)}</pre>
+                                <pre id="notification-json">${JSON.stringify(scriptableNotificationData, null, 2).replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
                                 
                                 <h3>📱 Scriptable Script Format:</h3>
-                                <pre id="scriptable-format">${JSON.stringify(scriptableAnalysis.scriptable_format, null, 2)}</pre>
+                                <pre id="scriptable-format">${JSON.stringify(scriptableAnalysis.scriptable_format, null, 2).replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
                                 
                                 <h3>🔗 API URLs:</h3>
                                 <div class="url-box">
                                   <strong>Morgen feed:</strong><br>
-                                  https://${window.location.host}/api/feeds/iphone/tomorrow
+                                  ${window.location.protocol}//${window.location.host}/api/feeds/iphone/tomorrow
                                 </div>
                                 <div class="url-box">
                                   <strong>Alle actieve:</strong><br>
-                                  https://${window.location.host}/api/feeds/iphone
+                                  ${window.location.protocol}//${window.location.host}/api/feeds/iphone
                                 </div>
                                 <div class="url-box">
                                   <strong>Vandaag feed:</strong><br>
-                                  https://${window.location.host}/api/feeds/iphone/today
+                                  ${window.location.protocol}//${window.location.host}/api/feeds/iphone/today
                                 </div>
                                 
                                 <h3>📊 Complete Analyse (voor debugging):</h3>
-                                <pre id="complete-analysis">${JSON.stringify(scriptableAnalysis, null, 2)}</pre>
+                                <pre id="complete-analysis">${JSON.stringify(scriptableAnalysis, null, 2).replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
                               </div>
                             </body>
                           </html>
@@ -689,6 +686,7 @@ export default function ViewNotification() {
                         newWindow.document.close();
                       }
                     } catch (error) {
+                      console.error('Scriptable JSON error:', error);
                       toast({
                         title: "Fout",
                         description: "Kon Scriptable JSON niet genereren: " + (error instanceof Error ? error.message : String(error)),
