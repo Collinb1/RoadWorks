@@ -182,83 +182,8 @@ export default function Dashboard() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Left Column - Main Content */}
+          {/* Left Column - Recent Notifications */}
           <div className="lg:col-span-2 space-y-6">
-            {/* Quick Actions */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg font-medium">Snelle Acties</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <Button
-                    variant="outline"
-                    className="flex items-center justify-start p-4 h-auto hover:border-primary hover:bg-primary/5"
-                    onClick={() => handleQuickAction('new')}
-                    data-testid="button-new-notification"
-                  >
-                    <i className="fas fa-plus-circle text-primary text-xl mr-3"></i>
-                    <div className="text-left">
-                      <div className="text-sm font-medium">Nieuwe Wegopbreking</div>
-                      <div className="text-xs text-muted-foreground">Handmatige invoer</div>
-                    </div>
-                  </Button>
-
-                  <Button
-                    variant="outline"
-                    className="flex items-center justify-start p-4 h-auto hover:border-primary hover:bg-primary/5"
-                    onClick={() => handleQuickAction('ai')}
-                    data-testid="button-ai-process"
-                  >
-                    <i className="fas fa-robot text-primary text-xl mr-3"></i>
-                    <div className="text-left">
-                      <div className="text-sm font-medium">AI Verwerking</div>
-                      <div className="text-xs text-muted-foreground">Email of bestand uploaden</div>
-                    </div>
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className="flex items-center justify-start p-4 h-auto hover:border-green-200 hover:bg-green-50"
-                    onClick={() => updateExpiredMutation.mutate()}
-                    disabled={updateExpiredMutation.isPending}
-                    data-testid="button-update-expired"
-                  >
-                    <i className="fas fa-check-circle text-green-600 text-xl mr-3"></i>
-                    <div className="text-left">
-                      <div className="text-sm font-medium">Verlopen Bijwerken</div>
-                      <div className="text-xs text-muted-foreground">Automatisch bij laden + handmatig</div>
-                    </div>
-                  </Button>
-
-                  <Button
-                    variant="outline"
-                    className="flex items-center justify-start p-4 h-auto hover:border-primary hover:bg-primary/5"
-                    onClick={() => handleQuickAction('ndw')}
-                    data-testid="button-ndw-import"
-                  >
-                    <i className="fas fa-download text-blue-500 text-xl mr-3"></i>
-                    <div className="text-left">
-                      <div className="text-sm font-medium">NDW Import</div>
-                      <div className="text-xs text-muted-foreground">Externe meldingen</div>
-                    </div>
-                  </Button>
-
-                  <Button
-                    variant="outline"
-                    className="flex items-center justify-start p-4 h-auto hover:border-primary hover:bg-primary/5"
-                    onClick={() => handleQuickAction('pdf')}
-                    data-testid="button-pdf-export"
-                  >
-                    <i className="fas fa-file-pdf text-red-500 text-xl mr-3"></i>
-                    <div className="text-left">
-                      <div className="text-sm font-medium">PDF Export</div>
-                      <div className="text-xs text-muted-foreground">Rapportage genereren</div>
-                    </div>
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-
             {/* Recent Notifications */}
             <Card>
               <CardHeader className="pb-4">
@@ -301,6 +226,82 @@ export default function Dashboard() {
 
           {/* Sidebar */}
           <div className="space-y-6">
+            {/* Quick Actions */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg font-medium">Snelle Acties</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  <Button
+                    variant="outline"
+                    className="flex items-center justify-start p-4 h-auto hover:border-primary hover:bg-primary/5 w-full"
+                    onClick={() => handleQuickAction('new')}
+                    data-testid="button-new-notification"
+                  >
+                    <i className="fas fa-plus-circle text-primary text-xl mr-3"></i>
+                    <div className="text-left">
+                      <div className="text-sm font-medium">Nieuwe Wegopbreking</div>
+                      <div className="text-xs text-muted-foreground">Handmatige invoer</div>
+                    </div>
+                  </Button>
+
+                  <Button
+                    variant="outline"
+                    className="flex items-center justify-start p-4 h-auto hover:border-primary hover:bg-primary/5 w-full"
+                    onClick={() => handleQuickAction('ai')}
+                    data-testid="button-ai-process"
+                  >
+                    <i className="fas fa-robot text-primary text-xl mr-3"></i>
+                    <div className="text-left">
+                      <div className="text-sm font-medium">AI Verwerking</div>
+                      <div className="text-xs text-muted-foreground">Email of bestand uploaden</div>
+                    </div>
+                  </Button>
+
+                  <Button
+                    variant="outline"
+                    className="flex items-center justify-start p-4 h-auto hover:border-green-200 hover:bg-green-50 w-full"
+                    onClick={() => updateExpiredMutation.mutate()}
+                    disabled={updateExpiredMutation.isPending}
+                    data-testid="button-update-expired"
+                  >
+                    <i className="fas fa-check-circle text-green-600 text-xl mr-3"></i>
+                    <div className="text-left">
+                      <div className="text-sm font-medium">Verlopen Bijwerken</div>
+                      <div className="text-xs text-muted-foreground">Automatisch bij laden + handmatig</div>
+                    </div>
+                  </Button>
+
+                  <Button
+                    variant="outline"
+                    className="flex items-center justify-start p-4 h-auto hover:border-primary hover:bg-primary/5 w-full"
+                    onClick={() => handleQuickAction('ndw')}
+                    data-testid="button-ndw-import"
+                  >
+                    <i className="fas fa-download text-blue-500 text-xl mr-3"></i>
+                    <div className="text-left">
+                      <div className="text-sm font-medium">NDW Import</div>
+                      <div className="text-xs text-muted-foreground">Externe meldingen</div>
+                    </div>
+                  </Button>
+
+                  <Button
+                    variant="outline"
+                    className="flex items-center justify-start p-4 h-auto hover:border-primary hover:bg-primary/5 w-full"
+                    onClick={() => handleQuickAction('pdf')}
+                    data-testid="button-pdf-export"
+                  >
+                    <i className="fas fa-file-pdf text-red-500 text-xl mr-3"></i>
+                    <div className="text-left">
+                      <div className="text-sm font-medium">PDF Export</div>
+                      <div className="text-xs text-muted-foreground">Rapportage genereren</div>
+                    </div>
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
             {/* Communication Template Preview */}
             <CommunicationTemplate />
 
