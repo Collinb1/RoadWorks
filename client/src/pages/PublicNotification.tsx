@@ -118,33 +118,10 @@ export default function PublicNotification() {
     <div className="min-h-screen bg-white">
       <div className="bg-white border-b-2 border-blue-600 py-6">
         <div className="container mx-auto px-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-6">
-              <img 
-                src="/rav-fl-gv-logo-new.png" 
-                alt="RAV FL&GV Logo" 
-                className="h-26 w-auto"
-                onError={(e) => {
-                  console.error('RAV FL&GV logo failed to load, trying fallback');
-                  e.currentTarget.src = "/rav-fl-gv-logo.png";
-                }}
-                onLoad={() => console.log('RAV FL&GV logo loaded successfully')}
-              />
-              <div className="text-left">
-                <h1 className="text-2xl font-bold text-gray-900">Bereikbaarheid</h1>
-                <p className="text-lg text-gray-700">Gooi en Vechtstreek</p>
-              </div>
-            </div>
-            <div className="flex items-center">
-              <img 
-                src="/assets/bereikbaarheid-logo.png" 
-                alt="Wegbeheer Logo" 
-                className="h-12 w-auto"
-                onError={(e) => {
-                  console.error('Bereikbaarheid logo failed to load');
-                  e.currentTarget.style.display = 'none';
-                }}
-              />
+          <div className="flex items-center justify-center">
+            <div className="text-center">
+              <h1 className="text-2xl font-bold text-gray-900">Bereikbaarheid</h1>
+              <p className="text-lg text-gray-700">Gooi en Vechtstreek</p>
             </div>
           </div>
         </div>
