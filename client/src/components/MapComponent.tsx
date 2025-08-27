@@ -579,7 +579,7 @@ export default function MapComponent({
               title="Kaartgegevens exporteren als JSON"
               data-testid="button-export-json"
             >
-              <i className="fas fa-code text-gray-600"></i>
+              
             </button>
           </div>
         </div>
