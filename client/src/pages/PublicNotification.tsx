@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import MapComponent from "@/components/MapComponent";
 import { useMemo } from "react";
+import logoImage from "@assets/IMG_0009_1756028454690.png";
 
 export default function PublicNotification() {
   const { id } = useParams();
@@ -112,9 +113,16 @@ export default function PublicNotification() {
       <div className="bg-white border-b-2 border-blue-600 py-6">
         <div className="container mx-auto px-4">
           <div className="flex items-center justify-center">
-            <div className="text-center">
-              <h1 className="text-3xl font-bold text-gray-900">Bereikbaarheid</h1>
-              <p className="text-xl text-gray-700">Gooi en Vechtstreek</p>
+            <div className="flex items-center space-x-6">
+              <img 
+                src={logoImage} 
+                alt="RAV FL&GV Logo" 
+                className="h-16 w-auto"
+              />
+              <div className="text-center">
+                <h1 className="text-3xl font-bold text-gray-900">Bereikbaarheid</h1>
+                <p className="text-xl text-gray-700">Gooi en Vechtstreek</p>
+              </div>
             </div>
           </div>
         </div>
