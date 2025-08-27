@@ -466,6 +466,154 @@ export default function ViewNotification() {
                   <i className="fas fa-comment-alt mr-2"></i>
                   {generateWhatsAppMutation.isPending ? 'Genereren...' : 'WhatsApp Bericht Genereren'}
                 </Button>
+                <Button 
+                  className="w-full" 
+                  variant="outline"
+                  onClick={async () => {
+                    try {
+                      // Haal de iPhone feed JSON op (zoals gebruikt door het Scriptable script)
+                      const response = await fetch('/api/feeds/iphone', {
+                        method: "GET",
+                        headers: {
+                          "Accept": "application/json",
+                        },
+                      });
+                      const feedData = await response.json();
+                      
+                      // Filter alleen deze specifieke melding
+                      const currentNotificationData = feedData.items?.find((item: any) => item.id === id);
+                      
+                      const displayData = {
+                        feed_info: {
+                          title: feedData.title,
+                          description: feedData.description,
+                          updated: feedData.updated,
+                          total_items: feedData.items?.length || 0
+                        },
+                        current_notification: currentNotificationData || null,
+                        scriptable_mapping: {
+                          location: currentNotificationData?.location,
+                          startDate: currentNotificationData?.startDate,
+                          endDate: currentNotificationData?.endDate,
+                          description: currentNotificationData?.description,
+                          downloadUrl: currentNotificationData?.downloadUrl,
+                          coordinates: currentNotificationData?.coordinates,
+                          workType: currentNotificationData?.workType,
+                          alternativeRoute: currentNotificationData?.alternativeRoute,
+                          emergencyServicesAccess: currentNotificationData?.emergencyServicesAccess
+                        }
+                      };
+                      
+                      // Creëer een nieuw venster om de JSON output te tonen
+                      const newWindow = window.open('', '_blank', 'width=900,height=700');
+                      if (newWindow) {
+                        newWindow.document.write(`
+                          <html>
+                            <head>
+                              <title>iPhone Feed JSON Output - ${notification.title}</title>
+                              <style>
+                                body { 
+                                  font-family: 'Monaco', 'Menlo', monospace; 
+                                  margin: 20px; 
+                                  background: #f5f5f5; 
+                                  line-height: 1.4;
+                                }
+                                .container { 
+                                  background: white; 
+                                  padding: 20px; 
+                                  border-radius: 8px; 
+                                  box-shadow: 0 2px 10px rgba(0,0,0,0.1); 
+                                }
+                                h2 { 
+                                  color: #333; 
+                                  border-bottom: 2px solid #007cba; 
+                                  padding-bottom: 10px; 
+                                }
+                                pre { 
+                                  background: #f8f8f8; 
+                                  padding: 15px; 
+                                  border-radius: 5px; 
+                                  overflow: auto; 
+                                  border: 1px solid #e0e0e0;
+                                  font-size: 12px;
+                                }
+                                .copy-btn { 
+                                  margin-bottom: 10px; 
+                                  padding: 8px 15px; 
+                                  background: #007cba; 
+                                  color: white; 
+                                  border: none; 
+                                  border-radius: 4px; 
+                                  cursor: pointer; 
+                                  font-size: 14px;
+                                }
+                                .copy-btn:hover { background: #005a87; }
+                                .info { 
+                                  background: #e3f2fd; 
+                                  padding: 15px; 
+                                  border-radius: 5px; 
+                                  margin-bottom: 20px; 
+                                  border-left: 4px solid #2196f3;
+                                }
+                                .warning { 
+                                  background: #fff3e0; 
+                                  padding: 10px; 
+                                  border-radius: 5px; 
+                                  margin-bottom: 15px; 
+                                  border-left: 4px solid #ff9800;
+                                  font-size: 14px;
+                                }
+                              </style>
+                            </head>
+                            <body>
+                              <div class="container">
+                                <h2>iPhone Scriptable Feed JSON Output</h2>
+                                <div class="info">
+                                  <strong>Melding:</strong> ${notification.title}<br>
+                                  <strong>Feed URL:</strong> /api/feeds/iphone<br>
+                                  <strong>Script verwacht:</strong> JSON met "items" array
+                                </div>
+                                
+                                <div class="warning">
+                                  <strong>Let op:</strong> Het Scriptable script gebruikt deze velden: location, startDate, endDate, description, downloadUrl, coordinates, workType, alternativeRoute, emergencyServicesAccess
+                                </div>
+                                
+                                <button class="copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('json-output').textContent).then(() => alert('JSON gekopieerd!'))">
+                                  📋 Kopieer Complete JSON
+                                </button>
+                                <button class="copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('current-notification').textContent).then(() => alert('Melding JSON gekopieerd!'))">
+                                  📋 Kopieer Alleen Deze Melding
+                                </button>
+                                
+                                <h3>Complete Feed Data:</h3>
+                                <pre id="json-output">${JSON.stringify(displayData, null, 2)}</pre>
+                                
+                                <h3>Alleen Deze Melding (voor script testen):</h3>
+                                <pre id="current-notification">${JSON.stringify(currentNotificationData, null, 2)}</pre>
+                                
+                                <h3>URL voor Scriptable (morgen):</h3>
+                                <pre>https://${window.location.host}/api/feeds/iphone/tomorrow</pre>
+                                
+                                <h3>URL voor Scriptable (alle actieve):</h3>
+                                <pre>https://${window.location.host}/api/feeds/iphone</pre>
+                              </div>
+                            </body>
+                          </html>
+                        `);
+                        newWindow.document.close();
+                      }
+                    } catch (error) {
+                      toast({
+                        title: "Fout",
+                        description: "Kon iPhone feed JSON niet ophalen: " + (error instanceof Error ? error.message : String(error)),
+                        variant: "destructive",
+                      });
+                    }
+                  }}
+                >
+                  <i className="fas fa-mobile-alt mr-2"></i>
+                  iPhone Script JSON
+                </Button>
                 <Button className="w-full" variant="outline">
                   <i className="fas fa-file-pdf mr-2"></i>
                   PDF Export
