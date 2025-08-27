@@ -210,205 +210,101 @@ export default function PublicNotification() {
                   </p>
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-4">
+                  <div className="space-y-3">
                     {documents.map((doc: any) => (
-                      <div key={doc.id}>
-                        {isPdf(doc.originalName || doc.name) ? (
-                          // Enhanced PDF viewer with error handling
-                          <div className="border rounded-lg overflow-hidden bg-white shadow-lg">
-                            <div className="bg-gradient-to-r from-blue-50 to-blue-100 p-4 border-b flex items-center justify-between">
-                              <div className="flex items-center space-x-3">
-                                <div className="bg-red-500 text-white p-2 rounded-lg">
-                                  <i className="fas fa-file-pdf text-lg"></i>
-                                </div>
-                                <div>
-                                  <p className="font-semibold text-gray-900">{doc.originalName || doc.name}</p>
-                                  {doc.size && (
-                                    <p className="text-sm text-gray-600">
-                                      PDF Document • {Math.round(parseInt(doc.size) / 1024)} KB
-                                    </p>
-                                  )}
-                                </div>
-                              </div>
-                              <div className="flex space-x-2">
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => window.open(`/d/${doc.id}`, '_blank')}
-                                >
-                                  <i className="fas fa-expand-arrows-alt mr-2"></i>
-                                  Volledig scherm
-                                </Button>
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => {
-                                    const link = document.createElement('a');
-                                    link.href = `/d/${doc.id}`;
-                                    link.download = doc.originalName || doc.name;
-                                    link.click();
-                                  }}
-                                >
-                                  <i className="fas fa-download mr-2"></i>
-                                  Download
-                                </Button>
-                              </div>
-                            </div>
-                            <div className="relative bg-gray-50">
-                              <iframe
-                                src={`/d/${doc.id}#view=FitH&toolbar=1&navpanes=1&scrollbar=1&page=1&zoom=page-width`}
-                                className="w-full h-[800px] border-0"
-                                title={doc.originalName || doc.name}
-                                style={{ minHeight: '800px' }}
-                                loading="lazy"
-                                onError={(e) => {
-                                  console.error('PDF load error:', e);
-                                  const target = e.target as HTMLIFrameElement;
-                                  target.style.display = 'none';
-                                  const fallback = target.parentElement?.querySelector('.pdf-fallback');
-                                  if (fallback) fallback.classList.remove('hidden');
-                                }}
-                              />
-                              <div className="hidden pdf-fallback p-8 text-center bg-gray-100">
-                                <i className="fas fa-exclamation-triangle text-4xl text-yellow-500 mb-4"></i>
-                                <p className="text-gray-700 mb-4">PDF kan niet worden weergegeven in deze browser.</p>
-                                <Button
-                                  onClick={() => window.open(`/d/${doc.id}`, '_blank')}
-                                  className="bg-blue-600 hover:bg-blue-700"
-                                >
-                                  <i className="fas fa-external-link-alt mr-2"></i>
-                                  Open in nieuwe tab
-                                </Button>
-                              </div>
-                              <div className="absolute bottom-4 right-4 bg-black bg-opacity-50 text-white px-3 py-1 rounded-lg text-sm">
-                                <i className="fas fa-file-pdf mr-1"></i>
-                                PDF Viewer
-                              </div>
-                            </div>
+                      <div key={doc.id} className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50 transition-colors">
+                        <div className="flex items-center space-x-4">
+                          <div className={`p-3 rounded-lg ${
+                            isPdf(doc.originalName || doc.name) ? 'bg-red-100 text-red-600' :
+                            (doc.originalName?.toLowerCase().endsWith('.jpg') || 
+                             doc.originalName?.toLowerCase().endsWith('.jpeg') || 
+                             doc.originalName?.toLowerCase().endsWith('.png') || 
+                             doc.originalName?.toLowerCase().endsWith('.gif') || 
+                             doc.originalName?.toLowerCase().endsWith('.webp')) ? 'bg-green-100 text-green-600' :
+                            'bg-purple-100 text-purple-600'
+                          }`}>
+                            <i className={`fas ${
+                              isPdf(doc.originalName || doc.name) ? 'fa-file-pdf' :
+                              (doc.originalName?.toLowerCase().endsWith('.jpg') || 
+                               doc.originalName?.toLowerCase().endsWith('.jpeg') || 
+                               doc.originalName?.toLowerCase().endsWith('.png') || 
+                               doc.originalName?.toLowerCase().endsWith('.gif') || 
+                               doc.originalName?.toLowerCase().endsWith('.webp')) ? 'fa-image' :
+                              doc.originalName?.toLowerCase().endsWith('.doc') || doc.originalName?.toLowerCase().endsWith('.docx') ? 'fa-file-word' :
+                              doc.originalName?.toLowerCase().endsWith('.xls') || doc.originalName?.toLowerCase().endsWith('.xlsx') ? 'fa-file-excel' :
+                              doc.originalName?.toLowerCase().endsWith('.ppt') || doc.originalName?.toLowerCase().endsWith('.pptx') ? 'fa-file-powerpoint' :
+                              'fa-file-alt'
+                            } text-xl`}></i>
                           </div>
-                        ) : doc.originalName?.toLowerCase().endsWith('.jpg') || 
+                          <div>
+                            <h4 className="font-semibold text-gray-900">{doc.originalName || doc.name}</h4>
+                            <p className="text-sm text-gray-500">
+                              {isPdf(doc.originalName || doc.name) ? 'PDF Document' :
+                               (doc.originalName?.toLowerCase().endsWith('.jpg') || 
+                                doc.originalName?.toLowerCase().endsWith('.jpeg') || 
+                                doc.originalName?.toLowerCase().endsWith('.png') || 
+                                doc.originalName?.toLowerCase().endsWith('.gif') || 
+                                doc.originalName?.toLowerCase().endsWith('.webp')) ? 'Afbeelding' :
+                               doc.originalName?.split('.').pop()?.toUpperCase() + ' Document' || 'Document'}
+                              {doc.size && ` • ${Math.round(parseInt(doc.size) / 1024)} KB`}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          {(isPdf(doc.originalName || doc.name) || 
+                            doc.originalName?.toLowerCase().endsWith('.jpg') || 
+                            doc.originalName?.toLowerCase().endsWith('.jpeg') || 
+                            doc.originalName?.toLowerCase().endsWith('.png') || 
+                            doc.originalName?.toLowerCase().endsWith('.gif') || 
+                            doc.originalName?.toLowerCase().endsWith('.webp')) && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => window.open(`/d/${doc.id}`, '_blank')}
+                              className="flex items-center space-x-2"
+                            >
+                              <i className="fas fa-expand-arrows-alt"></i>
+                              <span>Beeldvullend</span>
+                            </Button>
+                          )}
+                          <Button
+                            variant="default"
+                            size="sm"
+                            onClick={() => {
+                              if (isPdf(doc.originalName || doc.name) || 
+                                  doc.originalName?.toLowerCase().endsWith('.jpg') || 
+                                  doc.originalName?.toLowerCase().endsWith('.jpeg') || 
+                                  doc.originalName?.toLowerCase().endsWith('.png') || 
+                                  doc.originalName?.toLowerCase().endsWith('.gif') || 
+                                  doc.originalName?.toLowerCase().endsWith('.webp')) {
+                                window.open(`/d/${doc.id}`, '_blank');
+                              } else {
+                                const link = document.createElement('a');
+                                link.href = `/d/${doc.id}`;
+                                link.download = doc.originalName || doc.name;
+                                link.click();
+                              }
+                            }}
+                            className="flex items-center space-x-2 bg-blue-600 hover:bg-blue-700"
+                          >
+                            <i className={`fas ${
+                              isPdf(doc.originalName || doc.name) || 
+                              doc.originalName?.toLowerCase().endsWith('.jpg') || 
                               doc.originalName?.toLowerCase().endsWith('.jpeg') || 
                               doc.originalName?.toLowerCase().endsWith('.png') || 
                               doc.originalName?.toLowerCase().endsWith('.gif') || 
-                              doc.originalName?.toLowerCase().endsWith('.webp') ? (
-                          // Enhanced image viewer with error handling
-                          <div className="border rounded-lg overflow-hidden bg-white shadow-lg">
-                            <div className="bg-gradient-to-r from-green-50 to-green-100 p-4 border-b flex items-center justify-between">
-                              <div className="flex items-center space-x-3">
-                                <div className="bg-green-500 text-white p-2 rounded-lg">
-                                  <i className="fas fa-image text-lg"></i>
-                                </div>
-                                <div>
-                                  <p className="font-semibold text-gray-900">{doc.originalName || doc.name}</p>
-                                  {doc.size && (
-                                    <p className="text-sm text-gray-600">
-                                      Afbeelding • {Math.round(parseInt(doc.size) / 1024)} KB
-                                    </p>
-                                  )}
-                                </div>
-                              </div>
-                              <div className="flex space-x-2">
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => window.open(`/d/${doc.id}`, '_blank')}
-                                >
-                                  <i className="fas fa-external-link-alt mr-2"></i>
-                                  Openen
-                                </Button>
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => {
-                                    const link = document.createElement('a');
-                                    link.href = `/d/${doc.id}`;
-                                    link.download = doc.originalName || doc.name;
-                                    link.click();
-                                  }}
-                                >
-                                  <i className="fas fa-download mr-2"></i>
-                                  Download
-                                </Button>
-                              </div>
-                            </div>
-                            <div className="p-6 bg-gray-50">
-                              <div className="relative max-w-4xl mx-auto">
-                                <img
-                                  src={`/d/${doc.id}`}
-                                  alt={doc.originalName || doc.name}
-                                  className="w-full h-auto max-h-[600px] object-contain rounded-lg shadow-lg border-2 border-white"
-                                  loading="lazy"
-                                  onClick={() => window.open(`/d/${doc.id}`, '_blank')}
-                                  style={{ cursor: 'zoom-in' }}
-                                  onError={(e) => {
-                                    console.error('Image load error:', e);
-                                    const target = e.target as HTMLImageElement;
-                                    target.style.display = 'none';
-                                    const fallback = target.parentElement?.querySelector('.image-fallback');
-                                    if (fallback) fallback.classList.remove('hidden');
-                                  }}
-                                />
-                                <div className="hidden image-fallback text-center p-8 bg-gray-100 rounded-lg">
-                                  <i className="fas fa-image text-4xl text-gray-400 mb-4"></i>
-                                  <p className="text-gray-700 mb-4">Afbeelding kan niet worden weergegeven.</p>
-                                  <Button
-                                    onClick={() => window.open(`/d/${doc.id}`, '_blank')}
-                                    className="bg-green-600 hover:bg-green-700"
-                                  >
-                                    <i className="fas fa-download mr-2"></i>
-                                    Download bestand
-                                  </Button>
-                                </div>
-                                <div className="absolute bottom-4 right-4 bg-black bg-opacity-50 text-white px-3 py-1 rounded-lg text-sm">
-                                  <i className="fas fa-search-plus mr-1"></i>
-                                  Klik om te vergroten
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        ) : (
-                          // Enhanced display for other file types
-                          <div className="border rounded-lg overflow-hidden bg-white shadow-lg">
-                            <div className="bg-gradient-to-r from-purple-50 to-purple-100 p-4 border-b flex items-center justify-between">
-                              <div className="flex items-center space-x-3">
-                                <div className="bg-purple-500 text-white p-2 rounded-lg">
-                                  <i className={`fas ${
-                                    doc.originalName?.toLowerCase().endsWith('.doc') || doc.originalName?.toLowerCase().endsWith('.docx') ? 'fa-file-word' :
-                                    doc.originalName?.toLowerCase().endsWith('.xls') || doc.originalName?.toLowerCase().endsWith('.xlsx') ? 'fa-file-excel' :
-                                    doc.originalName?.toLowerCase().endsWith('.ppt') || doc.originalName?.toLowerCase().endsWith('.pptx') ? 'fa-file-powerpoint' :
-                                    doc.originalName?.toLowerCase().endsWith('.zip') || doc.originalName?.toLowerCase().endsWith('.rar') ? 'fa-file-archive' :
-                                    'fa-file-alt'
-                                  } text-lg`}></i>
-                                </div>
-                                <div>
-                                  <p className="font-semibold text-gray-900">{doc.originalName || doc.name}</p>
-                                  {doc.size && (
-                                    <p className="text-sm text-gray-600">
-                                      {doc.originalName?.split('.').pop()?.toUpperCase()} Document • {Math.round(parseInt(doc.size) / 1024)} KB
-                                    </p>
-                                  )}
-                                </div>
-                              </div>
-                              <div className="flex space-x-2">
-                                <Button
-                                  variant="default"
-                                  size="sm"
-                                  onClick={() => window.open(`/d/${doc.id}`, '_blank')}
-                                  className="bg-purple-600 hover:bg-purple-700"
-                                >
-                                  <i className="fas fa-download mr-2"></i>
-                                  Download
-                                </Button>
-                              </div>
-                            </div>
-                            <div className="p-4 bg-purple-25">
-                              <div className="text-center text-gray-600">
-                                <i className="fas fa-info-circle mr-2"></i>
-                                Dit bestand kan worden gedownload voor lokale weergave
-                              </div>
-                            </div>
-                          </div>
-                        )}
+                              doc.originalName?.toLowerCase().endsWith('.webp') ? 'fa-eye' : 'fa-download'
+                            }`}></i>
+                            <span>{
+                              isPdf(doc.originalName || doc.name) || 
+                              doc.originalName?.toLowerCase().endsWith('.jpg') || 
+                              doc.originalName?.toLowerCase().endsWith('.jpeg') || 
+                              doc.originalName?.toLowerCase().endsWith('.png') || 
+                              doc.originalName?.toLowerCase().endsWith('.gif') || 
+                              doc.originalName?.toLowerCase().endsWith('.webp') ? 'Bekijken' : 'Download'
+                            }</span>
+                          </Button>
+                        </div>
                       </div>
                     ))}
                   </div>
