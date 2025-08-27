@@ -214,7 +214,7 @@ export default function PublicNotification() {
                     {documents.map((doc: any) => (
                       <div key={doc.id}>
                         {isPdf(doc.originalName || doc.name) ? (
-                          // Enhanced PDF viewer with better sizing and controls
+                          // Enhanced PDF viewer with error handling
                           <div className="border rounded-lg overflow-hidden bg-white shadow-lg">
                             <div className="bg-gradient-to-r from-blue-50 to-blue-100 p-4 border-b flex items-center justify-between">
                               <div className="flex items-center space-x-3">
@@ -256,12 +256,30 @@ export default function PublicNotification() {
                             </div>
                             <div className="relative bg-gray-50">
                               <iframe
-                                src={`/d/${doc.id}#toolbar=1&navpanes=1&scrollbar=1`}
+                                src={`/d/${doc.id}#view=FitH&toolbar=1&navpanes=1&scrollbar=1&page=1&zoom=page-width`}
                                 className="w-full h-[800px] border-0"
                                 title={doc.originalName || doc.name}
                                 style={{ minHeight: '800px' }}
                                 loading="lazy"
+                                onError={(e) => {
+                                  console.error('PDF load error:', e);
+                                  const target = e.target as HTMLIFrameElement;
+                                  target.style.display = 'none';
+                                  const fallback = target.parentElement?.querySelector('.pdf-fallback');
+                                  if (fallback) fallback.classList.remove('hidden');
+                                }}
                               />
+                              <div className="hidden pdf-fallback p-8 text-center bg-gray-100">
+                                <i className="fas fa-exclamation-triangle text-4xl text-yellow-500 mb-4"></i>
+                                <p className="text-gray-700 mb-4">PDF kan niet worden weergegeven in deze browser.</p>
+                                <Button
+                                  onClick={() => window.open(`/d/${doc.id}`, '_blank')}
+                                  className="bg-blue-600 hover:bg-blue-700"
+                                >
+                                  <i className="fas fa-external-link-alt mr-2"></i>
+                                  Open in nieuwe tab
+                                </Button>
+                              </div>
                               <div className="absolute bottom-4 right-4 bg-black bg-opacity-50 text-white px-3 py-1 rounded-lg text-sm">
                                 <i className="fas fa-file-pdf mr-1"></i>
                                 PDF Viewer
@@ -273,7 +291,7 @@ export default function PublicNotification() {
                               doc.originalName?.toLowerCase().endsWith('.png') || 
                               doc.originalName?.toLowerCase().endsWith('.gif') || 
                               doc.originalName?.toLowerCase().endsWith('.webp') ? (
-                          // Enhanced image viewer
+                          // Enhanced image viewer with error handling
                           <div className="border rounded-lg overflow-hidden bg-white shadow-lg">
                             <div className="bg-gradient-to-r from-green-50 to-green-100 p-4 border-b flex items-center justify-between">
                               <div className="flex items-center space-x-3">
@@ -298,6 +316,19 @@ export default function PublicNotification() {
                                   <i className="fas fa-external-link-alt mr-2"></i>
                                   Openen
                                 </Button>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => {
+                                    const link = document.createElement('a');
+                                    link.href = `/d/${doc.id}`;
+                                    link.download = doc.originalName || doc.name;
+                                    link.click();
+                                  }}
+                                >
+                                  <i className="fas fa-download mr-2"></i>
+                                  Download
+                                </Button>
                               </div>
                             </div>
                             <div className="p-6 bg-gray-50">
@@ -309,7 +340,25 @@ export default function PublicNotification() {
                                   loading="lazy"
                                   onClick={() => window.open(`/d/${doc.id}`, '_blank')}
                                   style={{ cursor: 'zoom-in' }}
+                                  onError={(e) => {
+                                    console.error('Image load error:', e);
+                                    const target = e.target as HTMLImageElement;
+                                    target.style.display = 'none';
+                                    const fallback = target.parentElement?.querySelector('.image-fallback');
+                                    if (fallback) fallback.classList.remove('hidden');
+                                  }}
                                 />
+                                <div className="hidden image-fallback text-center p-8 bg-gray-100 rounded-lg">
+                                  <i className="fas fa-image text-4xl text-gray-400 mb-4"></i>
+                                  <p className="text-gray-700 mb-4">Afbeelding kan niet worden weergegeven.</p>
+                                  <Button
+                                    onClick={() => window.open(`/d/${doc.id}`, '_blank')}
+                                    className="bg-green-600 hover:bg-green-700"
+                                  >
+                                    <i className="fas fa-download mr-2"></i>
+                                    Download bestand
+                                  </Button>
+                                </div>
                                 <div className="absolute bottom-4 right-4 bg-black bg-opacity-50 text-white px-3 py-1 rounded-lg text-sm">
                                   <i className="fas fa-search-plus mr-1"></i>
                                   Klik om te vergroten

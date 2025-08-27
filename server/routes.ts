@@ -809,9 +809,28 @@ _Specifiek voor hulpdiensten: ${emergencyAccess}_`;
 
       const objectFile = await objectStorageService.getObjectEntityFile(document.objectPath);
 
-      // Set proper headers for download
-      res.setHeader('Content-Disposition', `attachment; filename="${document.originalName}"`);
-      res.setHeader('Content-Type', 'application/octet-stream');
+      // Get file metadata to set proper content type
+      const [metadata] = await objectFile.getMetadata();
+      const fileName = document.originalName || document.name;
+      const isInlineViewable = fileName.toLowerCase().endsWith('.pdf') || 
+                              fileName.toLowerCase().endsWith('.jpg') || 
+                              fileName.toLowerCase().endsWith('.jpeg') || 
+                              fileName.toLowerCase().endsWith('.png') || 
+                              fileName.toLowerCase().endsWith('.gif') || 
+                              fileName.toLowerCase().endsWith('.webp');
+
+      // Set appropriate headers based on file type
+      if (isInlineViewable) {
+        res.setHeader('Content-Disposition', `inline; filename="${fileName}"`);
+        res.setHeader('Content-Type', metadata.contentType || getMimeType(fileName));
+      } else {
+        res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+        res.setHeader('Content-Type', metadata.contentType || 'application/octet-stream');
+      }
+
+      // Add cache headers for better performance
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      res.setHeader('ETag', metadata.etag || `"${document.id}"`);
 
       objectStorageService.downloadObject(objectFile, res);
     } catch (error) {
@@ -832,6 +851,27 @@ _Specifiek voor hulpdiensten: ${emergencyAccess}_`;
       return res.status(500).json({ message: "Failed to download document" });
     }
   });
+
+  // Helper function to get MIME type based on file extension
+  function getMimeType(filename: string): string {
+    const ext = filename.toLowerCase().split('.').pop();
+    const mimeTypes: Record<string, string> = {
+      'pdf': 'application/pdf',
+      'jpg': 'image/jpeg',
+      'jpeg': 'image/jpeg',
+      'png': 'image/png',
+      'gif': 'image/gif',
+      'webp': 'image/webp',
+      'doc': 'application/msword',
+      'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'xls': 'application/vnd.ms-excel',
+      'xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'txt': 'text/plain',
+      'zip': 'application/zip',
+      'rar': 'application/x-rar-compressed'
+    };
+    return mimeTypes[ext || ''] || 'application/octet-stream';
+  }
 
   // Short URL redirect route
   app.get("/s/:shortCode", async (req, res) => {
