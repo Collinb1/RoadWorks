@@ -386,7 +386,7 @@ export default function AITextProcessor() {
 
   if (previewMode && previewData) {
     return (
-      <Card>
+      <Card className="w-full max-w-none">
         <CardHeader>
           <CardTitle className="flex items-center text-lg font-medium">
             <i className="fas fa-eye text-blue-500 mr-2"></i>
@@ -400,9 +400,15 @@ export default function AITextProcessor() {
           </div>
 
           <div className="grid gap-4">
-            <div>
-              <label className="text-sm font-medium text-muted-foreground">Titel</label>
-              <p className="mt-1 font-medium">{previewData.title}</p>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div>
+                <label className="text-sm font-medium text-muted-foreground">Titel</label>
+                <p className="mt-1 font-medium">{previewData.title}</p>
+              </div>
+              <div>
+                <label className="text-sm font-medium text-muted-foreground">Type werk</label>
+                <p className="mt-1">{previewData.workType}</p>
+              </div>
             </div>
             
             <div>
@@ -410,18 +416,11 @@ export default function AITextProcessor() {
               <p className="mt-1 text-sm">{previewData.description}</p>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <div>
                 <label className="text-sm font-medium text-muted-foreground">Locatie</label>
                 <p className="mt-1">{previewData.location}</p>
               </div>
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">Type werk</label>
-                <p className="mt-1">{previewData.workType}</p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="text-sm font-medium text-muted-foreground">Startdatum</label>
                 <p className="mt-1">{formatDateTime(previewData.startDate)}</p>
@@ -487,7 +486,7 @@ export default function AITextProcessor() {
   }
 
   return (
-    <Card>
+    <Card className="w-full max-w-none">
       <CardHeader>
         <CardTitle className="flex items-center text-lg font-medium">
           <i className="fas fa-robot text-green-500 mr-2"></i>
@@ -526,7 +525,7 @@ export default function AITextProcessor() {
           <Textarea
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
-            className="w-full h-32 resize-none focus:ring-2 focus:ring-primary focus:border-primary"
+            className="w-full h-40 lg:h-48 resize-none focus:ring-2 focus:ring-primary focus:border-primary"
             placeholder="Plak hier de tekst van een e-mail of andere bron met informatie over wegwerkzaamheden..."
             disabled={isProcessing}
             data-testid="textarea-ai-input"
@@ -577,7 +576,7 @@ export default function AITextProcessor() {
         )}
 
         <div className="mt-3 space-y-2">
-          <div className="flex gap-2">
+          <div className="flex flex-col sm:flex-row gap-2">
             <Button
               onClick={handlePreview}
               disabled={!canProcess}
