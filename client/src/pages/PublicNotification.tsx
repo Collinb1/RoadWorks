@@ -201,88 +201,163 @@ export default function PublicNotification() {
             {documents && documents.length > 0 && (
               <Card>
                 <CardHeader>
-                  <CardTitle>Documenten</CardTitle>
+                  <CardTitle className="flex items-center space-x-2">
+                    <i className="fas fa-folder-open text-blue-600"></i>
+                    <span>Documenten ({documents.length})</span>
+                  </CardTitle>
+                  <p className="text-sm text-gray-600">
+                    Klik op de documenten hieronder om ze te bekijken of te downloaden
+                  </p>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">
                     {documents.map((doc: any) => (
                       <div key={doc.id}>
                         {isPdf(doc.originalName || doc.name) ? (
-                          // Direct PDF viewer with better sizing
-                          <div className="border rounded-md overflow-hidden bg-white shadow-sm">
-                            <div className="bg-gray-100 p-3 border-b flex items-center justify-between">
-                              <div>
-                                <p className="font-medium text-gray-900">{doc.originalName || doc.name}</p>
-                                {doc.size && (
-                                  <p className="text-sm text-gray-500">
-                                    {Math.round(parseInt(doc.size) / 1024)} KB
-                                  </p>
-                                )}
+                          // Enhanced PDF viewer with better sizing and controls
+                          <div className="border rounded-lg overflow-hidden bg-white shadow-lg">
+                            <div className="bg-gradient-to-r from-blue-50 to-blue-100 p-4 border-b flex items-center justify-between">
+                              <div className="flex items-center space-x-3">
+                                <div className="bg-red-500 text-white p-2 rounded-lg">
+                                  <i className="fas fa-file-pdf text-lg"></i>
+                                </div>
+                                <div>
+                                  <p className="font-semibold text-gray-900">{doc.originalName || doc.name}</p>
+                                  {doc.size && (
+                                    <p className="text-sm text-gray-600">
+                                      PDF Document • {Math.round(parseInt(doc.size) / 1024)} KB
+                                    </p>
+                                  )}
+                                </div>
                               </div>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => window.open(`/d/${doc.id}`, '_blank')}
-                              >
-                                <i className="fas fa-external-link-alt mr-2"></i>
-                                Volledig scherm
-                              </Button>
+                              <div className="flex space-x-2">
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => window.open(`/d/${doc.id}`, '_blank')}
+                                >
+                                  <i className="fas fa-expand-arrows-alt mr-2"></i>
+                                  Volledig scherm
+                                </Button>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => {
+                                    const link = document.createElement('a');
+                                    link.href = `/d/${doc.id}`;
+                                    link.download = doc.originalName || doc.name;
+                                    link.click();
+                                  }}
+                                >
+                                  <i className="fas fa-download mr-2"></i>
+                                  Download
+                                </Button>
+                              </div>
                             </div>
-                            <div className="relative">
+                            <div className="relative bg-gray-50">
                               <iframe
-                                src={`/d/${doc.id}`}
-                                className="w-full h-[600px] border-0"
+                                src={`/d/${doc.id}#toolbar=1&navpanes=1&scrollbar=1`}
+                                className="w-full h-[800px] border-0"
                                 title={doc.originalName || doc.name}
-                                style={{ minHeight: '600px' }}
+                                style={{ minHeight: '800px' }}
+                                loading="lazy"
                               />
+                              <div className="absolute bottom-4 right-4 bg-black bg-opacity-50 text-white px-3 py-1 rounded-lg text-sm">
+                                <i className="fas fa-file-pdf mr-1"></i>
+                                PDF Viewer
+                              </div>
                             </div>
                           </div>
                         ) : doc.originalName?.toLowerCase().endsWith('.jpg') || 
                               doc.originalName?.toLowerCase().endsWith('.jpeg') || 
                               doc.originalName?.toLowerCase().endsWith('.png') || 
-                              doc.originalName?.toLowerCase().endsWith('.gif') ? (
-                          // Image viewer
-                          <div className="border rounded-md overflow-hidden bg-white shadow-sm">
-                            <div className="bg-gray-100 p-3 border-b">
-                              <p className="font-medium text-gray-900">{doc.originalName || doc.name}</p>
-                              {doc.size && (
-                                <p className="text-sm text-gray-500">
-                                  {Math.round(parseInt(doc.size) / 1024)} KB
-                                </p>
-                              )}
+                              doc.originalName?.toLowerCase().endsWith('.gif') || 
+                              doc.originalName?.toLowerCase().endsWith('.webp') ? (
+                          // Enhanced image viewer
+                          <div className="border rounded-lg overflow-hidden bg-white shadow-lg">
+                            <div className="bg-gradient-to-r from-green-50 to-green-100 p-4 border-b flex items-center justify-between">
+                              <div className="flex items-center space-x-3">
+                                <div className="bg-green-500 text-white p-2 rounded-lg">
+                                  <i className="fas fa-image text-lg"></i>
+                                </div>
+                                <div>
+                                  <p className="font-semibold text-gray-900">{doc.originalName || doc.name}</p>
+                                  {doc.size && (
+                                    <p className="text-sm text-gray-600">
+                                      Afbeelding • {Math.round(parseInt(doc.size) / 1024)} KB
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+                              <div className="flex space-x-2">
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => window.open(`/d/${doc.id}`, '_blank')}
+                                >
+                                  <i className="fas fa-external-link-alt mr-2"></i>
+                                  Openen
+                                </Button>
+                              </div>
                             </div>
-                            <div className="p-4 text-center">
-                              <img
-                                src={`/d/${doc.id}`}
-                                alt={doc.originalName || doc.name}
-                                className="max-w-full max-h-96 mx-auto rounded-md shadow-sm"
-                              />
+                            <div className="p-6 bg-gray-50">
+                              <div className="relative max-w-4xl mx-auto">
+                                <img
+                                  src={`/d/${doc.id}`}
+                                  alt={doc.originalName || doc.name}
+                                  className="w-full h-auto max-h-[600px] object-contain rounded-lg shadow-lg border-2 border-white"
+                                  loading="lazy"
+                                  onClick={() => window.open(`/d/${doc.id}`, '_blank')}
+                                  style={{ cursor: 'zoom-in' }}
+                                />
+                                <div className="absolute bottom-4 right-4 bg-black bg-opacity-50 text-white px-3 py-1 rounded-lg text-sm">
+                                  <i className="fas fa-search-plus mr-1"></i>
+                                  Klik om te vergroten
+                                </div>
+                              </div>
                             </div>
                           </div>
                         ) : (
-                          // Regular download for other file types
-                          <div className="flex items-center justify-between p-4 bg-gray-50 rounded-md border">
-                            <div className="flex items-center space-x-3">
-                              <div className="flex-shrink-0">
-                                <i className="fas fa-file-alt text-2xl text-gray-400"></i>
+                          // Enhanced display for other file types
+                          <div className="border rounded-lg overflow-hidden bg-white shadow-lg">
+                            <div className="bg-gradient-to-r from-purple-50 to-purple-100 p-4 border-b flex items-center justify-between">
+                              <div className="flex items-center space-x-3">
+                                <div className="bg-purple-500 text-white p-2 rounded-lg">
+                                  <i className={`fas ${
+                                    doc.originalName?.toLowerCase().endsWith('.doc') || doc.originalName?.toLowerCase().endsWith('.docx') ? 'fa-file-word' :
+                                    doc.originalName?.toLowerCase().endsWith('.xls') || doc.originalName?.toLowerCase().endsWith('.xlsx') ? 'fa-file-excel' :
+                                    doc.originalName?.toLowerCase().endsWith('.ppt') || doc.originalName?.toLowerCase().endsWith('.pptx') ? 'fa-file-powerpoint' :
+                                    doc.originalName?.toLowerCase().endsWith('.zip') || doc.originalName?.toLowerCase().endsWith('.rar') ? 'fa-file-archive' :
+                                    'fa-file-alt'
+                                  } text-lg`}></i>
+                                </div>
+                                <div>
+                                  <p className="font-semibold text-gray-900">{doc.originalName || doc.name}</p>
+                                  {doc.size && (
+                                    <p className="text-sm text-gray-600">
+                                      {doc.originalName?.split('.').pop()?.toUpperCase()} Document • {Math.round(parseInt(doc.size) / 1024)} KB
+                                    </p>
+                                  )}
+                                </div>
                               </div>
-                              <div>
-                                <p className="font-medium text-gray-900">{doc.originalName || doc.name}</p>
-                                {doc.size && (
-                                  <p className="text-sm text-gray-500">
-                                    {Math.round(parseInt(doc.size) / 1024)} KB
-                                  </p>
-                                )}
+                              <div className="flex space-x-2">
+                                <Button
+                                  variant="default"
+                                  size="sm"
+                                  onClick={() => window.open(`/d/${doc.id}`, '_blank')}
+                                  className="bg-purple-600 hover:bg-purple-700"
+                                >
+                                  <i className="fas fa-download mr-2"></i>
+                                  Download
+                                </Button>
                               </div>
                             </div>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => window.open(`/d/${doc.id}`, '_blank')}
-                            >
-                              <i className="fas fa-download mr-2"></i>
-                              Download
-                            </Button>
+                            <div className="p-4 bg-purple-25">
+                              <div className="text-center text-gray-600">
+                                <i className="fas fa-info-circle mr-2"></i>
+                                Dit bestand kan worden gedownload voor lokale weergave
+                              </div>
+                            </div>
                           </div>
                         )}
                       </div>
