@@ -567,9 +567,9 @@ export default function ViewNotification() {
                         <div className="flex items-center space-x-3">
                           <i className="fas fa-file-alt text-muted-foreground"></i>
                           <div>
-                            <div className="font-medium">{document.name}</div>
+                            <div className="font-medium">{document.originalName || document.name}</div>
                             <div className="text-sm text-muted-foreground">
-                              {document.originalName} {document.size && `• ${document.size}`}
+                              {document.size && `${Math.round(parseInt(document.size) / 1024)} KB`}
                             </div>
                           </div>
                         </div>

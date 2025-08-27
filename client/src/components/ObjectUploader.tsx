@@ -10,7 +10,7 @@ interface ObjectUploaderProps {
     method: "PUT";
     url: string;
   }>;
-  onComplete?: (result: { successful: Array<{ uploadURL: string }> }) => void;
+  onComplete?: (result: { successful: Array<{ uploadURL: string; fileName: string; fileSize: number }> }) => void;
   buttonClassName?: string;
   children: ReactNode;
 }
@@ -84,7 +84,11 @@ export function ObjectUploader({
 
       if (response.ok) {
         onComplete?.({
-          successful: [{ uploadURL: url.split('?')[0] }]
+          successful: [{ 
+            uploadURL: url.split('?')[0],
+            fileName: file.name,
+            fileSize: file.size
+          }]
         });
       } else {
         throw new Error('Upload failed');

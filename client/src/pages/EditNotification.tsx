@@ -622,10 +622,11 @@ export default function EditNotification() {
                       const uploadUrl = uploadedFile.uploadURL.split('?')[0];
 
                       await apiRequest("POST", "/api/documents", {
-                        name: "Geüpload Document",
-                        originalName: "Geüpload Document",
+                        name: uploadedFile.fileName || "Onbekend Document",
+                        originalName: uploadedFile.fileName || "Onbekend Document",
                         notificationId: id,
                         objectUrl: uploadUrl,
+                        size: uploadedFile.fileSize ? uploadedFile.fileSize.toString() : undefined,
                       });
                     }
 
