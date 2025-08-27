@@ -1,0 +1,216 @@
+Iphone whatsapp scriptable
+
+
+
+
+// Scriptable — Wegbeheer-meldingen (Shortcuts-vriendelijk + standalone)
+// - In Shortcuts: geeft output terug via Script.setShortcutOutput
+// - Standalone: kopieert naar klembord + QuickLook
+
+// Default feed (kan in Shortcuts via parameter worden overschreven)
+const DEFAULT_FEED = "https://road-works-ravgooivecht.replit.app/api/feeds/iphone/tomorrow";
+
+// Standaard voor hulpdiensten als veld ontbreekt: "wel" of "niet"
+const DEFAULT_HULPDIENSTEN = "wel";
+
+// ====== Helpers datum/tijd (NL) ======
+const MON_SHORT = ["Jan","Feb","Mrt","Apr","Mei","Jun","Jul","Aug","Sep","Okt","Nov","Dec"];
+const pad2 = n => String(n).padStart(2,"0");
+const timeStr = d => `${pad2(d.getHours())}:${pad2(d.getMinutes())}u`;
+const dateShort = d => `${d.getDate()} ${MON_SHORT[d.getMonth()]}`;
+const dateLong  = d => d.toLocaleDateString("nl-NL", { day:"numeric", month:"long" });
+
+function sameDay(a,b){ return a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate(); }
+function isToday(d){ return sameDay(d, new Date()); }
+function isTomorrow(d){ const t = new Date(); t.setDate(t.getDate()+1); return sameDay(d, t); }
+function toDate(x, fallbackMs=null){
+  if (!x && fallbackMs==null) return new Date();
+  if (!x && fallbackMs!=null) return new Date(fallbackMs);
+  return (x instanceof Date) ? x : new Date(x);
+}
+
+// ====== Layout volgens jouw WhatsApp-template ======
+function titleLine(loc, start, end){
+  const datum  = sameDay(start, end) ? dateShort(start) : `${dateShort(start)} t/m ${dateShort(end)}`;
+  const tijden = `${timeStr(start)} t/m ${timeStr(end)}`;
+  return `*Werkzaamheden ${loc} ${datum} ${tijden}*`;
+}
+
+function leadLine(loc, start, end){
+  const prefix = isToday(start) ? "Vandaag, " : (isTomorrow(start) ? "Morgen, " : "");
+  const datum = dateLong(start);
+  return `${prefix}${datum} van ${timeStr(start)} tot ${timeStr(end)} vinden er werkzaamheden plaats aan ${loc}.`;
+}
+
+function closureLine(bestemming){
+  const hasDest = bestemming && String(bestemming).trim() !== "";
+  if (hasDest){
+    return `Hierdoor is de weg richting ${bestemming} afgesloten. Het verkeer kan via een klein stukje tegengestelde richting doorrijden.`;
+  }
+  return `Hierdoor is de weg in één richting afgesloten. Het verkeer kan via een klein stukje tegengestelde richting doorrijden.`;
+}
+
+function hulpdienstenLine(flag){
+  // flag mag boolean / "wel" / "niet" / undefined zijn
+  let toestaan;
+  if (typeof flag === "boolean") toestaan = flag ? "wel" : "niet";
+  else if (flag === "wel" || flag === "niet") toestaan = flag;
+  else toestaan = DEFAULT_HULPDIENSTEN;
+
+  const zin = (toestaan === "niet")
+    ? "Specifiek voor hulpdiensten: De Nood- en hulpdiensten kunnen onder OGS geen gebruik maken van de normale route."
+    : "Specifiek voor hulpdiensten: De Nood- en hulpdiensten kunnen onder OGS gebruik blijven maken van de normale route.";
+
+  return `_${zin}_`;
+}
+
+// ====== Eén item omzetten naar complete melding ======
+function buildMessage(item){
+  const loc   = (item.location || item.locatie || item.title || "de aangegeven locatie").toString().trim();
+  const start = toDate(item.startDate || item.start || item.begin || item.start_time, Date.now());
+  const end   = toDate(item.endDate   || item.end   || item.einde || item.end_time, start.getTime() + 2*60*60*1000);
+
+  const blokken = [];
+
+  // Titel + lege regel
+  blokken.push( titleLine(loc, start, end) );
+  blokken.push("");
+
+  // Inleiding
+  blokken.push( leadLine(loc, start, end) );
+
+  // Optionele beschrijving (tussen inleiding en afsluiting)
+  if (item.description){
+    const desc = String(item.description).trim();
+    if (desc) blokken.push(desc);
+  }
+
+  // Afsluiting/alternatieve route
+  blokken.push( closureLine(item.destination || item.bestemming) );
+
+  // Download/documenten: lege regel + kopje + URL (alleen als aanwezig)
+  const docUrl = item.downloadUrl || item.documentUrl || item.url;
+  if (docUrl && String(docUrl).trim() !== "") {
+    blokken.push("");
+    blokken.push("Voor meer info:");
+    blokken.push(String(docUrl).trim());
+  }
+
+  // Optioneel: referentie
+  if (item.melvinId || item.reference){
+    const ref = String(item.melvinId || item.reference).trim();
+    if (ref) blokken.push(`Referentie: ${ref}`);
+  }
+
+  // Lege regel + hulpdienstenregel cursief (altijd sluiten met deze)
+  blokken.push("");
+  blokken.push( hulpdienstenLine(item.emergencyAccess ?? item.hulpdiensten) );
+
+  // Opruimen
+  const msg = blokken
+    .filter(b => b !== null && b !== undefined)
+    .map(b => String(b).trimEnd())
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+
+  return msg;
+}
+
+// ====== Ophalen (met debug bij fouten) ======
+async function fetchJSON(url){
+  const req = new Request(url);
+  req.method = "GET";
+  req.timeoutInterval = 20;
+
+  const txt = await req.loadString();
+  const status = req.response ? req.response.statusCode : "(onbekend)";
+  const ctype  = req.response && req.response.mimeType ? req.response.mimeType : "(onbekend)";
+
+  if (status !== 200){
+    throw new Error(`${url} → HTTP ${status}\nCT: ${ctype}\nBody: ${txt.slice(0,200)}…`);
+  }
+  try {
+    return JSON.parse(txt);
+  } catch (e) {
+    throw new Error(`${url} → Geen geldige JSON.\nCT: ${ctype}\nBody: ${txt.slice(0,200)}…`);
+  }
+}
+
+// ====== Main ======
+async function main(){
+  try {
+    // 1) Parameter uit Shortcuts (optioneel). Toegestaan:
+    // - lege/geen parameter → DEFAULT_FEED
+    // - string die begint met http(s) → die URL gebruiken
+    // - JSON string met { "feed": "https://..." }
+    let feed = DEFAULT_FEED;
+    if (typeof args !== "undefined" && typeof args.shortcutParameter !== "undefined" && args.shortcutParameter !== null){
+      const p = String(args.shortcutParameter).trim();
+      if (p.startsWith("http")) {
+        feed = p;
+      } else {
+        try {
+          const obj = JSON.parse(p);
+          if (obj && obj.feed && typeof obj.feed === "string" && obj.feed.startsWith("http")) {
+            feed = obj.feed;
+          }
+        } catch(_) { /* geen geldige JSON, negeer */ }
+      }
+    }
+
+    // 2) Haal JSON op
+    const data  = await fetchJSON(feed);
+
+    // 3) Normaliseer items
+    const items = Array.isArray(data) ? data
+                : (Array.isArray(data.items) ? data.items
+                : (data.item ? [data.item] : []));
+    if (!items.length){
+      const msg = "Geen items gevonden in feed.";
+      if (isRunningFromShortcuts()) return finishToShortcuts(msg);
+      Pasteboard.copy(msg); await QuickLook.present(msg, true); return;
+    }
+
+    // 4) Meldingen bouwen
+    const messages = items.map(buildMessage);
+    if (!messages.length){
+      const msg = "Items gevonden, maar geen meldingen konden worden opgebouwd (controleer veldnamen).";
+      if (isRunningFromShortcuts()) return finishToShortcuts(msg);
+      Pasteboard.copy(msg); await QuickLook.present(msg, true); return;
+    }
+
+    // 5) Alles samenvoegen met scheidingslijn
+    const body = messages.join("\n\n——————————————\n\n");
+
+    // 6) Output afhankelijk van context
+    if (isRunningFromShortcuts()) {
+      return finishToShortcuts(body);
+    } else {
+      Pasteboard.copy(body);
+      await QuickLook.present(body, true);
+      const n = new Notification();
+      n.title = "Gekopieerd";
+      n.body = `${messages.length} Wegbeheer-meldingen samengevoegd en gekopieerd.`;
+      await n.schedule();
+      return;
+    }
+  } catch (e) {
+    const err = `Fout: ${String(e)}`;
+    if (isRunningFromShortcuts()) return finishToShortcuts(err);
+    await QuickLook.present(err, false);
+  }
+}
+
+// Helpers om te bepalen of we vanuit Shortcuts draaien en om output terug te geven
+function isRunningFromShortcuts(){
+  // In Scriptable is args.shortcutParameter undefined als je NIET via Shortcuts runt
+  return (typeof args !== "undefined" && typeof args.shortcutParameter !== "undefined");
+}
+function finishToShortcuts(text){
+  Script.setShortcutOutput(text);
+  Script.complete();
+}
+
+await main();
+Verstuurd vanaf mijn iPhone
