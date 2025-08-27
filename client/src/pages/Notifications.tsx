@@ -372,61 +372,7 @@ export default function Notifications() {
                         </div>
                       )}
 
-                      {/* Individual notification map or add location button */}
-                      {notification.latitude && notification.longitude ? (
-                        <div className="mt-4">
-                          <div className="flex items-center justify-between mb-2">
-                            <h4 className="text-sm font-medium text-muted-foreground">
-                              <i className="fas fa-map mr-2"></i>
-                              Locatie
-                            </h4>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setLocation("/map");
-                              }}
-                            >
-                              <i className="fas fa-expand-arrows-alt mr-1"></i>
-                              Volledige kaart
-                            </Button>
-                          </div>
-                          <div className="h-48 rounded-lg overflow-hidden border">
-                            <MapComponent
-                              notifications={[notification]}
-                              className="w-full h-full"
-                            />
-                          </div>
-                          <div className="mt-2 text-xs text-muted-foreground">
-                            Coördinaten: {parseFloat(notification.latitude).toFixed(6)}, {parseFloat(notification.longitude).toFixed(6)}
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="mt-4 p-3 bg-orange-50 border border-orange-200 rounded-lg">
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center">
-                              <i className="fas fa-map-marker-alt text-orange-600 mr-2"></i>
-                              <span className="text-sm text-orange-800">Geen locatie ingesteld</span>
-                            </div>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setLocation(`/notifications/${notification.id}/edit`);
-                              }}
-                              className="text-orange-700 border-orange-300 hover:bg-orange-100"
-                            >
-                              <i className="fas fa-plus mr-1"></i>
-                              Locatie toevoegen
-                            </Button>
-                          </div>
-                          <p className="text-xs text-orange-600 mt-1">
-                            Voeg coördinaten toe om deze melding op de kaart te tonen
-                          </p>
-                        </div>
-                      )}
+                      
                       </div>
                     </div>
 
