@@ -460,11 +460,207 @@ export default function ViewNotification() {
                 <Button 
                   className="w-full" 
                   variant="outline"
-                  onClick={() => generateWhatsAppMutation.mutate(id!)}
-                  disabled={generateWhatsAppMutation.isPending}
+                  onClick={() => {
+                    // Format dates in Dutch
+                    const formatDateTime = (dateStr: string | null) => {
+                      if (!dateStr) return '[datum/tijd niet opgegeven]';
+                      const date = new Date(dateStr);
+                      const dateStr_nl = date.toLocaleDateString('nl-NL', { 
+                        day: 'numeric', 
+                        month: 'long', 
+                        year: 'numeric' 
+                      });
+                      const timeStr = date.toLocaleTimeString('nl-NL', { 
+                        hour: '2-digit', 
+                        minute: '2-digit' 
+                      });
+                      return `${dateStr_nl} om ${timeStr}`;
+                    };
+
+                    const formatDate = (dateStr: string | null) => {
+                      if (!dateStr) return '[datum niet opgegeven]';
+                      const date = new Date(dateStr);
+                      return date.toLocaleDateString('nl-NL', { 
+                        day: 'numeric', 
+                        month: 'long' 
+                      });
+                    };
+
+                    const formatTime = (dateStr: string | null) => {
+                      if (!dateStr) return '[tijd niet opgegeven]';
+                      const date = new Date(dateStr);
+                      return date.toLocaleTimeString('nl-NL', { 
+                        hour: '2-digit', 
+                        minute: '2-digit' 
+                      });
+                    };
+
+                    // Build document links
+                    let documentSection = '';
+                    if (documents && documents.length > 0) {
+                      documentSection = '\n\nDocumenten:\n';
+                      documents.forEach((doc: any) => {
+                        const documentUrl = `${window.location.protocol}//${window.location.host}/d/${doc.id}`;
+                        documentSection += `• ${doc.originalName || doc.name} → ${documentUrl}\n`;
+                      });
+                    } else {
+                      documentSection = '\n\nDocumenten:\n• [Geen documenten beschikbaar]\n';
+                    }
+
+                    // Create filled template
+                    const filledTemplate = `*Werkzaamheden ${notification.location || '[locatie niet opgegeven]'} ${formatDate(notification.startDate)} ${formatTime(notification.startDate)}*
+
+Van ${formatDateTime(notification.startDate)} tot ${formatDateTime(notification.endDate)} vinden er ${notification.workType || 'werkzaamheden'} plaats aan ${notification.location || '[locatie niet opgegeven]'}.
+Hierdoor is de weg richting [bestemming] afgesloten. Het verkeer kan via ${notification.alternativeRoute || '[alternatieve route/omleiding]'} zijn weg vervolgen.
+
+Bijzonderheden: ${notification.specialNotes || '[bijvoorbeeld: éénrichtingsafsluiting, alleen voor fietsers toegankelijk, hinder voor OV, etc.]'}${documentSection}
+
+_Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'De Nood- en hulpdiensten kunnen onder OGS gebruik [wel/niet] blijven maken van de normale route.'}_`;
+
+                    // Show template in new window
+                    const newWindow = window.open('', '_blank', 'width=900,height=700');
+                    if (newWindow) {
+                      newWindow.document.write(`
+                        <html>
+                          <head>
+                            <title>WhatsApp Template - ${notification.title}</title>
+                            <style>
+                              body { 
+                                font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; 
+                                margin: 20px; 
+                                background: #f5f5f5;
+                                line-height: 1.6;
+                              }
+                              .container { 
+                                background: white; 
+                                padding: 25px; 
+                                border-radius: 12px; 
+                                box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+                                max-width: 800px;
+                                margin: 0 auto;
+                              }
+                              h2 { 
+                                color: #25d366; 
+                                border-bottom: 2px solid #25d366; 
+                                padding-bottom: 10px;
+                                margin-top: 0;
+                                display: flex;
+                                align-items: center;
+                              }
+                              .whatsapp-icon {
+                                font-size: 24px;
+                                margin-right: 10px;
+                              }
+                              .template-box { 
+                                background: #e7f3ff; 
+                                padding: 20px; 
+                                border-radius: 8px; 
+                                border-left: 4px solid #25d366;
+                                font-family: 'Courier New', monospace;
+                                white-space: pre-wrap;
+                                font-size: 14px;
+                                line-height: 1.5;
+                                margin: 20px 0;
+                              }
+                              .actions {
+                                display: flex;
+                                gap: 10px;
+                                margin-top: 20px;
+                              }
+                              .copy-btn { 
+                                padding: 10px 20px; 
+                                background: #25d366; 
+                                color: white; 
+                                border: none; 
+                                border-radius: 6px; 
+                                cursor: pointer; 
+                                font-size: 14px;
+                                font-weight: 500;
+                                display: flex;
+                                align-items: center;
+                                gap: 8px;
+                              }
+                              .copy-btn:hover { 
+                                background: #1da851; 
+                              }
+                              .whatsapp-btn {
+                                background: #128c7e;
+                              }
+                              .whatsapp-btn:hover {
+                                background: #0f7268;
+                              }
+                              .info { 
+                                background: #f8f9fa; 
+                                color: #666;
+                                padding: 15px; 
+                                border-radius: 6px; 
+                                margin-bottom: 20px; 
+                                border-left: 4px solid #007bff;
+                                font-size: 14px;
+                              }
+                              .notification-info {
+                                background: #fff3cd;
+                                border-left-color: #ffc107;
+                                color: #856404;
+                                margin-top: 20px;
+                              }
+                              strong { color: #333; }
+                            </style>
+                          </head>
+                          <body>
+                            <div class="container">
+                              <h2>
+                                <span class="whatsapp-icon">💬</span>
+                                WhatsApp Template - Ingevuld
+                              </h2>
+                              
+                              <div class="info">
+                                <strong>📋 Melding:</strong> ${notification.title}<br>
+                                <strong>📍 Locatie:</strong> ${notification.location || 'Niet opgegeven'}<br>
+                                <strong>🗓️ Periode:</strong> ${formatDate(notification.startDate)} - ${formatDate(notification.endDate)}<br>
+                                <strong>⚙️ Type:</strong> ${notification.workType || 'Niet opgegeven'}
+                              </div>
+                              
+                              <div class="template-box">${filledTemplate.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>
+                              
+                              <div class="actions">
+                                <button class="copy-btn" onclick="
+                                  navigator.clipboard.writeText(document.querySelector('.template-box').textContent).then(() => 
+                                    alert('✅ Template gekopieerd naar klembord!')
+                                  ).catch(() => 
+                                    alert('❌ Kon niet kopiëren naar klembord')
+                                  )
+                                ">
+                                  📋 Kopieer Template
+                                </button>
+                                
+                                <button class="copy-btn whatsapp-btn" onclick="
+                                  const message = document.querySelector('.template-box').textContent;
+                                  const encodedMessage = encodeURIComponent(message);
+                                  const whatsappUrl = 'https://wa.me/?text=' + encodedMessage;
+                                  window.open(whatsappUrl, '_blank');
+                                ">
+                                  💬 Open in WhatsApp
+                                </button>
+                              </div>
+                              
+                              <div class="notification-info">
+                                <strong>ℹ️ Template Instructies:</strong><br>
+                                • Vervang [bestemming] door de gewenste bestemming<br>
+                                • Controleer of alle gegevens correct zijn<br>
+                                • Velden tussen [ ] zijn nog handmatig aan te passen<br>
+                                • De template volgt het standaard wegbeheer communicatieformaat
+                              </div>
+                            </div>
+                          </body>
+                        </html>
+                      `);
+                      newWindow.document.close();
+                    }
+                  }}
                 >
                   <i className="fas fa-comment-alt mr-2"></i>
-                  {generateWhatsAppMutation.isPending ? 'Genereren...' : 'WhatsApp Bericht Genereren'}
+                  WhatsApp Template Tonen
                 </Button>
                 <Button 
                   className="w-full" 
