@@ -176,11 +176,6 @@ export default function Dashboard() {
           />
         </div>
 
-        {/* Full Width AI Text Processor */}
-        <div className="mb-6">
-          <AITextProcessor />
-        </div>
-
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Left Column - Recent Notifications */}
           <div className="lg:col-span-2 space-y-6">
@@ -222,6 +217,11 @@ export default function Dashboard() {
                 )}
               </CardContent>
             </Card>
+
+            {/* AI Text Processor */}
+            <div id="ai-text-processor">
+              <AITextProcessor />
+            </div>
           </div>
 
           {/* Sidebar */}
