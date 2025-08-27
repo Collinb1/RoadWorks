@@ -138,18 +138,8 @@ export default function MapComponent({
       return [selectedCoordinates.lat, selectedCoordinates.lng];
     }
     
-    // If there are valid notifications with coordinates, center on the first one
-    if (validNotifications.length > 0) {
-      const firstNotification = validNotifications[0];
-      const lat = typeof firstNotification.latitude === 'string' ? 
-        parseFloat(firstNotification.latitude) : firstNotification.latitude;
-      const lng = typeof firstNotification.longitude === 'string' ? 
-        parseFloat(firstNotification.longitude) : firstNotification.longitude;
-      return [lat, lng];
-    }
-    
-    // Default to Amsterdam center
-    return [52.3676, 4.9041];
+    // Always default to Gooi en Vecht region center (Hilversum area)
+    return [52.2213, 5.1756];
   };
 
   const mapCenter = calculateMapCenter();
@@ -217,7 +207,7 @@ export default function MapComponent({
       <div className="relative w-full h-full rounded-lg overflow-hidden">
         <MapContainer
           center={mapCenter}
-          zoom={12}
+          zoom={selectedCoordinates ? 15 : 11}
           scrollWheelZoom={true}
           className="w-full h-full z-0"
           ref={mapRef}
