@@ -297,16 +297,27 @@ export default function Notifications() {
         ) : notifications.length > 0 ? (
           <div className="grid gap-4">
             {notifications.map((notification) => (
-              <Card key={notification.id} className="hover:shadow-md transition-shadow">
+              <Card key={notification.id} className="hover:shadow-md transition-shadow cursor-pointer">
                 <CardContent className="p-6">
                   <div className="flex justify-between items-start">
-                    <div className="flex items-start gap-3 flex-1 min-w-0">
-                      <Checkbox
-                        id={`select-${notification.id}`}
-                        checked={selectedNotifications.includes(notification.id)}
-                        onCheckedChange={(checked) => handleSelectNotification(notification.id, checked as boolean)}
-                        className="mt-1"
-                      />
+                    <div 
+                      className="flex items-start gap-3 flex-1 min-w-0"
+                      onClick={(e) => {
+                        // Don't navigate if clicking on checkbox or action buttons
+                        if ((e.target as HTMLElement).closest('[data-no-navigate]')) {
+                          return;
+                        }
+                        setLocation(`/notifications/${notification.id}`);
+                      }}
+                    >
+                      <div data-no-navigate>
+                        <Checkbox
+                          id={`select-${notification.id}`}
+                          checked={selectedNotifications.includes(notification.id)}
+                          onCheckedChange={(checked) => handleSelectNotification(notification.id, checked as boolean)}
+                          className="mt-1"
+                        />
+                      </div>
                       <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-3 mb-2">
                         <h3 className="font-semibold text-lg truncate">
@@ -349,11 +360,14 @@ export default function Notifications() {
                       </div>
                     </div>
 
-                    <div className="flex gap-2 ml-4">
+                    <div className="flex gap-2 ml-4" data-no-navigate>
                       <Button
                         variant="outline"
                         size="icon"
-                        onClick={() => setLocation(`/notifications/${notification.id}`)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setLocation(`/notifications/${notification.id}`);
+                        }}
                         className="h-9 w-9"
                         title="Bekijken"
                       >
@@ -362,7 +376,10 @@ export default function Notifications() {
                       <Button
                         variant="outline"
                         size="icon"
-                        onClick={() => setLocation(`/notifications/${notification.id}/edit`)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setLocation(`/notifications/${notification.id}/edit`);
+                        }}
                         className="h-9 w-9"
                         title="Bewerken"
                       >
@@ -371,7 +388,10 @@ export default function Notifications() {
                       <Button
                         variant="outline"
                         size="icon"
-                        onClick={() => handleDelete(notification.id, notification.title)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDelete(notification.id, notification.title);
+                        }}
                         disabled={deleteNotificationMutation.isPending}
                         className="text-red-600 hover:text-red-700 hover:border-red-300 h-9 w-9"
                         title="Verwijderen"
