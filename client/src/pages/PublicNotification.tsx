@@ -114,8 +114,8 @@ export default function PublicNotification() {
           <div className="flex items-center justify-center">
             <div className="flex items-center space-x-6">
               <img 
-                src="/rav-flevoland-gv-logo.png" 
-                alt="RAV Flevoland & Gooi en Vechtstreek Logo" 
+                src="/rav-logo-new.png" 
+                alt="RAV FL&GV Logo" 
                 className="h-20 w-auto"
                 onError={(e) => {
                   if (e.currentTarget) {
