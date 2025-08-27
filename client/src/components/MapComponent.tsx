@@ -13,6 +13,18 @@ L.Icon.Default.mergeOptions({
   shadowUrl: '',
 });
 
+// Marker types for manual placement
+const MARKER_TYPES = {
+  construction: { icon: '🚧', name: 'Werkzaamheden', color: '#ef4444' },
+  prohibition_start: { icon: '🚫', name: 'Verbodsbord Begin', color: '#dc2626' },
+  prohibition_end: { icon: '✅', name: 'Verbodsbord Einde', color: '#16a34a' },
+  detour: { icon: '↗️', name: 'Omleiding', color: '#2563eb' },
+  warning: { icon: '⚠️', name: 'Waarschuwing', color: '#f59e0b' },
+  traffic_light: { icon: '🚦', name: 'Verkeerslicht', color: '#8b5cf6' },
+  roadblock: { icon: '🛑', name: 'Wegversperring', color: '#991b1b' },
+  info: { icon: 'ℹ️', name: 'Informatie', color: '#06b6d4' }
+};
+
 // Custom markers voor verschillende statussen
 const createCustomIcon = (status: string, isConstructionSite: boolean = false) => {
   const colors = {
@@ -65,6 +77,32 @@ const createCustomIcon = (status: string, isConstructionSite: boolean = false) =
   });
 };
 
+// Create manual marker icon
+const createManualMarkerIcon = (type: string) => {
+  const markerType = MARKER_TYPES[type as keyof typeof MARKER_TYPES] || MARKER_TYPES.info;
+  
+  return L.divIcon({
+    html: `<div style="
+      width: 32px; 
+      height: 32px; 
+      background-color: ${markerType.color}; 
+      border: 2px solid white; 
+      border-radius: 6px; 
+      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    ">${markerType.icon}</div>`,
+    className: 'manual-marker',
+    iconSize: [32, 32],
+    iconAnchor: [16, 16]
+  });
+};
+
 interface MapComponentProps {
   onMapClick?: (coordinates: { lat: number; lng: number }) => void;
   selectedCoordinates?: { lat: number; lng: number } | null;
@@ -73,13 +111,33 @@ interface MapComponentProps {
   enableLineDrawing?: boolean;
   roadLines?: Array<{ id: string; coordinates: [number, number][]; color?: string; description?: string }>;
   onLineComplete?: (coordinates: [number, number][]) => void;
+  enableManualMarkers?: boolean;
+  manualMarkers?: Array<{ id: string; coordinates: [number, number]; type: string; description?: string }>;
+  onMarkerAdd?: (marker: { coordinates: [number, number]; type: string; description?: string }) => void;
+  onMarkerRemove?: (markerId: string) => void;
 }
 
 // Component voor map clicks
-function MapClickHandler({ onMapClick }: { onMapClick?: (coords: { lat: number; lng: number }) => void }) {
+function MapClickHandler({ 
+  onMapClick, 
+  isPlacingMarker, 
+  selectedMarkerType, 
+  onMarkerAdd 
+}: { 
+  onMapClick?: (coords: { lat: number; lng: number }) => void;
+  isPlacingMarker?: boolean;
+  selectedMarkerType?: string;
+  onMarkerAdd?: (marker: { coordinates: [number, number]; type: string; description?: string }) => void;
+}) {
   useMapEvents({
     click(e: any) {
-      if (onMapClick) {
+      if (isPlacingMarker && onMarkerAdd && selectedMarkerType) {
+        onMarkerAdd({
+          coordinates: [e.latlng.lat, e.latlng.lng],
+          type: selectedMarkerType,
+          description: MARKER_TYPES[selectedMarkerType as keyof typeof MARKER_TYPES]?.name || 'Marker'
+        });
+      } else if (onMapClick && !isPlacingMarker) {
         onMapClick({ lat: e.latlng.lat, lng: e.latlng.lng });
       }
     },
@@ -131,10 +189,16 @@ export default function MapComponent({
   className = "w-full h-full",
   enableLineDrawing = false,
   roadLines = [],
-  onLineComplete
+  onLineComplete,
+  enableManualMarkers = false,
+  manualMarkers = [],
+  onMarkerAdd,
+  onMarkerRemove
 }: MapComponentProps) {
   const mapRef = useRef<any>(null);
   const [isDrawingLine, setIsDrawingLine] = useState(false);
+  const [isPlacingMarker, setIsPlacingMarker] = useState(false);
+  const [selectedMarkerType, setSelectedMarkerType] = useState<string>('prohibition_start');
 
   // Fetch notifications for map markers if not provided
   const { data: mapNotifications } = useQuery<Notification[]>({
@@ -244,7 +308,12 @@ export default function MapComponent({
           />
 
           {/* Map click handler */}
-          <MapClickHandler onMapClick={isDrawingLine ? undefined : onMapClick} />
+          <MapClickHandler 
+            onMapClick={isDrawingLine || isPlacingMarker ? undefined : onMapClick}
+            isPlacingMarker={isPlacingMarker}
+            selectedMarkerType={selectedMarkerType}
+            onMarkerAdd={onMarkerAdd}
+          />
           
           {/* Line drawer */}
           {enableLineDrawing && (
@@ -352,6 +421,51 @@ export default function MapComponent({
             );
           })}
 
+          {/* Manual markers */}
+          {manualMarkers.map((marker) => (
+            <Marker
+              key={marker.id}
+              position={marker.coordinates}
+              icon={createManualMarkerIcon(marker.type)}
+              draggable={true}
+              eventHandlers={{
+                dragend: (e: any) => {
+                  const position = e.target.getLatLng();
+                  // Update marker position if callback provided
+                  console.log(`Manual marker ${marker.id} moved to:`, [position.lat, position.lng]);
+                },
+                contextmenu: () => {
+                  // Right-click to remove marker
+                  if (onMarkerRemove) {
+                    onMarkerRemove(marker.id);
+                  }
+                }
+              }}
+            >
+              <Popup>
+                <div className="p-2">
+                  <h3 className="font-semibold text-sm">{marker.description}</h3>
+                  <p className="text-xs text-gray-600 mt-1">
+                    Type: {MARKER_TYPES[marker.type as keyof typeof MARKER_TYPES]?.name || marker.type}
+                  </p>
+                  <p className="text-xs text-gray-400">
+                    Coördinaten: {marker.coordinates[0].toFixed(6)}, {marker.coordinates[1].toFixed(6)}
+                  </p>
+                  <div className="mt-2 text-xs">
+                    <p className="text-green-600">
+                      <i className="fas fa-arrows-alt mr-1"></i>
+                      Sleep om te verplaatsen
+                    </p>
+                    <p className="text-red-600">
+                      <i className="fas fa-trash mr-1"></i>
+                      Rechter klik om te verwijderen
+                    </p>
+                  </div>
+                </div>
+              </Popup>
+            </Marker>
+          ))}
+
           {/* Selected coordinates marker */}
           {selectedCoordinates && (
             <Marker
@@ -418,6 +532,34 @@ export default function MapComponent({
                 <i className={`fas ${isDrawingLine ? 'fa-stop' : 'fa-pencil-alt'} text-gray-600`}></i>
               </button>
             )}
+            {enableManualMarkers && (
+              <>
+                <button 
+                  className={`p-2 hover:bg-gray-100 border-b ${isPlacingMarker ? 'bg-green-100 text-green-600' : ''}`}
+                  onClick={() => setIsPlacingMarker(!isPlacingMarker)}
+                  title={isPlacingMarker ? "Stop met plaatsen" : "Marker plaatsen"}
+                  data-testid="button-place-marker"
+                >
+                  <i className={`fas ${isPlacingMarker ? 'fa-stop' : 'fa-map-marker-alt'} text-gray-600`}></i>
+                </button>
+                {isPlacingMarker && (
+                  <div className="p-2 border-b bg-gray-50">
+                    <select 
+                      value={selectedMarkerType}
+                      onChange={(e) => setSelectedMarkerType(e.target.value)}
+                      className="text-xs w-24 p-1 border rounded"
+                      title="Marker type"
+                    >
+                      {Object.entries(MARKER_TYPES).map(([key, type]) => (
+                        <option key={key} value={key}>
+                          {type.icon} {type.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </>
+            )}
             <button 
               className="p-2 hover:bg-gray-100"
               onClick={handleExportMap}
@@ -430,10 +572,18 @@ export default function MapComponent({
         </div>
 
         {/* Click instruction for interactive mode */}
-        {onMapClick && !isDrawingLine && (
+        {onMapClick && !isDrawingLine && !isPlacingMarker && (
           <div className="absolute bottom-2 left-2 text-xs text-gray-600 bg-white/90 px-3 py-2 rounded-lg shadow z-[1000]">
             <i className="fas fa-mouse-pointer mr-1"></i>
             Klik om werklocatie aan te passen of sleep het 🚧 icoon
+          </div>
+        )}
+        
+        {/* Manual marker placing instructions */}
+        {isPlacingMarker && (
+          <div className="absolute bottom-2 left-2 text-xs text-gray-600 bg-green-50 px-3 py-2 rounded-lg shadow z-[1000] border border-green-200">
+            <i className="fas fa-map-marker-alt mr-1 text-green-600"></i>
+            Klik om {MARKER_TYPES[selectedMarkerType as keyof typeof MARKER_TYPES]?.name || 'marker'} te plaatsen
           </div>
         )}
         

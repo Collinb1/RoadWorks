@@ -13,6 +13,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import MapComponent from "@/components/MapComponent";
 import GeocodingService from "@/lib/geocoding";
 
+interface ManualMarker {
+  id: string;
+  coordinates: [number, number];
+  description: string;
+  icon?: string; // Optional: to specify icon type like 'prohibition'
+}
+
 export default function ViewNotification() {
   const { id } = useParams();
   const [, setLocation] = useLocation();
@@ -22,6 +29,7 @@ export default function ViewNotification() {
   const [manualAddress, setManualAddress] = useState("");
   const [geocodedCoordinates, setGeocodedCoordinates] = useState<{ lat: number; lng: number } | null>(null);
   const [isGeocoding, setIsGeocoding] = useState(false);
+  const [manualMarkers, setManualMarkers] = useState<ManualMarker[]>([]);
 
   const { data: notification, isLoading, error } = useQuery<Notification>({
     queryKey: [`/api/notifications/${id}`],
@@ -102,6 +110,39 @@ export default function ViewNotification() {
     } finally {
       setIsGeocoding(false);
     }
+  };
+
+  // Handler to add a manual marker
+  const handleAddManualMarker = (description: string, icon?: string) => {
+    if (!geocodedCoordinates) {
+      toast({
+        title: "Fout",
+        description: "Selecteer eerst een locatie op de kaart of zoek een adres.",
+        variant: "destructive",
+      });
+      return;
+    }
+    const newMarker: ManualMarker = {
+      id: `marker-${Date.now()}-${Math.random()}`,
+      coordinates: [geocodedCoordinates.lat, geocodedCoordinates.lng],
+      description: description || "Handmatige marker",
+      icon: icon || "info", // Default icon
+    };
+    setManualMarkers((prevMarkers) => [...prevMarkers, newMarker]);
+    toast({
+      title: "Marker toegevoegd",
+      description: `Marker '${newMarker.description}' is toegevoegd.`,
+    });
+    setGeocodedCoordinates(null); // Clear selected coordinates after adding marker
+  };
+
+  // Handler to remove a manual marker
+  const handleMarkerRemove = (id: string) => {
+    setManualMarkers((prevMarkers) => prevMarkers.filter(marker => marker.id !== id));
+    toast({
+      title: "Marker verwijderd",
+      description: "De geselecteerde marker is verwijderd.",
+    });
   };
 
 
@@ -503,7 +544,7 @@ export default function ViewNotification() {
                         WhatsApp Template - Ingevuld
                       </DialogTitle>
                     </DialogHeader>
-                    
+
                     <div className="space-y-6">
                       {/* Info Section */}
                       <div className="bg-blue-50 border-l-4 border-blue-400 p-4 rounded-r-md">
@@ -666,7 +707,7 @@ _Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'De Nood
                           <i className="fas fa-copy mr-2"></i>
                           Kopieer Template
                         </Button>
-                        
+
                         <Button 
                           className="flex-1 bg-green-700 hover:bg-green-800 text-white"
                           onClick={() => {
@@ -837,7 +878,7 @@ _Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'De Nood
                           ]
                         }
                       };
-                      
+
                       // Creëer een nieuw venster om de JSON output te tonen
                       const newWindow = window.open('', '_blank', 'width=1000,height=800');
                       if (newWindow) {
@@ -928,11 +969,11 @@ _Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'De Nood
                                   <strong>Status:</strong> ${notification.status}<br>
                                   <strong>Coördinaten:</strong> ${coordinatesData ? `${coordinatesData.lat}, ${coordinatesData.lng}` : 'Geen coördinaten'}
                                 </div>
-                                
+
                                 <div class="warning">
                                   <strong>🔧 Script velden:</strong> Het Scriptable script gebruikt: location, startDate, endDate, description, downloadUrl, coordinates, workType, alternativeRoute, emergencyServicesAccess
                                 </div>
-                                
+
                                 <button class="copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('notification-json').textContent).then(() => alert('Melding JSON gekopieerd! 📋')).catch(() => alert('Kon niet kopiëren'))">
                                   📋 Kopieer Melding JSON
                                 </button>
@@ -942,13 +983,13 @@ _Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'De Nood
                                 <button class="copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('complete-analysis').textContent).then(() => alert('Complete Analyse gekopieerd! 📊')).catch(() => alert('Kon niet kopiëren'))">
                                   📊 Kopieer Alles
                                 </button>
-                                
+
                                 <h3>📄 Basis Melding Data:</h3>
                                 <pre id="notification-json">${JSON.stringify(scriptableNotificationData, null, 2).replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
-                                
+
                                 <h3>📱 Scriptable Script Format:</h3>
                                 <pre id="scriptable-format">${JSON.stringify(scriptableAnalysis.scriptable_format, null, 2).replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
-                                
+
                                 <h3>🔗 API URLs:</h3>
                                 <div class="url-box">
                                   <strong>Morgen feed:</strong><br>
@@ -962,7 +1003,7 @@ _Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'De Nood
                                   <strong>Vandaag feed:</strong><br>
                                   ${window.location.protocol}//${window.location.host}/api/feeds/iphone/today
                                 </div>
-                                
+
                                 <h3>📊 Complete Analyse (voor debugging):</h3>
                                 <pre id="complete-analysis">${JSON.stringify(scriptableAnalysis, null, 2).replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
                               </div>
@@ -1017,6 +1058,7 @@ _Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'De Nood
                       <MapComponent
                         selectedCoordinates={coordinates}
                         notifications={[notification]}
+                        manualMarkers={manualMarkers} 
                         className="w-full h-full rounded-lg"
                         onMapClick={(coords) => {
                           setGeocodedCoordinates(coords);
@@ -1027,10 +1069,35 @@ _Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'De Nood
                             longitude: coords.lng.toString()
                           });
                         }}
+                        onAddManualMarker={handleAddManualMarker}
                       />
                     </div>
                     <div className="mt-3 text-sm text-muted-foreground">
-                      Coördinaten: {coordinates.lat.toFixed(6)}, {coordinates.lng.toFixed(6)}
+                      <div className="flex justify-between items-center">
+                        <span>Klik om werklocatie handmatig aan te passen</span>
+                        {manualMarkers.length > 0 && (
+                          <span className="text-blue-600 font-medium">
+                            {manualMarkers.length} handmatige marker(s)
+                          </span>
+                        )}
+                      </div>
+                      {manualMarkers.length > 0 && (
+                        <div className="mt-2 p-2 bg-gray-50 rounded border">
+                          <div className="text-xs font-medium mb-1">Geplaatste markers:</div>
+                          {manualMarkers.map((marker) => (
+                            <div key={marker.id} className="text-xs text-gray-600 flex items-center justify-between">
+                              <span>{marker.description} ({marker.coordinates[0].toFixed(5)}, {marker.coordinates[1].toFixed(5)})</span>
+                              <button
+                                onClick={() => handleMarkerRemove(marker.id)}
+                                className="text-red-500 hover:text-red-700 ml-2"
+                                title="Verwijder marker"
+                              >
+                                <i className="fas fa-times text-xs"></i>
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   </>
                 ) : (
