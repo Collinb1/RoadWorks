@@ -103,15 +103,15 @@ export default function PublicNotification() {
           <div className="flex items-center justify-start">
             <div className="flex items-center space-x-4">
               <img 
-                src="/rav-fl-gv-logo.png" 
+                src="https://lh3.googleusercontent.com/d/1Qypk3BqHxqywWsNJy" 
                 alt="RAV FL&GV Logo" 
                 className="h-16 w-auto"
                 onError={(e) => {
-                  console.error('Logo failed to load from /rav-fl-gv-logo.png');
-                  console.error('Trying alternative path...');
-                  e.currentTarget.src = "/bereikbaarheid-logo.png";
+                  console.error('Logo failed to load from Google link');
+                  console.error('Trying local fallback...');
+                  e.currentTarget.src = "/rav-fl-gv-logo.png";
                 }}
-                onLoad={() => console.log('Logo loaded successfully from:', (document.querySelector('img[alt="RAV FL&GV Logo"]') as HTMLImageElement)?.src)}
+                onLoad={() => console.log('Logo loaded successfully from Google Drive')}
               />
               <div className="text-left">
                 <h1 className="text-2xl font-bold text-gray-900">Bereikbaarheid</h1>
