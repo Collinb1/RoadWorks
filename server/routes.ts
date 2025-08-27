@@ -1700,10 +1700,13 @@ _Specifiek voor hulpdiensten: ${emergencyAccess}_`;
   // Public notification endpoints (no authentication required)
   app.get('/api/public/notifications/:id', async (req, res) => {
     try {
+      console.log(`📍 Public API: Fetching notification ${req.params.id}`);
       const notification = await storage.getNotificationById(req.params.id);
       if (!notification) {
+        console.log(`❌ Public API: Notification ${req.params.id} not found`);
         return res.status(404).json({ message: "Notification not found" });
       }
+      console.log(`✅ Public API: Found notification ${notification.id}`);
       // Only return public-safe data
       const publicNotification = {
         id: notification.id,
@@ -1725,7 +1728,7 @@ _Specifiek voor hulpdiensten: ${emergencyAccess}_`;
       };
       res.json(publicNotification);
     } catch (error) {
-      console.error("Error fetching public notification:", error);
+      console.error("❌ Error fetching public notification:", error);
       res.status(500).json({ message: "Failed to fetch notification" });
     }
   });

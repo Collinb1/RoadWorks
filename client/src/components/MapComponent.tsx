@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { MapContainer, TileLayer, Marker, Popup, Polyline, useMapEvents, useMap } from 'react-leaflet';
 import L from 'leaflet';
@@ -204,19 +204,32 @@ export default function MapComponent({
   const { data: mapNotifications } = useQuery<Notification[]>({
     queryKey: ["/api/notifications"],
     enabled: !notifications,
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
   });
 
-  const displayNotifications = notifications || mapNotifications || [];
+  // Memoize calculations to prevent unnecessary re-renders
+  const displayNotifications = useMemo(() => {
+    return notifications || mapNotifications || [];
+  }, [notifications, mapNotifications]);
   
   // Filter notifications with valid coordinates
-  const validNotifications = displayNotifications.filter(n => 
-    n.latitude && n.longitude && 
-    !isNaN(parseFloat(n.latitude)) && 
-    !isNaN(parseFloat(n.longitude))
-  );
+  const validNotifications = useMemo(() => {
+    console.log("MapComponent: Total notifications:", displayNotifications.length);
+    console.log("MapComponent: Notifications data:", displayNotifications);
+    
+    const filtered = displayNotifications.filter(n => 
+      n.latitude && n.longitude && 
+      !isNaN(parseFloat(n.latitude)) && 
+      !isNaN(parseFloat(n.longitude))
+    );
+    
+    console.log("MapComponent: Valid notifications with coordinates:", filtered.length);
+    return filtered;
+  }, [displayNotifications]);
   
   // Calculate map center based on available data
-  const calculateMapCenter = (): [number, number] => {
+  const mapCenter = useMemo((): [number, number] => {
     // If there are selected coordinates, use those
     if (selectedCoordinates) {
       return [selectedCoordinates.lat, selectedCoordinates.lng];
@@ -224,9 +237,8 @@ export default function MapComponent({
     
     // Always default to Gooi en Vecht region center (Hilversum area)
     return [52.2213, 5.1756];
-  };
+  }, [selectedCoordinates]);
 
-  const mapCenter = calculateMapCenter();
   const allNotifications = validNotifications;
 
   const handleExportMap = async () => {

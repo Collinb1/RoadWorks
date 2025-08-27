@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import MapComponent from "@/components/MapComponent";
+import { useMemo } from "react";
 
 export default function PublicNotification() {
   const { id } = useParams();
@@ -18,6 +19,8 @@ export default function PublicNotification() {
       }
       return response.json();
     },
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    refetchOnWindowFocus: false,
   });
 
   const { data: documents } = useQuery({
@@ -27,9 +30,17 @@ export default function PublicNotification() {
       if (!response.ok) return [];
       return response.json();
     },
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
   });
 
+  // Memoize notification array to prevent MapComponent re-renders
+  const notificationArray = useMemo(() => {
+    return notification ? [notification] : [];
+  }, [notification]);
+
   if (isLoading) {
+    console.log("PublicNotification: Loading...");
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
@@ -41,16 +52,24 @@ export default function PublicNotification() {
   }
 
   if (error || !notification) {
+    console.error("PublicNotification: Error or no notification found", { error, notification, id });
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
           <div className="text-6xl mb-4">🚧</div>
           <h1 className="text-2xl font-bold text-gray-900 mb-2">Melding niet gevonden</h1>
           <p className="text-gray-600">De opgevraagde melding bestaat niet of is niet meer beschikbaar.</p>
+          {error && (
+            <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-md">
+              <p className="text-sm text-red-600">Debug info: {error.message}</p>
+            </div>
+          )}
         </div>
       </div>
     );
   }
+
+  console.log("PublicNotification: Rendering notification", notification.id);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -237,7 +256,7 @@ export default function PublicNotification() {
               <CardContent>
                 <div className="h-96 rounded-md overflow-hidden">
                   <MapComponent 
-                    notifications={[notification]}
+                    notifications={notificationArray}
                     className="w-full h-full"
                     enableLineDrawing={false}
                     enableManualMarkers={false}
