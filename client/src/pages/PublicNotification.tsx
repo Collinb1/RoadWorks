@@ -107,10 +107,11 @@ export default function PublicNotification() {
                 alt="RAV FL&GV Logo" 
                 className="h-16 w-auto"
                 onError={(e) => {
-                  console.error('Logo failed to load:', e);
-                  e.currentTarget.style.display = 'none';
+                  console.error('Logo failed to load from /rav-fl-gv-logo.png');
+                  console.error('Trying alternative path...');
+                  e.currentTarget.src = "/bereikbaarheid-logo.png";
                 }}
-                onLoad={() => console.log('Logo loaded successfully')}
+                onLoad={() => console.log('Logo loaded successfully from:', (document.querySelector('img[alt="RAV FL&GV Logo"]') as HTMLImageElement)?.src)}
               />
               <div className="text-left">
                 <h1 className="text-2xl font-bold text-gray-900">Bereikbaarheid</h1>
