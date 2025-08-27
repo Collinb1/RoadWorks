@@ -141,6 +141,7 @@ export default function EditNotification() {
   const [roadLines, setRoadLines] = useState<Array<{ id: string; coordinates: [number, number][]; description?: string }>>([]);
   const [addressSearch, setAddressSearch] = useState("");
   const [isGeocoding, setIsGeocoding] = useState(false);
+  const [manualMarkers, setManualMarkers] = useState<Array<{ id: string; coordinates: [number, number]; description: string; icon?: string }>>([]);
 
   const handleLineAdd = (coordinates: [number, number][]) => {
     // Convert coordinates to the road line format
@@ -150,6 +151,14 @@ export default function EditNotification() {
       description: "Nieuwe route"
     };
     setRoadLines(prev => [...prev, newLine]);
+  };
+
+  const handleMarkerRemove = (markerId: string) => {
+    setManualMarkers(prev => prev.filter(marker => marker.id !== markerId));
+    toast({
+      title: "Marker verwijderd",
+      description: "De marker is verwijderd van de kaart",
+    });
   };
 
   const { data: notification, isLoading, error } = useQuery<Notification>({
@@ -398,11 +407,51 @@ export default function EditNotification() {
                   notifications={notification ? [notification] : []}
                   roadLines={roadLines}
                   onLineComplete={handleLineAdd}
+                  enableManualMarkers={true}
+                  manualMarkers={manualMarkers}
+                  onMarkerAdd={(marker) => {
+                    const newMarker = {
+                      id: `marker-${Date.now()}-${Math.random()}`,
+                      coordinates: marker.coordinates,
+                      description: marker.description || "Handmatige marker",
+                      icon: marker.type
+                    };
+                    setManualMarkers(prev => [...prev, newMarker]);
+                    toast({
+                      title: "Marker toegevoegd",
+                      description: `${marker.description} is toegevoegd op de kaart`,
+                    });
+                  }}
+                  onMarkerRemove={handleMarkerRemove}
                 />
               </div>
-              <p className="text-sm text-muted-foreground mt-2">
-                Klik op de kaart om de locatie van de werkzaamheden aan te passen
-              </p>
+              <div className="mt-3 text-sm text-muted-foreground">
+                <div className="flex justify-between items-center">
+                  <span>Klik om werklocatie aan te passen of gebruik de kaart tools</span>
+                  {manualMarkers.length > 0 && (
+                    <span className="text-blue-600 font-medium">
+                      {manualMarkers.length} handmatige marker(s)
+                    </span>
+                  )}
+                </div>
+                {manualMarkers.length > 0 && (
+                  <div className="mt-2 p-2 bg-gray-50 rounded border">
+                    <div className="text-xs font-medium mb-1">Geplaatste markers:</div>
+                    {manualMarkers.map((marker) => (
+                      <div key={marker.id} className="text-xs text-gray-600 flex items-center justify-between">
+                        <span>{marker.description} ({marker.coordinates[0].toFixed(5)}, {marker.coordinates[1].toFixed(5)})</span>
+                        <button
+                          onClick={() => handleMarkerRemove(marker.id)}
+                          className="text-red-600 hover:text-red-800 ml-2"
+                          title="Marker verwijderen"
+                        >
+                          <i className="fas fa-times text-xs"></i>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </CardContent>
           </Card>
         </div>
