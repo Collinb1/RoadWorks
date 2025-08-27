@@ -987,6 +987,13 @@ _Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'De Nood
                         selectedCoordinates={coordinates}
                         notifications={[notification]}
                         className="w-full h-full rounded-lg"
+                        onMapClick={(coords) => {
+                          setGeocodedCoordinates(coords);
+                          toast({
+                            title: "Locatie aangepast",
+                            description: `Nieuwe coördinaten: ${coords.lat.toFixed(6)}, ${coords.lng.toFixed(6)}`,
+                          });
+                        }}
                       />
                     </div>
                     <div className="mt-3 text-sm text-muted-foreground">
