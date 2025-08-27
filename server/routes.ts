@@ -800,6 +800,66 @@ _Specifiek voor hulpdiensten: ${emergencyAccess}_`;
     }
   });
 
+  // Marker routes
+  app.post('/api/markers', async (req: any, res) => {
+    try {
+      const { insertMarkerSchema } = await import("@shared/schema");
+      
+      // Create a default user if not exists
+      const defaultUserId = 'default-user';
+      let user = await storage.getUser(defaultUserId);
+      if (!user) {
+        user = await storage.upsertUser({
+          id: defaultUserId,
+          firstName: 'Default',
+          lastName: 'User',
+          email: 'default@example.com',
+        });
+      }
+
+      const validatedData = insertMarkerSchema.parse({
+        ...req.body,
+        createdById: defaultUserId,
+      });
+
+      const marker = await storage.createMarker(validatedData);
+      res.status(201).json(marker);
+    } catch (error) {
+      console.error("Error creating marker:", error);
+      res.status(500).json({ message: "Failed to create marker" });
+    }
+  });
+
+  app.get('/api/notifications/:id/markers', async (req, res) => {
+    try {
+      const markers = await storage.getMarkersByNotificationId(req.params.id);
+      res.json(markers);
+    } catch (error) {
+      console.error("Error fetching markers:", error);
+      res.status(500).json({ message: "Failed to fetch markers" });
+    }
+  });
+
+  app.put('/api/markers/:id', async (req: any, res) => {
+    try {
+      const marker = await storage.updateMarker(req.params.id, req.body);
+      res.json(marker);
+    } catch (error) {
+      console.error("Error updating marker:", error);
+      res.status(500).json({ message: "Failed to update marker" });
+    }
+  });
+
+  app.delete('/api/markers/:id', async (req, res) => {
+    try {
+      await storage.deleteMarker(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting marker:", error);
+      res.status(500).json({ message: "Failed to delete marker" });
+    }
+  });
+
   // Short document download route
   app.get("/d/:documentId", async (req, res) => {
     try {

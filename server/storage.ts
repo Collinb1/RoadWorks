@@ -4,6 +4,7 @@ import {
   documents,
   ndwImports,
   communicationMessages,
+  markers,
   shortUrls,
   type User,
   type UpsertUser,
@@ -15,6 +16,8 @@ import {
   type InsertNdwImport,
   type CommunicationMessage,
   type InsertCommunicationMessage,
+  type Marker,
+  type InsertMarker,
   type ShortUrl,
   type InsertShortUrl,
 } from "@shared/schema";
@@ -62,6 +65,12 @@ export interface IStorage {
   // Communication message operations
   createCommunicationMessage(message: InsertCommunicationMessage): Promise<CommunicationMessage>;
   getMessagesByNotificationId(notificationId: string): Promise<CommunicationMessage[]>;
+
+  // Marker operations
+  createMarker(marker: InsertMarker): Promise<Marker>;
+  getMarkersByNotificationId(notificationId: string): Promise<Marker[]>;
+  updateMarker(id: string, marker: Partial<InsertMarker>): Promise<Marker>;
+  deleteMarker(id: string): Promise<void>;
 
   // Short URL operations
   createShortUrl(shortCode: string, documentId: string): Promise<void>;
@@ -214,7 +223,7 @@ export class DatabaseStorage implements IStorage {
 
     return {
       activeWorks: activeWorks.length,
-      reviewing: reviewing.length,
+      pendingReview: reviewing.length,
       completedThisWeek: completedThisWeek.length,
       totalDocuments: totalDocuments.length,
     };
@@ -403,6 +412,38 @@ export class DatabaseStorage implements IStorage {
       .from(communicationMessages)
       .where(eq(communicationMessages.notificationId, notificationId))
       .orderBy(desc(communicationMessages.generatedAt));
+  }
+
+  async createMarker(marker: InsertMarker): Promise<Marker> {
+    const [created] = await getDb()
+      .insert(markers)
+      .values(marker)
+      .returning();
+    return created;
+  }
+
+  async getMarkersByNotificationId(notificationId: string): Promise<Marker[]> {
+    return await getDb()
+      .select()
+      .from(markers)
+      .where(eq(markers.notificationId, notificationId))
+      .orderBy(desc(markers.createdAt));
+  }
+
+  async updateMarker(id: string, marker: Partial<InsertMarker>): Promise<Marker> {
+    const [updated] = await getDb()
+      .update(markers)
+      .set({
+        ...marker,
+        updatedAt: new Date(),
+      })
+      .where(eq(markers.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteMarker(id: string): Promise<void> {
+    await getDb().delete(markers).where(eq(markers.id, id));
   }
 
   async createShortUrl(shortCode: string, documentId: string): Promise<void> {

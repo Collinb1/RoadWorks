@@ -100,10 +100,24 @@ export const shortUrls = pgTable("short_urls", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Manual markers placed on map
+export const markers = pgTable("markers", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  notificationId: uuid("notification_id").references(() => notifications.id, { onDelete: 'cascade' }),
+  latitude: decimal("latitude", { precision: 10, scale: 8 }).notNull(),
+  longitude: decimal("longitude", { precision: 11, scale: 8 }).notNull(),
+  description: varchar("description", { length: 255 }).notNull(),
+  markerType: varchar("marker_type", { length: 50 }).default('info'), // info, construction, prohibition_start, etc.
+  createdById: varchar("created_by_id").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Define relations
 export const notificationsRelations = relations(notifications, ({ many, one }) => ({
   documents: many(documents),
   communicationMessages: many(communicationMessages),
+  markers: many(markers),
   createdBy: one(users, {
     fields: [notifications.createdById],
     references: [users.id],
@@ -143,6 +157,17 @@ export const communicationMessagesRelations = relations(communicationMessages, (
   }),
 }));
 
+export const markersRelations = relations(markers, ({ one }) => ({
+  notification: one(notifications, {
+    fields: [markers.notificationId],
+    references: [notifications.id],
+  }),
+  createdBy: one(users, {
+    fields: [markers.createdById],
+    references: [users.id],
+  }),
+}));
+
 // Insert schemas
 export const insertNotificationSchema = createInsertSchema(notifications).omit({
   id: true,
@@ -166,6 +191,12 @@ export const insertCommunicationMessageSchema = createInsertSchema(communication
   generatedAt: true,
 });
 
+export const insertMarkerSchema = createInsertSchema(markers).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Insert schemas for short URLs
 export const insertShortUrlSchema = createInsertSchema(shortUrls);
 export const selectShortUrlSchema = createSelectSchema(shortUrls);
@@ -181,5 +212,7 @@ export type InsertNdwImport = z.infer<typeof insertNdwImportSchema>;
 export type NdwImport = typeof ndwImports.$inferSelect;
 export type InsertCommunicationMessage = z.infer<typeof insertCommunicationMessageSchema>;
 export type CommunicationMessage = typeof communicationMessages.$inferSelect;
+export type InsertMarker = z.infer<typeof insertMarkerSchema>;
+export type Marker = typeof markers.$inferSelect;
 export type InsertShortUrl = z.infer<typeof insertShortUrlSchema>;
 export type ShortUrl = typeof shortUrls.$inferSelect;

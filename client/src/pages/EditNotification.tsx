@@ -153,16 +153,59 @@ export default function EditNotification() {
     setRoadLines(prev => [...prev, newLine]);
   };
 
-  const handleMarkerRemove = (markerId: string) => {
-    setManualMarkers(prev => prev.filter(marker => marker.id !== markerId));
-    toast({
-      title: "Marker verwijderd",
-      description: "De marker is verwijderd van de kaart",
-    });
+  // Create marker mutation
+  const createMarkerMutation = useMutation({
+    mutationFn: async (markerData: { coordinates: [number, number]; type: string; description?: string }) => {
+      const response = await apiRequest("POST", "/api/markers", {
+        notificationId: id,
+        latitude: markerData.coordinates[0].toString(),
+        longitude: markerData.coordinates[1].toString(),
+        description: markerData.description || `${markerData.type} marker`,
+        markerType: markerData.type,
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/notifications/${id}/markers`] });
+    },
+  });
+
+  // Delete marker mutation
+  const deleteMarkerMutation = useMutation({
+    mutationFn: async (markerId: string) => {
+      await apiRequest("DELETE", `/api/markers/${markerId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/notifications/${id}/markers`] });
+    },
+  });
+
+  const handleMarkerRemove = async (markerId: string) => {
+    try {
+      await deleteMarkerMutation.mutateAsync(markerId);
+      setManualMarkers(prev => prev.filter(marker => marker.id !== markerId));
+      toast({
+        title: "Marker verwijderd",
+        description: "De marker is verwijderd van de kaart",
+      });
+    } catch (error) {
+      console.error("Failed to delete marker:", error);
+      toast({
+        title: "Fout",
+        description: "Kon marker niet verwijderen",
+        variant: "destructive",
+      });
+    }
   };
 
   const { data: notification, isLoading, error } = useQuery<Notification>({
     queryKey: [`/api/notifications/${id}`],
+  });
+
+  // Query to fetch markers for this notification
+  const { data: markers = [] } = useQuery({
+    queryKey: [`/api/notifications/${id}/markers`],
+    enabled: !!id,
   });
 
   const form = useForm<z.infer<typeof notificationSchema>>({
@@ -209,10 +252,21 @@ export default function EditNotification() {
           lng: parseFloat(notification.longitude)
         });
       }
-
-      // Remove route initialization since it's not part of the notification schema
     }
   }, [notification, form]);
+
+  // Load markers from database into local state
+  useEffect(() => {
+    if (markers && Array.isArray(markers)) {
+      const formattedMarkers = markers.map((marker: any) => ({
+        id: marker.id,
+        coordinates: [parseFloat(marker.latitude), parseFloat(marker.longitude)] as [number, number],
+        description: marker.description,
+        icon: marker.markerType || 'info'
+      }));
+      setManualMarkers(formattedMarkers);
+    }
+  }, [markers]);
 
   const updateNotificationMutation = useMutation({
     mutationFn: async (data: z.infer<typeof notificationSchema>) => {
@@ -409,18 +463,21 @@ export default function EditNotification() {
                   onLineComplete={handleLineAdd}
                   enableManualMarkers={true}
                   manualMarkers={manualMarkers}
-                  onMarkerAdd={(marker) => {
-                    const newMarker = {
-                      id: `marker-${Date.now()}-${Math.random()}`,
-                      coordinates: marker.coordinates,
-                      description: marker.description || "Handmatige marker",
-                      icon: marker.type
-                    };
-                    setManualMarkers(prev => [...prev, newMarker]);
-                    toast({
-                      title: "Marker toegevoegd",
-                      description: `${marker.description} is toegevoegd op de kaart`,
-                    });
+                  onMarkerAdd={async (marker) => {
+                    try {
+                      await createMarkerMutation.mutateAsync(marker);
+                      toast({
+                        title: "Marker toegevoegd",
+                        description: `${marker.description} is toegevoegd op de kaart`,
+                      });
+                    } catch (error) {
+                      console.error("Failed to create marker:", error);
+                      toast({
+                        title: "Fout",
+                        description: "Kon marker niet toevoegen",
+                        variant: "destructive",
+                      });
+                    }
                   }}
                   onMarkerRemove={handleMarkerRemove}
                 />
