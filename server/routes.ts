@@ -804,7 +804,7 @@ _Specifiek voor hulpdiensten: ${emergencyAccess}_`;
   app.post('/api/markers', async (req: any, res) => {
     try {
       const { insertMarkerSchema } = await import("@shared/schema");
-      
+
       // Create a default user if not exists
       const defaultUserId = 'default-user';
       let user = await storage.getUser(defaultUserId);
@@ -1026,22 +1026,9 @@ _Specifiek voor hulpdiensten: ${emergencyAccess}_`;
         items: await Promise.all(notifications.map(async (notification: any) => {
           const documents = await storage.getDocumentsByNotificationId(notification.id);
 
-          // Get downloadUrl from first document if available
-          let downloadUrl = null;
-          if (documents.length > 0) {
-            const firstDoc = documents[0];
-            let shortCode;
-            try {
-              shortCode = await UrlShortenerService.createShortUrl(firstDoc.id);
-            } catch (error) {
-              console.warn(`Failed to create short URL for document ${firstDoc.id}:`, error);
-              shortCode = null;
-            }
-            downloadUrl = shortCode
-              ? `${req.protocol}://${req.get('host')}/s/${shortCode}`
-              : `${req.protocol}://${req.get('host')}/d/${firstDoc.id}`;
-          }
-
+          // Set downloadUrl to public notification page
+          const downloadUrl = `${req.protocol}://${req.get('host')}/public/notification/${notification.id}`;
+          
           return {
             id: notification.id,
             title: notification.title,
@@ -1123,22 +1110,9 @@ _Specifiek voor hulpdiensten: ${emergencyAccess}_`;
         items: await Promise.all(todayNotifications.map(async (notification: any) => {
           const documents = await storage.getDocumentsByNotificationId(notification.id);
 
-          // Get downloadUrl from first document if available
-          let downloadUrl = null;
-          if (documents.length > 0) {
-            const firstDoc = documents[0];
-            let shortCode;
-            try {
-              shortCode = await UrlShortenerService.createShortUrl(firstDoc.id);
-            } catch (error) {
-              console.warn(`Failed to create short URL for document ${firstDoc.id}:`, error);
-              shortCode = null;
-            }
-            downloadUrl = shortCode
-              ? `${req.protocol}://${req.get('host')}/s/${shortCode}`
-              : `${req.protocol}://${req.get('host')}/d/${firstDoc.id}`;
-          }
-
+          // Set downloadUrl to public notification page
+          const downloadUrl = `${req.protocol}://${req.get('host')}/public/notification/${notification.id}`;
+          
           return {
             id: notification.id,
             title: notification.title,
@@ -1208,22 +1182,9 @@ _Specifiek voor hulpdiensten: ${emergencyAccess}_`;
         items: await Promise.all(tomorrowNotifications.map(async (notification: any) => {
           const documents = await storage.getDocumentsByNotificationId(notification.id);
 
-          // Get downloadUrl from first document if available
-          let downloadUrl = null;
-          if (documents.length > 0) {
-            const firstDoc = documents[0];
-            let shortCode;
-            try {
-              shortCode = await UrlShortenerService.createShortUrl(firstDoc.id);
-            } catch (error) {
-              console.warn(`Failed to create short URL for document ${firstDoc.id}:`, error);
-              shortCode = null;
-            }
-            downloadUrl = shortCode
-              ? `${req.protocol}://${req.get('host')}/s/${shortCode}`
-              : `${req.protocol}://${req.get('host')}/d/${firstDoc.id}`;
-          }
-
+          // Set downloadUrl to public notification page
+          const downloadUrl = `${req.protocol}://${req.get('host')}/public/notification/${notification.id}`;
+          
           return {
             id: notification.id,
             title: notification.title,
@@ -1483,22 +1444,9 @@ _Specifiek voor hulpdiensten: ${emergencyAccess}_`;
         items: await Promise.all(notifications.map(async notification => {
           const documents = await storage.getDocumentsByNotificationId(notification.id);
 
-          // Get downloadUrl from first document if available
-          let downloadUrl = null;
-          if (documents.length > 0) {
-            const firstDoc = documents[0];
-            let shortCode;
-            try {
-              shortCode = await UrlShortenerService.createShortUrl(firstDoc.id);
-            } catch (error) {
-              console.warn(`Failed to create short URL for document ${firstDoc.id}:`, error);
-              shortCode = null;
-            }
-            downloadUrl = shortCode
-              ? `${req.protocol}://${req.get('host')}/s/${shortCode}`
-              : `${req.protocol}://${req.get('host')}/d/${firstDoc.id}`;
-          }
-
+          // Set downloadUrl to public notification page
+          const downloadUrl = `${req.protocol}://${req.get('host')}/public/notification/${notification.id}`;
+          
           return {
             id: notification.id,
             title: notification.title,
@@ -1592,22 +1540,9 @@ _Specifiek voor hulpdiensten: ${emergencyAccess}_`;
         markers: await Promise.all(geoNotifications.map(async (notification: any) => {
           const documents = await storage.getDocumentsByNotificationId(notification.id);
 
-          // Get downloadUrl from first document if available
-          let downloadUrl = null;
-          if (documents.length > 0) {
-            const firstDoc = documents[0];
-            let shortCode;
-            try {
-              shortCode = await UrlShortenerService.createShortUrl(firstDoc.id);
-            } catch (error) {
-              console.warn(`Failed to create short URL for document ${firstDoc.id}:`, error);
-              shortCode = null;
-            }
-            downloadUrl = shortCode
-              ? `${req.protocol}://${req.get('host')}/s/${shortCode}`
-              : `${req.protocol}://${req.get('host')}/d/${firstDoc.id}`;
-          }
-
+          // Set downloadUrl to public notification page
+          const downloadUrl = `${req.protocol}://${req.get('host')}/public/notification/${notification.id}`;
+          
           return {
             id: notification.id,
             title: notification.title,
@@ -1792,213 +1727,6 @@ _Specifiek voor hulpdiensten: ${emergencyAccess}_`;
         return res.status(400).json({
           success: false,
           message: "Email gebruiker en wachtwoord zijn verplicht"
-        });
-      }
-
-      emailService.setConfiguration({
-        emailUser,
-        emailPass,
-        smtpHost,
-        smtpPort,
-        imapHost,
-        imapPort
-      });
-
-      // Automatically start IMAP monitoring after configuration
-      try {
-        await emailService.startEmailMonitoring();
-        console.log("IMAP monitoring started automatically after configuration");
-      } catch (imapError) {
-        console.warn("Could not start IMAP monitoring automatically:", imapError);
-      }
-
-      res.json({
-        success: true,
-        message: "Email configuratie bijgewerkt en monitoring gestart"
-      });
-    } catch (error) {
-      console.error("Error configuring email:", error);
-      res.status(500).json({
-        success: false,
-        message: "Fout bij configureren email: " + (error instanceof Error ? error.message : String(error))
-      });
-    }
-  });
-
-  // Public WhatsApp message endpoint
-  app.get('/api/public/notifications/:id/whatsapp', async (req, res) => {
-    try {
-      const notification = await storage.getNotificationById(req.params.id);
-      if (!notification) {
-        return res.status(404).json({ message: "Notification not found" });
-      }
-
-      const documents = await storage.getDocumentsByNotificationId(req.params.id);
-
-      // Same WhatsApp message generation logic as in the private endpoint
-      let startDate: Date;
-      let endDate: Date;
-
-      try {
-        startDate = notification.startDate ? new Date(notification.startDate) : new Date();
-        endDate = notification.endDate ? new Date(notification.endDate) : new Date();
-      } catch (error) {
-        console.error("Error parsing dates:", error);
-        startDate = new Date();
-        endDate = new Date();
-      }
-
-      const formatDateTime = (date: Date) => {
-        if (!date || isNaN(date.getTime())) {
-          return '[datum/tijd]';
-        }
-        return date.toLocaleString('nl-NL', {
-          day: '2-digit',
-          month: 'long',
-          year: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit'
-        });
-      };
-
-      const formatDate = (date: Date) => {
-        if (!date || isNaN(date.getTime())) {
-          return '[datum]';
-        }
-        return date.toLocaleDateString('nl-NL', {
-          day: '2-digit',
-          month: 'long',
-          year: 'numeric'
-        });
-      };
-
-      const formatTime = (date: Date) => {
-        if (!date || isNaN(date.getTime())) {
-          return '[tijd]';
-        }
-        return date.toLocaleTimeString('nl-NL', {
-          hour: '2-digit',
-          minute: '2-digit'
-        });
-      };
-
-      // Generate document links
-      let documentSection = '';
-      if (documents && documents.length > 0) {
-        documentSection = '\n\nDocumenten:\n';
-        documents.forEach((doc: any) => {
-          const documentUrl = `${req.protocol}://${req.get('host')}/d/${doc.id}`;
-          documentSection += `• ${doc.originalName || doc.name} → ${documentUrl}\n`;
-        });
-      }
-
-      const location = notification.location || '[locatie niet opgegeven]';
-      const workType = notification.workType || 'werkzaamheden';
-      const alternativeRoute = notification.alternativeRoute || '[alternatieve route/omleiding]';
-      const specialNotes = notification.specialNotes || '[bijvoorbeeld: éénrichtingsafsluiting, alleen voor fietsers toegankelijk, hinder voor OV, etc.]';
-      const emergencyAccess = notification.emergencyServicesAccess || 'De Nood- en hulpdiensten kunnen onder OGS gebruik [wel/niet] blijven maken van de normale route.';
-
-      const whatsappMessage = `*Werkzaamheden ${location} ${formatDate(startDate)} ${formatTime(startDate)}*
-
-Van ${formatDateTime(startDate)} tot ${formatDateTime(endDate)} vinden er ${workType} plaats aan ${location}.
-Hierdoor is de weg richting [bestemming] afgesloten. Het verkeer kan via ${alternativeRoute} zijn weg vervolgen.
-
-Bijzonderheden: ${specialNotes}${documentSection}
-
-_Specifiek voor hulpdiensten: ${emergencyAccess}_`;
-
-      const encodedMessage = encodeURIComponent(whatsappMessage);
-      const whatsappUrl = `https://wa.me/?text=${encodedMessage}`;
-
-      res.json({
-        message: whatsappMessage,
-        whatsappUrl: whatsappUrl,
-        notification: {
-          id: notification.id,
-          title: notification.title,
-          location: notification.location,
-          startDate: notification.startDate,
-          endDate: notification.endDate,
-          workType: notification.workType,
-          status: notification.status
-        },
-        documents: documents.map((doc: any) => ({
-          id: doc.id,
-          name: doc.name,
-          originalName: doc.originalName,
-          size: doc.size
-        })),
-        success: true
-      });
-    } catch (error) {
-      console.error("Error generating public WhatsApp message:", error);
-      res.status(500).json({ message: "Failed to generate WhatsApp message" });
-    }
-  });
-
-  // Public notification endpoints (no authentication required)
-  app.get('/api/public/notifications/:id', async (req, res) => {
-    try {
-      console.log(`📍 Public API: Fetching notification ${req.params.id}`);
-      const notification = await storage.getNotificationById(req.params.id);
-      if (!notification) {
-        console.log(`❌ Public API: Notification ${req.params.id} not found`);
-        return res.status(404).json({ message: "Notification not found" });
-      }
-      console.log(`✅ Public API: Found notification ${notification.id}`);
-      // Only return public-safe data
-      const publicNotification = {
-        id: notification.id,
-        title: notification.title,
-        description: notification.description,
-        location: notification.location,
-        startDate: notification.startDate,
-        endDate: notification.endDate,
-        workType: notification.workType,
-        status: notification.status,
-        alternativeRoute: notification.alternativeRoute,
-        specialNotes: notification.specialNotes,
-        emergencyServicesAccess: notification.emergencyServicesAccess,
-        latitude: notification.latitude,
-        longitude: notification.longitude,
-        source: notification.source,
-        createdAt: notification.createdAt,
-        updatedAt: notification.updatedAt
-      };
-      res.json(publicNotification);
-    } catch (error) {
-      console.error("❌ Error fetching public notification:", error);
-      res.status(500).json({ message: "Failed to fetch notification" });
-    }
-  });
-
-  app.get('/api/public/notifications/:id/documents', async (req, res) => {
-    try {
-      const documents = await storage.getDocumentsByNotificationId(req.params.id);
-      // Only return public-safe document data
-      const publicDocuments = documents.map(doc => ({
-        id: doc.id,
-        name: doc.name,
-        originalName: doc.originalName,
-        size: doc.size,
-        createdAt: doc.createdAt
-      }));
-      res.json(publicDocuments);
-    } catch (error) {
-      console.error("Error fetching public documents:", error);
-      res.status(500).json({ message: "Failed to fetch documents" });
-    }
-  });
-
-  // Email configuration endpoint
-  app.post('/api/email/configure', async (req, res) => {
-    try {
-      const { smtpHost, smtpPort, imapHost, imapPort, emailUser, emailPass } = req.body;
-
-      // Validate required fields
-      if (!emailUser || !emailPass) {
-        return res.status(400).json({
-          message: 'Email gebruiker en wachtwoord zijn verplicht'
         });
       }
 
