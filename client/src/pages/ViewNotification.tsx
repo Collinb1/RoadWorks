@@ -1058,7 +1058,8 @@ _Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'De Nood
                       <MapComponent
                         selectedCoordinates={coordinates}
                         notifications={[notification]}
-                        manualMarkers={manualMarkers} 
+                        manualMarkers={manualMarkers}
+                        enableManualMarkers={true}
                         className="w-full h-full rounded-lg"
                         onMapClick={(coords) => {
                           setGeocodedCoordinates(coords);
@@ -1069,7 +1070,20 @@ _Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'De Nood
                             longitude: coords.lng.toString()
                           });
                         }}
-                        onAddManualMarker={handleAddManualMarker}
+                        onMarkerAdd={(marker) => {
+                          const newMarker: ManualMarker = {
+                            id: `marker-${Date.now()}-${Math.random()}`,
+                            coordinates: marker.coordinates,
+                            description: marker.description || "Handmatige marker",
+                            icon: marker.type
+                          };
+                          setManualMarkers(prev => [...prev, newMarker]);
+                          toast({
+                            title: "Marker toegevoegd",
+                            description: `${marker.description} is toegevoegd op de kaart`,
+                          });
+                        }}
+                        onMarkerRemove={handleMarkerRemove}
                       />
                     </div>
                     <div className="mt-3 text-sm text-muted-foreground">
