@@ -1,8 +1,9 @@
 import type { Express, Request, Response } from "express";
 import { storage } from "./storage";
-import { insertNotificationSchema } from "@shared/schema";
+import { insertNotificationSchema, notifications } from "@shared/schema";
 import { z } from "zod";
 import aiService from "./aiService";
+import { db } from "./db";
 
 export function registerRoutes(app: Express) {
   // API Endpoint to get all notifications
@@ -388,6 +389,142 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
       res.status(500).json({ error: 'Failed to extract address from text' });
     }
   });
+
+  // AI endpoint for previewing text
+  app.post("/api/ai/preview-text", async (req: Request, res: Response) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const { text } = req.body;
+      if (!text || typeof text !== 'string') {
+        return res.status(400).json({ error: "Text is required" });
+      }
+
+      // Check if text is too short
+      if (text.trim().length < 10) {
+        return res.json({ 
+          success: false, 
+          skipped: true, 
+          message: "Tekst is te kort om te verwerken (minimaal 10 karakters)" 
+        });
+      }
+
+      // Process with AI to get preview data
+      const processedData = await aiService.processEmailText(text);
+
+      if (!processedData) {
+        return res.json({ 
+          success: false, 
+          skipped: true, 
+          message: "Tekst bevat geen relevante informatie over wegwerkzaamheden" 
+        });
+      }
+
+      res.json({ 
+        success: true, 
+        data: processedData,
+        originalText: text
+      });
+    } catch (error) {
+      console.error('AI preview text error:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+
+      if (errorMessage.includes('quota') || errorMessage.includes('429')) {
+        return res.json({ 
+          success: false, 
+          message: "OpenAI quota overschreden. Probeer later opnieuw." 
+        });
+      }
+
+      if (errorMessage.includes('API key')) {
+        return res.json({ 
+          success: false, 
+          message: "OpenAI API key niet geconfigureerd. Stel een geldige API key in via Secrets." 
+        });
+      }
+
+      res.json({ 
+        success: false, 
+        message: errorMessage 
+      });
+    }
+  });
+
+  // AI endpoint to process and save notification
+  app.post("/api/ai/process-text", async (req: Request, res: Response) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const { text } = req.body;
+      if (!text || typeof text !== 'string') {
+        return res.status(400).json({ error: "Text is required" });
+      }
+
+      // Check if text is too short
+      if (text.trim().length < 10) {
+        return res.json({ 
+          success: false, 
+          skipped: true, 
+          message: "Tekst is te kort om te verwerken (minimaal 10 karakters)" 
+        });
+      }
+
+      // Process with AI
+      const processedData = await aiService.processEmailText(text);
+
+      if (!processedData) {
+        return res.json({ 
+          success: false, 
+          skipped: true, 
+          message: "Tekst bevat geen relevante informatie over wegwerkzaamheden" 
+        });
+      }
+
+      // Create notification directly
+      const newNotification = await db.insert(notifications).values({
+        ...processedData,
+        createdById: userId,
+      }).returning();
+
+      res.json(newNotification[0]);
+    } catch (error) {
+      console.error('AI process text error:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+
+      if (errorMessage.includes('quota') || errorMessage.includes('429')) {
+        return res.json({ 
+          success: false, 
+          message: "OpenAI quota overschreden. Probeer later opnieuw." 
+        });
+      }
+
+      if (errorMessage.includes('API key')) {
+        return res.json({ 
+          success: false, 
+          message: "OpenAI API key niet geconfigureerd. Stel een geldige API key in via Secrets." 
+        });
+      }
+
+      res.json({ 
+        success: false, 
+        message: errorMessage 
+      });
+    }
+  });
+
+  // AI endpoint to save a notification (this seems to be a placeholder or previous implementation)
+  app.post("/api/ai/save-notification", async (req, res) => {
+    // This route seems to be a placeholder and might need to be removed or re-implemented.
+    // For now, returning a placeholder response.
+    res.status(501).json({ message: "Not Implemented: AI save notification route needs implementation." });
+  });
+
 
   return app;
 }

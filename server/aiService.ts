@@ -50,7 +50,7 @@ let pdfParse: any;
 
 // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
 const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY_ENV_VAR || "default_key"
+  apiKey: process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY_ENV_VAR || ""
 });
 
 class AIService {
@@ -97,13 +97,20 @@ class AIService {
     try {
       console.log('Processing email text with AI...');
 
+      // Check if API key is configured
+      const apiKey = process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY_ENV_VAR;
+      if (!apiKey || apiKey === "default_key" || apiKey === "") {
+        console.error('OpenAI API key not configured');
+        throw new Error('OpenAI API key niet geconfigureerd. Stel een geldige API key in via Secrets.');
+      }
+
       // First validate if this is road work related and has closures
       const validationResult = await this.validateEmailForRoadWork(text);
       console.log('Email validation result:', validationResult);
 
       if (!validationResult.isRoadWorkRelated || !validationResult.hasRoadClosure) {
         console.log(`Email NOT APPROVED - Road work: ${validationResult.isRoadWorkRelated}, Has closure: ${validationResult.hasRoadClosure}`);
-        return null;
+        throw new Error('Tekst bevat geen informatie over wegwerkzaamheden met wegafsluitingen');
       }
 
       console.log(`Email APPROVED for processing (confidence: ${validationResult.confidence}%)`);
@@ -157,7 +164,7 @@ Geef alleen het JSON object terug zonder extra tekst.`;
 
       const content = response.choices[0]?.message?.content;
       if (!content) {
-        throw new Error('No response from OpenAI');
+        throw new Error('Geen response van OpenAI ontvangen');
       }
 
       // Clean and parse the response
@@ -256,6 +263,12 @@ Geef alleen het JSON object terug zonder extra tekst.`;
     periodDetails?: string;
   }> {
     try {
+      // Check if API key is configured
+      const apiKey = process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY_ENV_VAR;
+      if (!apiKey || apiKey === "default_key" || apiKey === "") {
+        throw new Error('OpenAI API key not configured');
+      }
+
       const validationPrompt = `Analyseer deze Nederlandse tekst en bepaal of het gaat over wegwerkzaamheden met wegafsluitingen.
 
 BELANGRIJK: Geef alleen een JSON object terug zonder extra tekst.
@@ -284,14 +297,18 @@ ${text}
 
       const content = response.choices[0]?.message?.content;
       if (!content) {
-        throw new Error('No validation response from OpenAI');
+        throw new Error('Geen validatie response van OpenAI ontvangen');
       }
 
       const cleanedContent = content.replace(/```json\n?|\n?```/g, '').trim();
       return JSON.parse(cleanedContent);
     } catch (error) {
       console.error('Error validating email:', error);
-      // Default to allowing processing if validation fails
+      // If API key is not configured, throw error instead of defaulting
+      if (error instanceof Error && error.message.includes('API key')) {
+        throw error;
+      }
+      // Default to allowing processing if validation fails for other reasons
       return {
         isRoadWorkRelated: true,
         hasRoadClosure: true,
