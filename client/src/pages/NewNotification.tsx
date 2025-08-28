@@ -23,7 +23,7 @@ const notificationSchema = z.object({
   location: z.string().min(1, "Locatie is verplicht"),
   startDate: z.string().min(1, "Startdatum is verplicht"),
   endDate: z.string().min(1, "Einddatum is verplicht"),
-  workType: z.string().min(1, "Soort werkzaamheden is verplicht").max(255, "Soort werkzaamheden mag maximaal 255 karakters zijn"),
+  workType: z.string().min(1, "Soort werkzaamheden is verplicht"),
   alternativeRoute: z.string().optional(),
   specialNotes: z.string().optional(),
   emergencyServicesAccess: z.string().default(""),
@@ -112,17 +112,17 @@ export default function NewNotification() {
 
     setIsGeocoding(true);
     try {
-      const coords = await GeocodingService.geocodeAddress(addressSearch);
-      if (coords) {
-        const { lat, lng } = coords;
-        setSelectedCoordinates({ lat, lng });
+      const coords = await GeocodingService.forwardGeocode(addressSearch);
+      if (coords && coords.length > 0) {
+        const { lat, lon } = coords[0];
+        setSelectedCoordinates({ lat, lng: lon });
         form.setValue("latitude", lat.toString());
-        form.setValue("longitude", lng.toString());
+        form.setValue("longitude", lon.toString());
         form.setValue("location", addressSearch); // Set location input to the searched address
 
         toast({
           title: "Locatie gevonden",
-          description: `Coördinaten: ${lat.toFixed(6)}, ${lng.toFixed(6)}`,
+          description: `Coördinaten: ${lat.toFixed(6)}, ${lon.toFixed(6)}`,
         });
       } else {
         toast({ title: "Niet gevonden", description: "Het opgegeven adres kon niet worden gevonden.", variant: "destructive" });

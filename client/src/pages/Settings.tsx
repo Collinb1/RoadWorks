@@ -506,155 +506,43 @@ export default function Settings() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-6">
-              {/* API Feeds */}
-              <div>
-                <h4 className="font-medium mb-3">API Feeds</h4>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
-                    <div className="flex items-center">
-                      <i className="fas fa-mobile-alt text-blue-500 mr-2"></i>
-                      <span className="text-sm font-medium">Scriptable Feed</span>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => copyToClipboard(`${window.location.origin}/api/feeds/scriptable`)}
-                      >
-                        <i className="fas fa-copy"></i>
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => window.open('/api/feeds/scriptable', '_blank')}
-                      >
-                        Open
-                      </Button>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
-                    <div className="flex items-center">
-                      <i className="fas fa-calendar-day text-orange-500 mr-2"></i>
-                      <span className="text-sm font-medium">Morgen Feed</span>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => copyToClipboard(`${window.location.origin}/api/feeds/scriptable/tomorrow`)}
-                      >
-                        <i className="fas fa-copy"></i>
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => window.open('/api/feeds/scriptable/tomorrow', '_blank')}
-                      >
-                        Open
-                      </Button>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
-                    <div className="flex items-center">
-                      <i className="fas fa-file-code text-blue-500 mr-2"></i>
-                      <span className="text-sm font-medium">JSON Feed</span>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => copyToClipboard(`${window.location.origin}/api/feed/json`)}
-                      >
-                        <i className="fas fa-copy"></i>
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => window.open('/api/feed/json', '_blank')}
-                      >
-                        Open
-                      </Button>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
-                    <div className="flex items-center">
-                      <i className="fas fa-tv text-green-500 mr-2"></i>
-                      <span className="text-sm font-medium">Yodeck Display</span>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => copyToClipboard(`${window.location.origin}/api/feed/yodeck`)}
-                      >
-                        <i className="fas fa-copy"></i>
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => window.open('/api/feed/yodeck', '_blank')}
-                      >
-                        Open
-                      </Button>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
-                    <div className="flex items-center">
-                      <i className="fas fa-file-pdf text-red-500 mr-2"></i>
-                      <span className="text-sm font-medium">PDF Export</span>
-                    </div>
-                    <Button variant="secondary" size="sm">
-                      Export
-                    </Button>
-                  </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
+                <div className="flex items-center">
+                  <i className="fas fa-file-code text-blue-500 mr-2"></i>
+                  <span className="text-sm font-medium">JSON Feed</span>
                 </div>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => window.open('/api/feed/json', '_blank')}
+                >
+                  Open
+                </Button>
               </div>
 
-              {/* Quick Links */}
-              <div>
-                <h4 className="font-medium mb-3">Snelle Toegang</h4>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>iPhone/Scriptable URL (Alle actieve meldingen)</Label>
-                    <div className="flex gap-2">
-                      <Input
-                        value={`${window.location.origin}/api/feeds/scriptable`}
-                        readOnly
-                        className="font-mono text-sm"
-                      />
-                      <Button
-                        variant="outline"
-                        onClick={() => copyToClipboard(`${window.location.origin}/api/feeds/scriptable`)}
-                        className="flex-shrink-0"
-                      >
-                        <i className="fas fa-copy"></i>
-                      </Button>
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label>iPhone/Scriptable URL (Morgen)</Label>
-                    <div className="flex gap-2">
-                      <Input
-                        value={`${window.location.origin}/api/feeds/scriptable/tomorrow`}
-                        readOnly
-                        className="font-mono text-sm"
-                      />
-                      <Button
-                        variant="outline"
-                        onClick={() => copyToClipboard(`${window.location.origin}/api/feeds/scriptable/tomorrow`)}
-                        className="flex-shrink-0"
-                      >
-                        <i className="fas fa-copy"></i>
-                      </Button>
-                    </div>
-                  </div>
+              <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
+                <div className="flex items-center">
+                  <i className="fas fa-tv text-green-500 mr-2"></i>
+                  <span className="text-sm font-medium">Yodeck Display</span>
                 </div>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => window.open('/api/feed/yodeck', '_blank')}
+                >
+                  Open
+                </Button>
+              </div>
+
+              <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
+                <div className="flex items-center">
+                  <i className="fas fa-file-pdf text-red-500 mr-2"></i>
+                  <span className="text-sm font-medium">PDF Export</span>
+                </div>
+                <Button variant="secondary" size="sm">
+                  Export
+                </Button>
               </div>
             </div>
           </CardContent>

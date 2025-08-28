@@ -44,7 +44,7 @@ export const notifications = pgTable("notifications", {
   location: varchar("location", { length: 255 }).notNull(),
   startDate: timestamp("start_date").notNull(),
   endDate: timestamp("end_date").notNull(),
-  workType: varchar("work_type", { length: 255 }).notNull(),
+  workType: varchar("work_type", { length: 100 }).notNull(),
   status: varchar("status", { length: 50 }).default('active'), // active, planned, completed, cancelled, reviewing
   alternativeRoute: text("alternative_route"),
   specialNotes: text("special_notes"),

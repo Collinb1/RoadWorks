@@ -17,8 +17,105 @@ import { apiRequest } from "@/lib/queryClient";
 import MapComponent from "@/components/MapComponent";
 import GeocodingService from "@/lib/geocoding";
 import { ObjectUploader } from "@/components/ObjectUploader";
-import GoogleCalendarManager from "@/components/GoogleCalendarManager";
 import type { Notification, Document } from "@shared/schema";
+
+// Component to show existing documents
+function ExistingDocuments({ notificationId }: { notificationId?: string }) {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const { data: documents, isLoading } = useQuery<Document[]>({
+    queryKey: [`/api/notifications/${notificationId}/documents`],
+    enabled: !!notificationId,
+  });
+
+  const deleteDocumentMutation = useMutation({
+    mutationFn: async (documentId: string) => {
+      const response = await fetch(`/api/documents/${documentId}`, {
+        method: 'DELETE',
+      });
+      if (!response.ok) {
+        throw new Error('Kon document niet verwijderen');
+      }
+    },
+    onSuccess: () => {
+      toast({
+        title: "Document verwijderd",
+        description: "Het document is succesvol verwijderd",
+      });
+      // Refresh documents list
+      queryClient.invalidateQueries({ queryKey: [`/api/notifications/${notificationId}/documents`] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Fout",
+        description: "Kon document niet verwijderen: " + error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleDeleteDocument = (documentId: string, documentName: string) => {
+    if (window.confirm(`Weet je zeker dat je "${documentName}" wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt.`)) {
+      deleteDocumentMutation.mutate(documentId);
+    }
+  };
+
+  if (isLoading) {
+    return <div className="text-sm text-muted-foreground">Documenten laden...</div>;
+  }
+
+  if (!documents || documents.length === 0) {
+    return <div className="text-sm text-muted-foreground">Nog geen documenten gekoppeld</div>;
+  }
+
+  return (
+    <div>
+      <h4 className="text-sm font-medium mb-2">Bestaande documenten ({documents.length})</h4>
+      <div className="space-y-2">
+        {documents.map((document) => (
+          <div key={document.id} className="flex items-center justify-between p-2 border rounded-lg">
+            <div className="flex items-center space-x-2">
+              <i className="fas fa-file-alt text-muted-foreground text-sm"></i>
+              <div>
+                <div className="text-sm font-medium">{document.originalName || document.name}</div>
+                <div className="text-xs text-muted-foreground">
+                  {document.originalName && document.originalName !== document.name && (
+                    <span>ID: {document.name} • </span>
+                  )}
+                  {document.size && `${Math.round(parseInt(document.size) / 1024)} KB`}
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center space-x-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => window.open(`/d/${document.id}`, '_blank')}
+              >
+                <i className="fas fa-download mr-1"></i>
+                Download
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleDeleteDocument(document.id, document.originalName || document.name)}
+                disabled={deleteDocumentMutation.isPending}
+                className="text-red-600 hover:text-red-700 hover:bg-red-50"
+              >
+                {deleteDocumentMutation.isPending ? (
+                  <i className="fas fa-spinner fa-spin"></i>
+                ) : (
+                  <i className="fas fa-trash"></i>
+                )}
+              </Button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 const notificationSchema = z.object({
   title: z.string().min(1, "Titel is verplicht"),
@@ -26,7 +123,7 @@ const notificationSchema = z.object({
   location: z.string().min(1, "Locatie is verplicht"),
   startDate: z.string().min(1, "Startdatum is verplicht"),
   endDate: z.string().min(1, "Einddatum is verplicht"),
-  workType: z.string().min(1, "Soort werkzaamheden is verplicht").max(255, "Soort werkzaamheden mag maximaal 255 karakters zijn"),
+  workType: z.string().min(1, "Soort werkzaamheden is verplicht"),
   alternativeRoute: z.string().optional(),
   specialNotes: z.string().optional(),
   emergencyServicesAccess: z.string().default(""),
@@ -41,9 +138,92 @@ export default function EditNotification() {
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
   const [selectedCoordinates, setSelectedCoordinates] = useState<{ lat: number; lng: number } | null>(null);
+  const [roadLines, setRoadLines] = useState<Array<{ id: string; coordinates: [number, number][]; description?: string }>>([]);
+  const [addressSearch, setAddressSearch] = useState("");
+  const [isGeocoding, setIsGeocoding] = useState(false);
+  const [manualMarkers, setManualMarkers] = useState<Array<{ id: string; coordinates: [number, number]; description: string; icon?: string }>>([]);
+
+  const handleLineAdd = (coordinates: [number, number][]) => {
+    // Convert coordinates to the road line format
+    const newLine = {
+      id: `line-${Date.now()}`,
+      coordinates,
+      description: "Nieuwe route"
+    };
+    setRoadLines(prev => [...prev, newLine]);
+  };
+
+  // Create marker mutation
+  const createMarkerMutation = useMutation({
+    mutationFn: async (markerData: { coordinates: [number, number]; type: string; description?: string }) => {
+      const response = await apiRequest("POST", "/api/markers", {
+        notificationId: id,
+        latitude: markerData.coordinates[0].toString(),
+        longitude: markerData.coordinates[1].toString(),
+        description: markerData.description || `${markerData.type} marker`,
+        markerType: markerData.type,
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/notifications/${id}/markers`] });
+    },
+    onError: (error) => {
+      console.error("Failed to create marker:", error);
+      toast({
+        title: "Fout",
+        description: "Kon marker niet toevoegen",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Delete marker mutation
+  const deleteMarkerMutation = useMutation({
+    mutationFn: async (markerId: string) => {
+      await apiRequest("DELETE", `/api/markers/${markerId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/notifications/${id}/markers`] });
+    },
+    onError: (error) => {
+      console.error("Failed to delete marker:", error);
+      toast({
+        title: "Fout",
+        description: "Kon marker niet verwijderen",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleMarkerRemove = (markerId: string) => {
+    deleteMarkerMutation.mutate(markerId, {
+      onSuccess: () => {
+        toast({
+          title: "Marker verwijderd",
+          description: "De marker is verwijderd van de kaart",
+        });
+      },
+      onError: (error) => {
+        console.error("Failed to delete marker:", error);
+        toast({
+          title: "Fout",
+          description: "Kon marker niet verwijderen",
+          variant: "destructive",
+        });
+      }
+    });
+  };
 
   const { data: notification, isLoading, error } = useQuery<Notification>({
     queryKey: [`/api/notifications/${id}`],
+  });
+
+  // Query to fetch markers for this notification
+  const { data: markers = [] } = useQuery({
+    queryKey: [`/api/notifications/${id}/markers`],
+    enabled: !!id,
+    staleTime: 0, // Always refetch to ensure fresh data
   });
 
   const form = useForm<z.infer<typeof notificationSchema>>({
@@ -93,27 +273,41 @@ export default function EditNotification() {
     }
   }, [notification, form]);
 
+  // Load markers from database into local state
+  useEffect(() => {
+    if (markers && Array.isArray(markers)) {
+      const formattedMarkers = markers.map((marker: any) => ({
+        id: marker.id,
+        coordinates: [parseFloat(marker.latitude), parseFloat(marker.longitude)] as [number, number],
+        description: marker.description,
+        icon: marker.markerType || 'info'
+      }));
+      setManualMarkers(formattedMarkers);
+    }
+  }, [markers]);
+
   const updateNotificationMutation = useMutation({
     mutationFn: async (data: z.infer<typeof notificationSchema>) => {
-      const processedData = { ...data };
-      if (processedData.startDate) {
-        processedData.startDate = new Date(processedData.startDate).toISOString();
-      }
-      if (processedData.endDate) {
-        processedData.endDate = new Date(processedData.endDate).toISOString();
-      }
+      const formattedData = {
+        ...data,
+        startDate: new Date(data.startDate).toISOString(),
+        endDate: new Date(data.endDate).toISOString(),
+        latitude: data.latitude || selectedCoordinates?.lat?.toString(),
+        longitude: data.longitude || selectedCoordinates?.lng?.toString(),
+        // Remove route field since it's not part of the notification schema
+      };
 
-      const response = await apiRequest("PUT", `/api/notifications/${id}`, processedData);
-      return response.json();
+      return await apiRequest("PUT", `/api/notifications/${id}`, formattedData);
     },
     onSuccess: () => {
       toast({
-        title: "Melding bijgewerkt",
-        description: "De wijzigingen zijn succesvol opgeslagen",
+        title: "Succes",
+        description: "Melding succesvol bijgewerkt",
       });
       queryClient.invalidateQueries({ queryKey: [`/api/notifications/${id}`] });
       queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
-      setLocation(`/notifications/${id}`);
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
+      setLocation('/dashboard');
     },
     onError: (error) => {
       toast({
@@ -134,6 +328,48 @@ export default function EditNotification() {
     form.setValue("longitude", coordinates.lng.toString());
   };
 
+  const handleAddressSearch = async () => {
+    if (!addressSearch.trim()) {
+      toast({
+        title: "Fout",
+        description: "Voer een adres in om te zoeken",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsGeocoding(true);
+    try {
+      const result = await GeocodingService.geocodeAddress(addressSearch);
+
+      if (result) {
+        setSelectedCoordinates({ lat: result.lat, lng: result.lng });
+        form.setValue("latitude", result.lat.toString());
+        form.setValue("longitude", result.lng.toString());
+
+        toast({
+          title: "Adres gevonden!",
+          description: `Coördinaten: ${result.lat.toFixed(6)}, ${result.lng.toFixed(6)}`,
+        });
+      } else {
+        toast({
+          title: "Adres niet gevonden",
+          description: "Controleer het adres en probeer het opnieuw",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error('Geocoding error:', error);
+      toast({
+        title: "Fout bij zoeken",
+        description: "Er is een fout opgetreden bij het zoeken naar het adres",
+        variant: "destructive",
+      });
+    } finally {
+      setIsGeocoding(false);
+    }
+  };
+
   if (isLoading) {
     return (
       <Layout>
@@ -151,12 +387,10 @@ export default function EditNotification() {
           <Card>
             <CardContent className="py-8 text-center">
               <i className="fas fa-exclamation-triangle text-4xl text-yellow-500 mb-4"></i>
-              <h2 className="text-xl font-semibold mb-2">Melding niet gevonden</h2>
-              <p className="text-gray-600 mb-4">
-                De melding die u zoekt bestaat niet of is mogelijk verwijderd.
-              </p>
-              <Button onClick={() => setLocation('/notifications')}>
-                Terug naar overzicht
+              <div className="text-lg font-medium mb-2">Melding niet gevonden</div>
+              <p className="text-muted-foreground mb-4">De gevraagde melding bestaat niet of is niet toegankelijk.</p>
+              <Button onClick={() => setLocation('/dashboard')}>
+                Terug naar Dashboard
               </Button>
             </CardContent>
           </Card>
@@ -196,6 +430,109 @@ export default function EditNotification() {
           </div>
           <h1 className="text-3xl font-bold text-gray-900">Melding bewerken</h1>
           <p className="mt-2 text-gray-600">Pas de gegevens van de wegwerkzaamheden aan</p>
+        </div>
+
+        {/* Map Section - Full Width */}
+        <div className="mb-8">
+          <Card>
+            <CardHeader>
+              <CardTitle>Locatie op Kaart</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {/* Address Search */}
+              <div className="mb-4 space-y-2">
+                <label className="text-sm font-medium">Zoek op adres</label>
+                <div className="flex gap-2">
+                  <Input
+                    placeholder="Bijv. Hoofdstraat 123, Amsterdam"
+                    value={addressSearch}
+                    onChange={(e) => setAddressSearch(e.target.value)}
+                    onKeyPress={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleAddressSearch();
+                      }
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleAddressSearch}
+                    disabled={isGeocoding}
+                  >
+                    {isGeocoding ? (
+                      <i className="fas fa-spinner fa-spin"></i>
+                    ) : (
+                      <i className="fas fa-search"></i>
+                    )}
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Voer een adres in om automatisch de coördinaten te vinden
+                </p>
+              </div>
+
+              <div className="h-96 rounded-lg overflow-hidden">
+                <MapComponent
+                  onMapClick={handleMapClick}
+                  selectedCoordinates={selectedCoordinates}
+                  notifications={notification ? [notification] : []}
+                  roadLines={roadLines}
+                  onLineComplete={handleLineAdd}
+                  enableManualMarkers={true}
+                  manualMarkers={manualMarkers}
+                  enableJsonExport={true}
+                  onMarkerAdd={(marker) => {
+                    // Create the marker in the database
+                    createMarkerMutation.mutate(marker, {
+                      onSuccess: () => {
+                        toast({
+                          title: "Marker toegevoegd",
+                          description: `${marker.description || marker.type + ' marker'} is toegevoegd op de kaart`,
+                        });
+                      },
+                      onError: (error) => {
+                        console.error("Failed to create marker:", error);
+                        toast({
+                          title: "Fout",
+                          description: "Kon marker niet toevoegen",
+                          variant: "destructive",
+                        });
+                      }
+                    });
+                  }}
+                  onMarkerRemove={handleMarkerRemove}
+                />
+              </div>
+              <div className="mt-3 text-sm text-muted-foreground">
+                <div className="flex justify-between items-center">
+                  <span>Klik om werklocatie aan te passen of gebruik de kaart tools</span>
+                  {manualMarkers.length > 0 && (
+                    <span className="text-blue-600 font-medium">
+                      {manualMarkers.length} handmatige marker(s)
+                    </span>
+                  )}
+                </div>
+                {manualMarkers.length > 0 && (
+                  <div className="mt-2 p-2 bg-gray-50 rounded border">
+                    <div className="text-xs font-medium mb-1">Geplaatste markers:</div>
+                    {manualMarkers.map((marker) => (
+                      <div key={marker.id} className="text-xs text-gray-600 flex items-center justify-between">
+                        <span>{marker.description} ({marker.coordinates[0].toFixed(5)}, {marker.coordinates[1].toFixed(5)})</span>
+                        <button
+                          onClick={() => handleMarkerRemove(marker.id)}
+                          className="text-red-600 hover:text-red-800 ml-2"
+                          title="Marker verwijderen"
+                        >
+                          <i className="fas fa-times text-xs"></i>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -260,6 +597,31 @@ export default function EditNotification() {
                     )}
                   />
 
+                  <FormField
+                    control={form.control}
+                    name="status"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Status *</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Selecteer status" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="active">Actief</SelectItem>
+                            <SelectItem value="planned">Gepland</SelectItem>
+                            <SelectItem value="completed">Voltooid</SelectItem>
+                            <SelectItem value="cancelled">Geannuleerd</SelectItem>
+                            <SelectItem value="reviewing">Beoordelen</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
                   <div className="grid grid-cols-2 gap-4">
                     <FormField
                       control={form.control}
@@ -292,40 +654,14 @@ export default function EditNotification() {
 
                   <FormField
                     control={form.control}
-                    name="status"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Status</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value}>
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Selecteer status" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {statusOptions.map((status) => (
-                              <SelectItem key={status.value} value={status.value}>
-                                {status.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
                     name="description"
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Beschrijving</FormLabel>
                         <FormControl>
                           <Textarea
-                            placeholder="Uitgebreide beschrijving van de werkzaamheden..."
-                            className="resize-none"
-                            rows={4}
+                            placeholder="Uitgebreide beschrijving van de werkzaamheden"
+                            className="min-h-[100px]"
                             {...field}
                           />
                         </FormControl>
@@ -342,9 +678,7 @@ export default function EditNotification() {
                         <FormLabel>Alternatieve Route</FormLabel>
                         <FormControl>
                           <Textarea
-                            placeholder="Beschrijf de alternatieve route voor verkeer..."
-                            className="resize-none"
-                            rows={3}
+                            placeholder="Beschrijf de alternatieve route voor verkeer"
                             {...field}
                           />
                         </FormControl>
@@ -358,12 +692,10 @@ export default function EditNotification() {
                     name="specialNotes"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Bijzondere Opmerkingen</FormLabel>
+                        <FormLabel>Bijzonderheden</FormLabel>
                         <FormControl>
                           <Textarea
-                            placeholder="Eventuele bijzondere opmerkingen of instructies..."
-                            className="resize-none"
-                            rows={3}
+                            placeholder="Bijv. éénrichtingsafsluiting, alleen voor fietsers toegankelijk, hinder voor OV"
                             {...field}
                           />
                         </FormControl>
@@ -377,13 +709,12 @@ export default function EditNotification() {
                     name="emergencyServicesAccess"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Toegang Hulpdiensten</FormLabel>
+                        <FormLabel>Toegang hulpdiensten</FormLabel>
                         <FormControl>
                           <Textarea
-                            placeholder="Informatie over toegang voor ambulance, brandweer, politie..."
-                            className="resize-none"
-                            rows={2}
+                            placeholder="Beschrijf de toegankelijkheid voor nood- en hulpdiensten (bijv. 'Volledige toegang via parallelweg' of 'Geen toegang tussen 09:00-17:00')"
                             {...field}
+                            data-testid="textarea-emergency-access"
                           />
                         </FormControl>
                         <FormMessage />
@@ -391,12 +722,66 @@ export default function EditNotification() {
                     )}
                   />
 
-                  <div className="flex justify-end space-x-2">
-                    <Button type="button" variant="outline" onClick={() => setLocation('/notifications')}>
-                      Annuleren
+                  {selectedCoordinates && (
+                    <div className="text-sm text-muted-foreground">
+                      <p>Geselecteerde coördinaten:</p>
+                      <p>Breedtegraad: {selectedCoordinates.lat.toFixed(6)}</p>
+                      <p>Lengtegraad: {selectedCoordinates.lng.toFixed(6)}</p>
+                    </div>
+                  )}
+
+                  <div className="flex gap-4">
+                    <Button
+                      type="submit"
+                      disabled={updateNotificationMutation.isPending}
+                    >
+                      {updateNotificationMutation.isPending ? (
+                        <>
+                          <i className="fas fa-spinner fa-spin mr-2"></i>
+                          Bezig met opslaan...
+                        </>
+                      ) : (
+                        <>
+                          <i className="fas fa-save mr-2"></i>
+                          Wijzigingen Opslaan
+                        </>
+                      )}
                     </Button>
-                    <Button type="submit" disabled={updateNotificationMutation.isPending}>
-                      {updateNotificationMutation.isPending ? "Opslaan..." : "Opslaan"}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={async () => {
+                        try {
+                          const response = await fetch('/api/feed/map');
+                          const mapData = await response.json();
+
+                          // Create downloadable JSON file
+                          const dataStr = JSON.stringify(mapData, null, 2);
+                          const dataBlob = new Blob([dataStr], { type: 'application/json' });
+                          const url = URL.createObjectURL(dataBlob);
+
+                          const a = document.createElement('a');
+                          a.href = url;
+                          a.download = `wegbeheer-kaart-data-${new Date().toISOString().split('T')[0]}.json`;
+                          document.body.appendChild(a);
+                          a.click();
+                          document.body.removeChild(a);
+                          URL.revokeObjectURL(url);
+                        } catch (error) {
+                          console.error('JSON export failed:', error);
+                        }
+                      }}
+                      title="Kaartgegevens exporteren als JSON"
+                    >
+                      <i className="fas fa-code mr-2"></i>
+                      Export JSON
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setLocation(`/notifications/${id}`)}
+                    >
+                      Annuleren
                     </Button>
                   </div>
                 </form>
@@ -404,73 +789,82 @@ export default function EditNotification() {
             </CardContent>
           </Card>
 
-          {/* Map and Additional Features */}
-          <div className="space-y-6">
-            {/* Map */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Locatie op Kaart</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="h-64 rounded-lg overflow-hidden">
-                  <MapComponent
-                    onMapClick={handleMapClick}
-                    selectedCoordinates={selectedCoordinates}
-                    notifications={notification ? [notification] : []}
-                  />
-                </div>
-                <p className="mt-3 text-sm text-muted-foreground">
-                  Klik op de kaart om de locatie aan te passen
-                </p>
-              </CardContent>
-            </Card>
+          {/* Document Upload and Management */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Documenten Beheer</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {/* Show existing documents */}
+              <ExistingDocuments notificationId={id} />
 
-            {/* Documents */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Documenten</CardTitle>
-              </CardHeader>
-              <CardContent>
+              {/* Upload new documents */}
+              <div>
+                <h4 className="text-sm font-medium mb-2">Nieuwe documenten uploaden</h4>
                 <ObjectUploader
-                  maxNumberOfFiles={5}
-                  maxFileSize={10485760} // 10MB
-                  onGetUploadParameters={async () => {
-                    const response = await apiRequest("POST", "/api/objects/upload");
-                    const data = await response.json();
-                    return {
-                      method: "PUT" as const,
-                      url: data.uploadURL,
-                    };
-                  }}
-                  onComplete={(result) => {
-                    console.log("Files uploaded:", result);
+                maxNumberOfFiles={5}
+                maxFileSize={10485760} // 10MB
+                onGetUploadParameters={async () => {
+                  const response = await apiRequest("POST", "/api/objects/upload");
+                  const data = await response.json();
+                  return {
+                    method: "PUT" as const,
+                    url: data.uploadURL,
+                  };
+                }}
+                onComplete={async (result) => {
+                  if (!id) {
+                    toast({
+                      title: "Fout",
+                      description: "Kan documenten niet koppelen: melding ID ontbreekt",
+                      variant: "destructive",
+                    });
+                    return;
+                  }
+
+                  try {
+                    // Create document records for uploaded files
+                    for (const uploadedFile of result.successful) {
+                      // Extract the upload URL without query parameters
+                      const uploadUrl = uploadedFile.uploadURL.split('?')[0];
+
+                      await apiRequest("POST", "/api/documents", {
+                        name: uploadedFile.fileName || "Onbekend Document",
+                        originalName: uploadedFile.fileName || "Onbekend Document",
+                        notificationId: id,
+                        objectUrl: uploadUrl,
+                        size: uploadedFile.fileSize ? uploadedFile.fileSize.toString() : undefined,
+                      });
+                    }
+
                     toast({
                       title: "Documenten geüpload",
-                      description: `${result.successful.length} bestand(en) succesvol geüpload`,
+                      description: `${result.successful.length} bestand(en) succesvol geüpload en gekoppeld`,
                     });
-                  }}
-                >
-                  <div className="flex items-center gap-2">
-                    <i className="fas fa-cloud-upload-alt"></i>
-                    <span>Documenten Uploaden</span>
-                  </div>
-                </ObjectUploader>
-              </CardContent>
-            </Card>
 
-            {/* Google Calendar */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Google Agenda</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <GoogleCalendarManager 
-                  notificationId={id!}
-                  notificationTitle={form.watch('title') || 'Wegwerkzaamheden'}
-                />
-              </CardContent>
-            </Card>
-          </div>
+                    // Refresh queries to show new documents
+                    queryClient.invalidateQueries({ queryKey: [`/api/notifications/${id}/documents`] });
+                    queryClient.invalidateQueries({ queryKey: [`/api/notifications/${id}`] });
+                  } catch (error) {
+                    console.error("Error linking uploaded documents:", error);
+                    toast({
+                      title: "Fout",
+                      description: "Documenten geüpload maar koppeling mislukt: " + (error instanceof Error ? error.message : "Onbekende fout"),
+                      variant: "destructive",
+                    });
+                  }
+                }}
+              >
+                <div className="flex items-center gap-2">
+                  <i className="fas fa-cloud-upload-alt"></i>
+                  <span>Documenten Uploaden</span>
+                </div>
+              </ObjectUploader>
+              </div>
+            </CardContent>
+          </Card>
+
+
         </div>
       </div>
     </Layout>

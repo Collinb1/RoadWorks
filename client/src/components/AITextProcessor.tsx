@@ -373,32 +373,16 @@ export default function AITextProcessor() {
     ? inputText.trim().length > 10 && !isProcessing
     : selectedFile && !isProcessing;
 
-  const formatDateTime = (date: Date | string | null | undefined) => {
-    if (!date) {
-      return 'Niet gespecificeerd';
-    }
-    if (typeof date === 'string') {
-      const dateObj = new Date(date);
-      return !isNaN(dateObj.getTime()) ? dateObj.toLocaleString('nl-NL', {
-        day: '2-digit',
-        month: 'long',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      }) : 'Ongeldig datum formaat';
-    }
-    if (date instanceof Date) {
-      return date.toLocaleString('nl-NL', {
-        day: '2-digit',
-        month: 'long',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      });
-    }
-    return 'Ongeldig datum formaat';
+  const formatDateTime = (date: Date | string) => {
+    const dateObj = typeof date === 'string' ? new Date(date) : date;
+    return dateObj.toLocaleString('nl-NL', {
+      day: '2-digit',
+      month: 'long',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
   };
-
 
   if (previewMode && previewData) {
     return (
@@ -426,7 +410,7 @@ export default function AITextProcessor() {
                 <p className="mt-1">{previewData.workType}</p>
               </div>
             </div>
-
+            
             <div>
               <label className="text-sm font-medium text-muted-foreground">Beschrijving</label>
               <p className="mt-1 text-sm">{previewData.description}</p>
@@ -444,59 +428,12 @@ export default function AITextProcessor() {
               </div>
               <div>
                 <label className="text-sm font-medium text-muted-foreground">Startdatum</label>
-                <p className="mt-1">
-                  {previewData.startDate && previewData.startDate !== 'null' && typeof previewData.startDate === 'string' ? (
-                    (() => {
-                      const dateObj = new Date(previewData.startDate);
-                      return !isNaN(dateObj.getTime()) ? dateObj.toLocaleString('nl-NL', {
-                        day: '2-digit',
-                        month: 'long',
-                        year: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit'
-                      }) : 'Ongeldig datum formaat';
-                    })()
-                  ) : previewData.startDate && previewData.startDate !== 'null' && previewData.startDate instanceof Date ? (
-                    previewData.startDate.toLocaleString('nl-NL', {
-                      day: '2-digit',
-                      month: 'long',
-                      year: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit'
-                    })
-                  ) : (
-                    'Geen startdatum opgegeven'
-                  )}
-                </p>
+                <p className="mt-1">{formatDateTime(previewData.startDate)}</p>
               </div>
-            </div>
-
-            <div>
-              <label className="text-sm font-medium text-muted-foreground">Einddatum</label>
-              <p className="mt-1">
-                {previewData.endDate && previewData.endDate !== 'null' && typeof previewData.endDate === 'string' ? (
-                  (() => {
-                    const dateObj = new Date(previewData.endDate);
-                    return !isNaN(dateObj.getTime()) ? dateObj.toLocaleString('nl-NL', {
-                      day: '2-digit',
-                      month: 'long',
-                      year: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit'
-                    }) : 'Ongeldig datum formaat';
-                  })()
-                ) : previewData.endDate && previewData.endDate !== 'null' && previewData.endDate instanceof Date ? (
-                  previewData.endDate.toLocaleString('nl-NL', {
-                    day: '2-digit',
-                    month: 'long',
-                    year: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit'
-                  })
-                ) : (
-                  'Geen einddatum opgegeven'
-                )}
-              </p>
+              <div>
+                <label className="text-sm font-medium text-muted-foreground">Einddatum</label>
+                <p className="mt-1">{formatDateTime(previewData.endDate)}</p>
+              </div>
             </div>
 
             {previewData.alternativeRoute && (
@@ -663,7 +600,7 @@ export default function AITextProcessor() {
                 </>
               )}
             </Button>
-
+            
             <Button
               onClick={handleProcess}
               disabled={!canProcess}
@@ -684,7 +621,7 @@ export default function AITextProcessor() {
               )}
             </Button>
           </div>
-
+          
           {(inputText || selectedFile) && (
             <Button
               variant="outline"
