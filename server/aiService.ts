@@ -115,26 +115,26 @@ class AIService {
       }
 
       // Process with AI to extract structured data
-      const systemPrompt = customPrompt || `Je bent een expert in het analyseren van Nederlandse emailberichten over wegwerkzaamheden.
+      const systemPrompt = customPrompt || `Je bent een expert in het analyseren van Nederlandse berichten over wegafsluitingen en verkeersmaatregelen.
 
 CRUCIALE REGELS:
-1. Analyseer ALLEEN de gegeven emailtekst
+1. Analyseer ALLEEN de gegeven tekst
 2. Gebruik GEEN fictieve of verzonnen datums/locaties/informatie  
-3. Als een datum/tijd/locatie niet expliciet in de email staat, gebruik dan null
-4. Baseer ALLES op de werkelijke inhoud van de email
-5. Gebruik de huidige datum als startdatum ALLEEN als er geen datum in de email staat
+3. Als een datum/tijd/locatie niet expliciet in de tekst staat, gebruik dan null
+4. Baseer ALLES op de werkelijke inhoud van de tekst
+5. Accepteer alle soorten wegafsluitingen: wegwerkzaamheden, evenementen, calamiteiten, onderhoud
 
 Geef een JSON object terug met deze exacte structuur:
 {
-  "title": "Titel gebaseerd op emailinhoud (max 100 tekens)",
-  "description": "Samenvatting van werkzaamheden uit email", 
-  "location": "Exacte locatie uit email of null",
-  "startDate": "YYYY-MM-DD uit email of null",
-  "endDate": "YYYY-MM-DD uit email of null",
-  "workType": "Een van: asfaltering, reparatie, onderhoud, renovatie, rioolwerkzaamheden, waterleiding, gasleiding, elektriciteit, overig",
-  "alternativeRoute": "Omleidingsinfo uit email of null",
-  "specialNotes": "Belangrijke opmerkingen uit email",
-  "emergencyServicesAccess": "Hulpdiensten toegang info uit email of null"
+  "title": "Titel gebaseerd op tekstinhoud (max 100 tekens)",
+  "description": "Samenvatting van de wegafsluiting/verkeersmaatregelen", 
+  "location": "Exacte locatie uit tekst of null",
+  "startDate": "YYYY-MM-DD uit tekst of null",
+  "endDate": "YYYY-MM-DD uit tekst of null",
+  "workType": "Een van: asfaltering, reparatie, onderhoud, renovatie, rioolwerkzaamheden, waterleiding, gasleiding, elektriciteit, evenement, calamiteit, overig",
+  "alternativeRoute": "Omleidingsinfo uit tekst of null",
+  "specialNotes": "Belangrijke opmerkingen uit tekst",
+  "emergencyServicesAccess": "Hulpdiensten toegang info uit tekst of null"
 }`;
 
       const userPrompt = `Analyseer deze Nederlandse email over wegwerkzaamheden en extract de informatie:
@@ -161,9 +161,33 @@ Geef alleen het JSON object terug zonder extra tekst.`;
       }
 
       // Clean and parse the response
-      const cleanedContent = content.replace(/```json\n?|\n?```/g, '').trim();
-      const parsedData = JSON.parse(cleanedContent);
-      console.log('AI processed email data:', parsedData);
+      let cleanedContent = content.replace(/```json\n?|\n?```/g, '').trim();
+      
+      // Remove any markdown formatting that might be present
+      cleanedContent = cleanedContent.replace(/^```\w*\n?|\n?```$/g, '').trim();
+      
+      let parsedData;
+      try {
+        parsedData = JSON.parse(cleanedContent);
+        console.log('AI processed email data:', parsedData);
+      } catch (parseError) {
+        console.error('JSON parsing failed. Raw content:', cleanedContent);
+        console.error('Parse error:', parseError);
+        
+        // Try to extract JSON from the content using regex
+        const jsonMatch = cleanedContent.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+          try {
+            parsedData = JSON.parse(jsonMatch[0]);
+            console.log('Successfully parsed JSON from extracted match:', parsedData);
+          } catch (extractError) {
+            console.error('Extraction parsing also failed:', extractError);
+            throw new Error(`AI response parsing failed: ${parseError.message}`);
+          }
+        } else {
+          throw new Error(`No valid JSON found in AI response: ${cleanedContent.substring(0, 200)}...`);
+        }
+      }
 
       // Try to geocode the location if provided
       let coordinates = null;
@@ -183,7 +207,7 @@ Geef alleen het JSON object terug zonder extra tekst.`;
 
       // Create start date with time
       let startDate = new Date();
-      if (parsedData.startDate) {
+      if (parsedData.startDate && parsedData.startDate !== 'null' && parsedData.startDate !== null) {
         // Parse date in local timezone to avoid UTC conversion issues
         const dateStr = parsedData.startDate;
         if (dateStr.includes('T') || dateStr.includes(' ')) {
@@ -206,7 +230,7 @@ Geef alleen het JSON object terug zonder extra tekst.`;
 
       // Create end date with time
       let endDate = new Date(Date.now() + 24 * 60 * 60 * 1000); // Default to 1 day from now
-      if (parsedData.endDate) {
+      if (parsedData.endDate && parsedData.endDate !== 'null' && parsedData.endDate !== null) {
         // Parse date in local timezone to avoid UTC conversion issues
         const dateStr = parsedData.endDate;
         if (dateStr.includes('T') || dateStr.includes(' ')) {
@@ -230,13 +254,13 @@ Geef alleen het JSON object terug zonder extra tekst.`;
       return {
         title: parsedData.title || 'Wegwerkzaamheden',
         description: parsedData.description || 'Geen beschrijving beschikbaar',
-        location: parsedData.location,
+        location: parsedData.location && parsedData.location !== 'null' ? parsedData.location : null,
         startDate,
         endDate,
         workType: parsedData.workType || 'overig',
-        alternativeRoute: parsedData.alternativeRoute,
-        specialNotes: parsedData.specialNotes,
-        emergencyServicesAccess: parsedData.emergencyServicesAccess,
+        alternativeRoute: parsedData.alternativeRoute && parsedData.alternativeRoute !== 'null' ? parsedData.alternativeRoute : null,
+        specialNotes: parsedData.specialNotes && parsedData.specialNotes !== 'null' ? parsedData.specialNotes : null,
+        emergencyServicesAccess: parsedData.emergencyServicesAccess && parsedData.emergencyServicesAccess !== 'null' ? parsedData.emergencyServicesAccess : null,
         latitude: coordinates?.lat || null,
         longitude: coordinates?.lng || null,
       };
@@ -256,12 +280,19 @@ Geef alleen het JSON object terug zonder extra tekst.`;
     periodDetails?: string;
   }> {
     try {
-      const validationPrompt = `Analyseer deze Nederlandse tekst en bepaal of het gaat over wegwerkzaamheden met wegafsluitingen.
+      const validationPrompt = `Analyseer deze Nederlandse tekst en bepaal of er wegafsluitingen of verkeersmaatregelen zijn die relevant zijn voor wegbeheer.
+
+RUIME CRITERIA:
+- Wegwerkzaamheden (asfalt, riool, onderhoud, etc.)
+- Evenementen die wegen afsluiten
+- Calamiteiten die wegafsluitingen veroorzaken
+- Geplande wegafsluitingen om welke reden dan ook
+- Verkeersmaatregelen die de doorgang beperken
 
 BELANGRIJK: Geef alleen een JSON object terug zonder extra tekst.
 
 {
-  "isRoadWorkRelated": boolean (true als het over wegwerkzaamheden gaat),
+  "isRoadWorkRelated": boolean (true als er wegafsluitingen/verkeersmaatregelen zijn),
   "hasRoadClosure": boolean (true als er wegafsluitingen zijn),
   "hasSpecificPeriod": boolean (true als er specifieke data/tijden genoemd worden),
   "confidence": number (0-100, hoe zeker ben je),
@@ -287,8 +318,47 @@ ${text}
         throw new Error('No validation response from OpenAI');
       }
 
-      const cleanedContent = content.replace(/```json\n?|\n?```/g, '').trim();
-      return JSON.parse(cleanedContent);
+      let cleanedContent = content.replace(/```json\n?|\n?```/g, '').trim();
+      
+      // Remove any markdown formatting
+      cleanedContent = cleanedContent.replace(/^```\w*\n?|\n?```$/g, '').trim();
+      
+      try {
+        const result = JSON.parse(cleanedContent);
+        
+        // Als er wegafsluitingen zijn, accepteren we het ongeacht de reden
+        if (result.hasRoadClosure) {
+          result.isRoadWorkRelated = true;
+        }
+        
+        return result;
+      } catch (parseError) {
+        console.error('Validation JSON parsing failed. Raw content:', cleanedContent);
+        console.error('Parse error:', parseError);
+        
+        // Try to extract JSON from the content
+        const jsonMatch = cleanedContent.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+          try {
+            const result = JSON.parse(jsonMatch[0]);
+            if (result.hasRoadClosure) {
+              result.isRoadWorkRelated = true;
+            }
+            return result;
+          } catch (extractError) {
+            console.error('Extraction parsing also failed:', extractError);
+          }
+        }
+        
+        // Return default validation if parsing fails
+        return {
+          isRoadWorkRelated: true,
+          hasRoadClosure: true,
+          hasSpecificPeriod: false,
+          confidence: 50,
+          reason: `JSON parsing failed: ${parseError.message}`
+        };
+      }
     } catch (error) {
       console.error('Error validating email:', error);
       // Default to allowing processing if validation fails
