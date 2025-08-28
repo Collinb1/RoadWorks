@@ -290,8 +290,8 @@ export default function EditNotification() {
     mutationFn: async (data: z.infer<typeof notificationSchema>) => {
       const formattedData = {
         ...data,
-        startDate: new Date(data.startDate).toISOString(),
-        endDate: new Date(data.endDate).toISOString(),
+        startDate: new Date(data.startDate),
+        endDate: new Date(data.endDate),
         latitude: data.latitude || selectedCoordinates?.lat?.toString(),
         longitude: data.longitude || selectedCoordinates?.lng?.toString(),
         // Remove route field since it's not part of the notification schema
