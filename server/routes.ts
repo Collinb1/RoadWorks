@@ -2,6 +2,15 @@ import type { Express, Request, Response } from "express";
 import { storage } from "./storage";
 import { insertNotificationSchema } from "@shared/schema";
 import { z } from "zod";
+import { requireAuth } from "@middleware/auth"; // Assuming requireAuth is in @middleware/auth
+import { aiService } from "@services/aiService"; // Assuming aiService is in @services/aiService
+import { db, notifications, documents } from "@db/index"; // Assuming db, notifications, documents are in @db/index
+import multer from "multer"; // Assuming multer is used for file uploads
+import fs from "fs/promises"; // Assuming fs/promises is used for file operations
+import { objectStorage } from "@services/objectStorage"; // Assuming objectStorage is in @services/objectStorage
+
+// Multer setup for file uploads
+const upload = multer({ dest: "/tmp/uploads" });
 
 export function registerRoutes(app: Express) {
   // API Endpoint to get all notifications
@@ -206,7 +215,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
     try {
       const now = new Date();
       const notifications = await storage.getNotifications();
-      
+
       // Filter for active notifications that haven't ended yet
       const activeNotifications = notifications.filter(notification => 
         notification.status === 'active' && 
@@ -216,7 +225,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
       const scriptableData = activeNotifications.map(notification => {
         const baseUrl = `${req.protocol}://${req.get('host')}`;
-        
+
         return {
           id: notification.id,
           title: notification.title || '',
@@ -281,7 +290,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
       dayAfterTomorrow.setDate(dayAfterTomorrow.getDate() + 1);
 
       const notifications = await storage.getNotifications();
-      
+
       // Filter for notifications starting tomorrow
       const tomorrowNotifications = notifications.filter(notification => 
         notification.startDate &&
@@ -291,7 +300,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
       const scriptableData = tomorrowNotifications.map(notification => {
         const baseUrl = `${req.protocol}://${req.get('host')}`;
-        
+
         return {
           id: notification.id,
           title: notification.title || '',
@@ -364,6 +373,307 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
     } catch (error) {
       console.error('Error updating expired notifications:', error);
       res.status(500).json({ message: 'Failed to update expired notifications' });
+    }
+  });
+
+  // AI Preview Text Processing
+  app.post("/api/ai/preview-text", requireAuth, async (req, res) => {
+    try {
+      const { text } = req.body;
+
+      if (!text || typeof text !== 'string') {
+        return res.status(400).json({ 
+          success: false, 
+          message: "Tekst is vereist" 
+        });
+      }
+
+      console.log("Previewing text with AI, length:", text.length);
+
+      const result = await aiService.processText(text);
+
+      if (!result) {
+        return res.status(400).json({ 
+          success: false, 
+          message: "Kon geen relevante informatie extraheren uit de tekst",
+          skipped: true
+        });
+      }
+
+      return res.json({
+        success: true,
+        data: result,
+        originalText: text.substring(0, 500) + (text.length > 500 ? '...' : '')
+      });
+
+    } catch (error) {
+      console.error("Error previewing text:", error);
+
+      const errorMessage = error instanceof Error ? error.message : "Fout bij verwerken van tekst";
+
+      if (errorMessage.includes('quota') || errorMessage.includes('429')) {
+        return res.status(429).json({ 
+          success: false,
+          message: "OpenAI quota overschreden. Probeer later opnieuw.",
+          quota_exceeded: true
+        });
+      }
+
+      if (errorMessage.includes('geen') || errorMessage.includes('niet relevant')) {
+        return res.status(400).json({ 
+          success: false,
+          message: errorMessage,
+          skipped: true
+        });
+      }
+
+      return res.status(500).json({ 
+        success: false,
+        message: errorMessage
+      });
+    }
+  });
+
+  // AI Save Notification from Preview
+  app.post("/api/ai/save-notification", requireAuth, async (req, res) => {
+    try {
+      const { data } = req.body;
+
+      if (!data) {
+        return res.status(400).json({ 
+          success: false, 
+          message: "Notification data is vereist" 
+        });
+      }
+
+      // Save to database
+      const notification = await db.insert(notifications).values({
+        ...data,
+        createdById: req.user.id,
+      }).returning();
+
+      console.log("AI preview notification saved:", notification[0].id);
+
+      return res.json({
+        success: true,
+        ...notification[0]
+      });
+
+    } catch (error) {
+      console.error("Error saving notification:", error);
+      return res.status(500).json({ 
+        success: false,
+        message: error instanceof Error ? error.message : "Fout bij opslaan van melding"
+      });
+    }
+  });
+
+  // AI Text Processing
+  app.post("/api/ai/process-text", requireAuth, async (req, res) => {
+    try {
+      const { text } = req.body;
+
+      if (!text || typeof text !== 'string') {
+        return res.status(400).json({ 
+          success: false, 
+          message: "Tekst is vereist" 
+        });
+      }
+
+      console.log("Processing text with AI, length:", text.length);
+
+      const result = await aiService.processText(text);
+
+      if (!result) {
+        return res.status(400).json({ 
+          success: false, 
+          message: "Kon geen relevante informatie extraheren uit de tekst",
+          skipped: true
+        });
+      }
+
+      // Save to database
+      const notification = await db.insert(notifications).values({
+        ...result,
+        createdById: req.user.id,
+      }).returning();
+
+      console.log("AI processed notification created:", notification[0].id);
+
+      return res.json({
+        success: true,
+        ...notification[0]
+      });
+
+    } catch (error) {
+      console.error("Error processing text:", error);
+
+      const errorMessage = error instanceof Error ? error.message : "Fout bij verwerken van tekst";
+
+      // Check if it's a quota error
+      if (errorMessage.includes('quota') || errorMessage.includes('429')) {
+        return res.status(429).json({ 
+          success: false,
+          message: "OpenAI quota overschreden. Probeer later opnieuw.",
+          quota_exceeded: true
+        });
+      }
+
+      // Check if it's a skip/no relevant info error
+      if (errorMessage.includes('geen') || errorMessage.includes('niet relevant')) {
+        return res.status(400).json({ 
+          success: false,
+          message: errorMessage,
+          skipped: true
+        });
+      }
+
+      return res.status(500).json({ 
+        success: false,
+        message: errorMessage
+      });
+    }
+  });
+
+  // AI File Processing
+  app.post("/api/ai/process-file", requireAuth, upload.single('file'), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ 
+          success: false, 
+          message: "Geen bestand geüpload" 
+        });
+      }
+
+      console.log("Processing file with AI:", req.file.originalname);
+
+      // Extract text from file
+      const extractedText = await aiService.extractTextFromFile(req.file.path, req.file.originalname);
+
+      if (!extractedText || extractedText.trim().length < 10) {
+        return res.status(400).json({ 
+          success: false, 
+          message: "Kon geen tekst extraheren uit het bestand" 
+        });
+      }
+
+      console.log("Extracted text length:", extractedText.length);
+
+      // Process with AI
+      const result = await aiService.processText(extractedText);
+
+      if (!result) {
+        // Create basic notification even if AI processing fails
+        const basicResult = await aiService.createBasicNotification(extractedText);
+        const notification = await db.insert(notifications).values({
+          ...basicResult,
+          createdById: req.user.id,
+        }).returning();
+
+        // Still try to upload the original file
+        let documentUploaded = false;
+        try {
+          const fileBuffer = await fs.readFile(req.file.path);
+          const fileKey = await objectStorage.uploadFile(fileBuffer, req.file.originalname, req.file.mimetype);
+
+          await db.insert(documents).values({
+            name: req.file.originalname,
+            objectKey: fileKey,
+            mimeType: req.file.mimetype,
+            size: req.file.size,
+            notificationId: notification[0].id,
+            uploadedById: req.user.id,
+          });
+
+          documentUploaded = true;
+        } catch (docError) {
+          console.error("Failed to upload file:", docError);
+        }
+
+        // Clean up temp file
+        try {
+          await fs.unlink(req.file.path);
+        } catch (cleanupError) {
+          console.error("Failed to clean up temp file:", cleanupError);
+        }
+
+        return res.status(400).json({ 
+          success: false, 
+          message: "AI verwerking gefaald - basis melding aangemaakt. Controleer en bewerk handmatig.",
+          notificationId: notification[0].id,
+          documentUploaded
+        });
+      }
+
+      // Save to database
+      const notification = await db.insert(notifications).values({
+        ...result,
+        createdById: req.user.id,
+      }).returning();
+
+      // Try to upload the original file as document
+      let documentUploaded = false;
+      try {
+        const fileBuffer = await fs.readFile(req.file.path);
+        const fileKey = await objectStorage.uploadFile(fileBuffer, req.file.originalname, req.file.mimetype);
+
+        await db.insert(documents).values({
+          name: req.file.originalname,
+          objectKey: fileKey,
+          mimeType: req.file.mimetype,
+          size: req.file.size,
+          notificationId: notification[0].id,
+          uploadedById: req.user.id,
+        });
+
+        documentUploaded = true;
+        console.log("Original file uploaded as document:", fileKey);
+      } catch (docError) {
+        console.error("Failed to upload original file as document:", docError);
+      }
+
+      // Clean up temp file
+      try {
+        await fs.unlink(req.file.path);
+      } catch (cleanupError) {
+        console.error("Failed to clean up temp file:", cleanupError);
+      }
+
+      console.log("AI processed file notification created:", notification[0].id);
+
+      return res.json({
+        success: true,
+        documentUploaded,
+        ...notification[0]
+      });
+
+    } catch (error) {
+      console.error("Error processing file:", error);
+
+      // Clean up temp file on error
+      if (req.file?.path) {
+        try {
+          await fs.unlink(req.file.path);
+        } catch (cleanupError) {
+          console.error("Failed to clean up temp file after error:", cleanupError);
+        }
+      }
+
+      const errorMessage = error instanceof Error ? error.message : "Fout bij verwerken van bestand";
+
+      // Check if it's a quota error
+      if (errorMessage.includes('quota') || errorMessage.includes('429')) {
+        return res.status(429).json({ 
+          success: false,
+          message: "OpenAI quota overschreden. Probeer later opnieuw.",
+          quota_exceeded: true
+        });
+      }
+
+      return res.status(500).json({ 
+        success: false,
+        message: errorMessage
+      });
     }
   });
 
