@@ -19,8 +19,9 @@ import Notifications from "@/pages/Notifications";
 import PublicNotification from "@/pages/PublicNotification";
 import PublicWhatsApp from "@/pages/PublicWhatsApp";
 import PublicWhatsAppPlain from "@/pages/PublicWhatsAppPlain";
+import Login from "./pages/Login";
 
-function Router() {
+function ProtectedRoutes() {
   const { isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) {
@@ -34,19 +35,15 @@ function Router() {
     );
   }
 
-  return (
-    <Switch>
-      {/* Public routes - accessible without authentication */}
-      <Route path="/public/notification/:id" component={PublicNotification} />
-      <Route path="/public/whatsapp/:id" component={PublicWhatsApp} />
-      <Route path="/public/whatsapp/:id/plain" component={PublicWhatsAppPlain} />
-      <Route path="/notification/:id" component={PublicNotification} />
+  if (!isAuthenticated) {
+    return <Login />;
+  }
 
-      {/* Protected routes - require authentication */}
-      {!isAuthenticated ? (
-        <Route path="*" component={Landing} />
-      ) : (
-        <>
+  return (
+    <TooltipProvider>
+      <Toaster />
+      <Layout>
+        <Switch>
           <Route path="/" component={Dashboard} />
           <Route path="/dashboard" component={Dashboard} />
           <Route path="/new" component={NewNotification} />
@@ -61,19 +58,30 @@ function Router() {
           <Route path="/settings" component={Settings} />
           <Route path="/not-found" component={NotFound} />
           <Route component={NotFound} />
-        </>
-      )}
-    </Switch>
+        </Switch>
+      </Layout>
+    </TooltipProvider>
   );
 }
 
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <Router />
-      </TooltipProvider>
+      <Switch>
+        {/* Public routes - no layout needed */}
+        <Route path="/public/notification/:id" component={PublicNotification} />
+        <Route path="/public/whatsapp/:id" component={PublicWhatsApp} />
+        <Route path="/public/whatsapp/:id/plain" component={PublicWhatsAppPlain} />
+        <Route path="/notification/:id" component={PublicNotification} />
+
+        {/* Protected routes with layout and auth protection */}
+        <Route path="/~:rest*">
+          {() => <ProtectedRoutes />}
+        </Route>
+        <Route>
+          {() => <ProtectedRoutes />}
+        </Route>
+      </Switch>
     </QueryClientProvider>
   );
 }

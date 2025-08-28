@@ -4,8 +4,29 @@ import { insertNotificationSchema, notifications } from "@shared/schema";
 import { z } from "zod";
 import aiService from "./aiService";
 import { db } from "./db";
+import { isAuthenticated } from "./replitAuth";
 
 export function registerRoutes(app: Express) {
+  // API Endpoint to get current user
+  app.get('/api/user', isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const userId = (req.user as any)?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const user = await storage.getUserById(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      res.json(user);
+    } catch (error) {
+      console.error('Error fetching user:', error);
+      res.status(500).json({ message: 'Failed to fetch user' });
+    }
+  });
+
   // API Endpoint to get all notifications
   app.get('/api/notifications', async (req: Request, res: Response) => {
     try {

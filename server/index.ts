@@ -2,6 +2,7 @@ import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { verifyDatabaseConnection, closeDatabaseConnection } from "./db";
+import { setupAuth } from "./replitAuth";
 
 // Environment variable validation for deployment
 function validateRequiredEnvVars() {
@@ -191,12 +192,17 @@ process.on('unhandledRejection', (reason: unknown, promise: Promise<any>) => {
     await verifyDatabaseConnection();
     console.log('✓ Database connection verified successfully');
 
-    // Step 3: Initialize Express routes
+    // Step 3: Setup authentication
+    console.log('🔐 Setting up authentication...');
+    await setupAuth(app);
+    console.log('✓ Authentication configured');
+
+    // Step 4: Initialize Express routes
     console.log('🛣️ Registering routes...');
     registerRoutes(app);
     console.log('✓ Routes registered successfully');
 
-    // Step 4: Start the server first
+    // Step 5: Start the server first
     const port = parseInt(process.env.PORT || '5000', 10);
     
     // Validate port number
@@ -224,7 +230,7 @@ process.on('unhandledRejection', (reason: unknown, promise: Promise<any>) => {
 
     serverInstance = server;
 
-    // Step 5: Setup Vite or static serving after server is started
+    // Step 6: Setup Vite or static serving after server is started
     console.log('⚡ Setting up frontend serving...');
     if (app.get("env") === "development") {
       await setupVite(app, server);

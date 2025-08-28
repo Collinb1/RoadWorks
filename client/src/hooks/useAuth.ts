@@ -1,20 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
+import { getQueryFn } from "@/lib/queryClient";
 
 export function useAuth() {
-  // Temporarily return mock user for development
-  const mockUser = {
-    id: 'test-user',
-    email: 'test@example.com',
-    firstName: 'Test',
-    lastName: 'User',
-    profileImageUrl: undefined,
-    createdAt: new Date(),
-    updatedAt: new Date()
-  };
+  const { data: user, isLoading, error } = useQuery({
+    queryKey: ["/api", "user"],
+    queryFn: getQueryFn({ on401: "returnNull" }),
+    retry: false,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+
+  const isAuthenticated = !!user && !error;
 
   return {
-    user: mockUser,
-    isLoading: false,
-    isAuthenticated: true,
+    user,
+    isLoading,
+    isAuthenticated,
   };
 }
