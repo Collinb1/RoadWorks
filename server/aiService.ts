@@ -207,7 +207,7 @@ Geef alleen het JSON object terug zonder extra tekst.`;
 
       // Create start date with time
       let startDate = new Date();
-      if (parsedData.startDate) {
+      if (parsedData.startDate && parsedData.startDate !== 'null' && parsedData.startDate !== null) {
         // Parse date in local timezone to avoid UTC conversion issues
         const dateStr = parsedData.startDate;
         if (dateStr.includes('T') || dateStr.includes(' ')) {
@@ -230,7 +230,7 @@ Geef alleen het JSON object terug zonder extra tekst.`;
 
       // Create end date with time
       let endDate = new Date(Date.now() + 24 * 60 * 60 * 1000); // Default to 1 day from now
-      if (parsedData.endDate) {
+      if (parsedData.endDate && parsedData.endDate !== 'null' && parsedData.endDate !== null) {
         // Parse date in local timezone to avoid UTC conversion issues
         const dateStr = parsedData.endDate;
         if (dateStr.includes('T') || dateStr.includes(' ')) {
@@ -254,13 +254,13 @@ Geef alleen het JSON object terug zonder extra tekst.`;
       return {
         title: parsedData.title || 'Wegwerkzaamheden',
         description: parsedData.description || 'Geen beschrijving beschikbaar',
-        location: parsedData.location,
+        location: parsedData.location && parsedData.location !== 'null' ? parsedData.location : null,
         startDate,
         endDate,
         workType: parsedData.workType || 'overig',
-        alternativeRoute: parsedData.alternativeRoute,
-        specialNotes: parsedData.specialNotes,
-        emergencyServicesAccess: parsedData.emergencyServicesAccess,
+        alternativeRoute: parsedData.alternativeRoute && parsedData.alternativeRoute !== 'null' ? parsedData.alternativeRoute : null,
+        specialNotes: parsedData.specialNotes && parsedData.specialNotes !== 'null' ? parsedData.specialNotes : null,
+        emergencyServicesAccess: parsedData.emergencyServicesAccess && parsedData.emergencyServicesAccess !== 'null' ? parsedData.emergencyServicesAccess : null,
         latitude: coordinates?.lat || null,
         longitude: coordinates?.lng || null,
       };
