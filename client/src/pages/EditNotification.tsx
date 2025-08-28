@@ -874,8 +874,15 @@ export default function EditNotification() {
             />
           </div>
 
-        </div>
-      </div>
-    </Layout>
-  );
-}
+          <div className="flex justify-end space-x-2">
+            <Button type="button" variant="outline" onClick={() => setLocation('/notifications')}>
+              Annuleren
+            </Button>
+            <Button type="submit" disabled={updateMutation.isPending}>
+              {updateMutation.isPending ? "Opslaan..." : "Opslaan"}
+            </Button>
+          </div>
+        </form>
+      </Form>
+</old_str>
+</changes>
