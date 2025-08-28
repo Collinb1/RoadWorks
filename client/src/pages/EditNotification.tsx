@@ -17,6 +17,7 @@ import { apiRequest } from "@/lib/queryClient";
 import MapComponent from "@/components/MapComponent";
 import GeocodingService from "@/lib/geocoding";
 import { ObjectUploader } from "@/components/ObjectUploader";
+import GoogleCalendarManager from "@/components/GoogleCalendarManager";
 import type { Notification, Document } from "@shared/schema";
 
 // Component to show existing documents
@@ -779,7 +780,7 @@ export default function EditNotification() {
                     <Button
                       type="button"
                       variant="outline"
-                      onClick={() => setLocation(`/notifications/${id}`)}
+                      onClick={() => setLocation('/dashboard')}
                     >
                       Annuleren
                     </Button>
@@ -864,9 +865,24 @@ export default function EditNotification() {
             </CardContent>
           </Card>
 
+          {/* Google Calendar Integration */}
+          <div className="space-y-4">
+            <h3 className="text-lg font-semibold">Google Agenda</h3>
+            <GoogleCalendarManager 
+              notificationId={id!}
+              notificationTitle={form.watch('title') || 'Wegwerkzaamheden'}
+            />
+          </div>
 
-        </div>
-      </div>
-    </Layout>
-  );
-}
+          <div className="flex justify-end space-x-2">
+            <Button type="button" variant="outline" onClick={() => setLocation('/notifications')}>
+              Annuleren
+            </Button>
+            <Button type="submit" disabled={updateMutation.isPending}>
+              {updateMutation.isPending ? "Opslaan..." : "Opslaan"}
+            </Button>
+          </div>
+        </form>
+      </Form>
+</old_str>
+</changes>
