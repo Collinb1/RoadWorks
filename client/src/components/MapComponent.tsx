@@ -347,13 +347,6 @@ export default function MapComponent({
       });
     } catch (error) {
       console.error('Export failed:', error);
-      // Show user-friendly error message
-      const toast = (window as any).showToast || (() => {});
-      toast({
-        title: "Export mislukt",
-        description: "Kon kaart niet exporteren. Probeer het opnieuw.",
-        variant: "destructive",
-      });
     }
   };
 

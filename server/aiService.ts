@@ -50,7 +50,7 @@ let pdfParse: any;
 
 // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
 const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY_ENV_VAR || ""
+  apiKey: process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY_ENV_VAR || "default_key"
 });
 
 class AIService {
@@ -97,20 +97,13 @@ class AIService {
     try {
       console.log('Processing email text with AI...');
 
-      // Check if API key is configured
-      const apiKey = process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY_ENV_VAR;
-      if (!apiKey || apiKey === "default_key" || apiKey === "") {
-        console.error('OpenAI API key not configured');
-        throw new Error('OpenAI API key niet geconfigureerd. Stel een geldige API key in via Secrets.');
-      }
-
       // First validate if this is road work related and has closures
       const validationResult = await this.validateEmailForRoadWork(text);
       console.log('Email validation result:', validationResult);
 
       if (!validationResult.isRoadWorkRelated || !validationResult.hasRoadClosure) {
         console.log(`Email NOT APPROVED - Road work: ${validationResult.isRoadWorkRelated}, Has closure: ${validationResult.hasRoadClosure}`);
-        throw new Error('Tekst bevat geen informatie over wegwerkzaamheden met wegafsluitingen');
+        return null;
       }
 
       console.log(`Email APPROVED for processing (confidence: ${validationResult.confidence}%)`);
@@ -164,7 +157,7 @@ Geef alleen het JSON object terug zonder extra tekst.`;
 
       const content = response.choices[0]?.message?.content;
       if (!content) {
-        throw new Error('Geen response van OpenAI ontvangen');
+        throw new Error('No response from OpenAI');
       }
 
       // Clean and parse the response
@@ -244,8 +237,8 @@ Geef alleen het JSON object terug zonder extra tekst.`;
         alternativeRoute: parsedData.alternativeRoute,
         specialNotes: parsedData.specialNotes,
         emergencyServicesAccess: parsedData.emergencyServicesAccess,
-        latitude: coordinates?.lat?.toString() || null,
-        longitude: coordinates?.lng?.toString() || null,
+        latitude: coordinates?.lat || null,
+        longitude: coordinates?.lng || null,
       };
     } catch (error) {
       console.error('Error processing email text with AI:', error);
@@ -263,13 +256,6 @@ Geef alleen het JSON object terug zonder extra tekst.`;
     periodDetails?: string;
   }> {
     try {
-      // Check if API key is configured
-      const apiKey = process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY_ENV_VAR;
-      if (!apiKey || apiKey === "default_key" || apiKey === "") {
-        console.warn('OpenAI API key not configured properly');
-        throw new Error('OpenAI API key not configured');
-      }
-
       const validationPrompt = `Analyseer deze Nederlandse tekst en bepaal of het gaat over wegwerkzaamheden met wegafsluitingen.
 
 BELANGRIJK: Geef alleen een JSON object terug zonder extra tekst.
@@ -298,18 +284,14 @@ ${text}
 
       const content = response.choices[0]?.message?.content;
       if (!content) {
-        throw new Error('Geen validatie response van OpenAI ontvangen');
+        throw new Error('No validation response from OpenAI');
       }
 
       const cleanedContent = content.replace(/```json\n?|\n?```/g, '').trim();
       return JSON.parse(cleanedContent);
     } catch (error) {
       console.error('Error validating email:', error);
-      // If API key is not configured, throw error instead of defaulting
-      if (error instanceof Error && error.message.includes('API key')) {
-        throw error;
-      }
-      // Default to allowing processing if validation fails for other reasons
+      // Default to allowing processing if validation fails
       return {
         isRoadWorkRelated: true,
         hasRoadClosure: true,
@@ -367,57 +349,6 @@ ${text}
       specialNotes: `BELANGRIJK: Deze melding is automatisch aangemaakt omdat AI processing faalde. Controleer alle gegevens.\n\nOriginele tekst:\n${text}`,
       emergencyServicesAccess: null,
     };
-  }
-
-  async extractAddressFromText(text: string): Promise<string | null> {
-    try {
-      console.log('Extracting address from text with AI...');
-
-      const systemPrompt = `Je bent een expert in het herkennen van Nederlandse adressen en locaties uit tekst.
-
-TAAK: Extraheer het meest specifieke adres of locatie uit de gegeven tekst.
-
-REGELS:
-1. Zoek naar straatnamen, huisnummers, plaatsnamen
-2. Als er meerdere adressen zijn, kies het meest specifieke
-3. Als er geen adres is, geef dan null terug
-4. Geef alleen het adres terug, geen extra tekst
-5. Formaat: "Straatnaam huisnummer, Plaatsnaam" of "Straatnaam, Plaatsnaam"
-
-Voorbeelden van goede output:
-- "Hoofdstraat 123, Amsterdam"
-- "Kerkstraat, Utrecht"
-- "A2 ter hoogte van Breukelen"
-- null (als geen adres gevonden)
-
-Geef alleen het adres terug of null, geen JSON of extra tekst.`;
-
-      const userPrompt = `Extraheer het adres uit deze tekst:
-
-"""
-${text}
-"""`;
-
-      const response = await openai.chat.completions.create({
-        model: "gpt-4o",
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt }
-        ],
-        temperature: 0.1,
-        max_tokens: 100,
-      });
-
-      const content = response.choices[0]?.message?.content?.trim();
-      if (!content || content.toLowerCase() === 'null' || content.toLowerCase() === 'geen adres gevonden') {
-        return null;
-      }
-
-      return content;
-    } catch (error) {
-      console.error('Error extracting address with AI:', error);
-      return null;
-    }
   }
 
   // ... rest of the methods for email processing etc would go here

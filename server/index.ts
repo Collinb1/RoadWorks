@@ -2,7 +2,6 @@ import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { verifyDatabaseConnection, closeDatabaseConnection } from "./db";
-import { setupAuth } from "./replitAuth";
 
 // Environment variable validation for deployment
 function validateRequiredEnvVars() {
@@ -192,17 +191,25 @@ process.on('unhandledRejection', (reason: unknown, promise: Promise<any>) => {
     await verifyDatabaseConnection();
     console.log('✓ Database connection verified successfully');
 
-    // Step 3: Setup authentication
-    console.log('🔐 Setting up authentication...');
-    await setupAuth(app);
-    console.log('✓ Authentication configured');
-
-    // Step 4: Initialize Express routes
+    // Step 3: Initialize Express routes
     console.log('🛣️ Registering routes...');
-    registerRoutes(app);
+    await registerRoutes(app);
     console.log('✓ Routes registered successfully');
 
-    // Step 5: Start the server first
+    // Global error handler
+    app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
+      const status = err.status || err.statusCode || 500;
+      const message = err.message || "Internal Server Error";
+
+      console.error(`Application error [${status}]: ${err.message}`);
+      if (status >= 500) {
+        console.error('Stack trace:', err.stack);
+      }
+      
+      res.status(status).json({ message });
+    });
+
+    // Step 4: Start the server first
     const port = parseInt(process.env.PORT || '5000', 10);
     
     // Validate port number
@@ -230,7 +237,7 @@ process.on('unhandledRejection', (reason: unknown, promise: Promise<any>) => {
 
     serverInstance = server;
 
-    // Step 6: Setup Vite or static serving after server is started
+    // Step 5: Setup Vite or static serving after server is started
     console.log('⚡ Setting up frontend serving...');
     if (app.get("env") === "development") {
       await setupVite(app, server);
@@ -239,19 +246,6 @@ process.on('unhandledRejection', (reason: unknown, promise: Promise<any>) => {
       serveStatic(app);
       console.log('✓ Static file serving configured');
     }
-
-    // Global error handler (must be last)
-    app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
-      const status = err.status || err.statusCode || 500;
-      const message = err.message || "Internal Server Error";
-
-      console.error(`Application error [${status}]: ${err.message}`);
-      if (status >= 500) {
-        console.error('Stack trace:', err.stack);
-      }
-      
-      res.status(status).json({ message });
-    });
 
     console.log('✅ Server initialization completed successfully');
     log(`serving on port ${port}`);

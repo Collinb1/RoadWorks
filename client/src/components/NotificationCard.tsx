@@ -9,7 +9,6 @@ import {
 import { useLocation } from "wouter";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import { useState } from "react";
 
 interface NotificationCardProps {
   notification: {
@@ -51,10 +50,9 @@ export default function NotificationCard({ notification }: NotificationCardProps
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
     },
     onError: (error) => {
-      console.error('Delete notification error:', error);
       toast({
         title: "Fout",
-        description: "Kon melding niet verwijderen: " + (error instanceof Error ? error.message : 'Onbekende fout'),
+        description: "Kon melding niet verwijderen: " + error.message,
         variant: "destructive",
       });
     },

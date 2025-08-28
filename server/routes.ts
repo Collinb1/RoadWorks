@@ -1,32 +1,9 @@
 import type { Express, Request, Response } from "express";
 import { storage } from "./storage";
-import { insertNotificationSchema, notifications } from "@shared/schema";
+import { insertNotificationSchema } from "@shared/schema";
 import { z } from "zod";
-import aiService from "./aiService";
-import { db } from "./db";
-import { isAuthenticated } from "./replitAuth";
 
 export function registerRoutes(app: Express) {
-  // API Endpoint to get current user
-  app.get('/api/user', isAuthenticated, async (req: Request, res: Response) => {
-    try {
-      const userId = (req.user as any)?.claims?.sub;
-      if (!userId) {
-        return res.status(401).json({ message: "Unauthorized" });
-      }
-
-      const user = await storage.getUserById(userId);
-      if (!user) {
-        return res.status(404).json({ message: "User not found" });
-      }
-
-      res.json(user);
-    } catch (error) {
-      console.error('Error fetching user:', error);
-      res.status(500).json({ message: 'Failed to fetch user' });
-    }
-  });
-
   // API Endpoint to get all notifications
   app.get('/api/notifications', async (req: Request, res: Response) => {
     try {
@@ -229,7 +206,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
     try {
       const now = new Date();
       const notifications = await storage.getNotifications();
-
+      
       // Filter for active notifications that haven't ended yet
       const activeNotifications = notifications.filter(notification => 
         notification.status === 'active' && 
@@ -239,7 +216,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
       const scriptableData = activeNotifications.map(notification => {
         const baseUrl = `${req.protocol}://${req.get('host')}`;
-
+        
         return {
           id: notification.id,
           title: notification.title || '',
@@ -304,7 +281,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
       dayAfterTomorrow.setDate(dayAfterTomorrow.getDate() + 1);
 
       const notifications = await storage.getNotifications();
-
+      
       // Filter for notifications starting tomorrow
       const tomorrowNotifications = notifications.filter(notification => 
         notification.startDate &&
@@ -314,7 +291,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
       const scriptableData = tomorrowNotifications.map(notification => {
         const baseUrl = `${req.protocol}://${req.get('host')}`;
-
+        
         return {
           id: notification.id,
           title: notification.title || '',
@@ -389,163 +366,6 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
       res.status(500).json({ message: 'Failed to update expired notifications' });
     }
   });
-
-  // AI endpoint to extract address from text
-  app.post('/api/ai/extract-address', async (req: Request, res: Response) => {
-    try {
-      const { text } = req.body;
-      if (!text) {
-        return res.status(400).json({ error: 'No text provided' });
-      }
-
-      try {
-        const extractedAddress = await aiService.extractAddressFromText(text);
-        res.json({ address: extractedAddress || '' });
-      } catch (error) {
-        console.error('AI address extraction error:', error);
-        res.json({ address: '' }); // Return empty address instead of error
-      }
-    } catch (error) {
-      console.error('AI address extraction error:', error);
-      res.status(500).json({ error: 'Failed to extract address from text' });
-    }
-  });
-
-  // AI endpoint for previewing text
-  app.post("/api/ai/preview-text", async (req: Request, res: Response) => {
-    try {
-      const userId = (req.user as any)?.claims?.sub;
-      if (!userId) {
-        return res.status(401).json({ error: "Unauthorized" });
-      }
-
-      const { text } = req.body;
-      if (!text || typeof text !== 'string') {
-        return res.status(400).json({ error: "Text is required" });
-      }
-
-      // Check if text is too short
-      if (text.trim().length < 10) {
-        return res.json({ 
-          success: false, 
-          skipped: true, 
-          message: "Tekst is te kort om te verwerken (minimaal 10 karakters)" 
-        });
-      }
-
-      // Process with AI to get preview data
-      const processedData = await aiService.processEmailText(text);
-
-      if (!processedData) {
-        return res.json({ 
-          success: false, 
-          skipped: true, 
-          message: "Tekst bevat geen relevante informatie over wegwerkzaamheden" 
-        });
-      }
-
-      res.json({ 
-        success: true, 
-        data: processedData,
-        originalText: text
-      });
-    } catch (error) {
-      console.error('AI preview text error:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-
-      if (errorMessage.includes('quota') || errorMessage.includes('429')) {
-        return res.json({ 
-          success: false, 
-          message: "OpenAI quota overschreden. Probeer later opnieuw." 
-        });
-      }
-
-      if (errorMessage.includes('API key')) {
-        return res.json({ 
-          success: false, 
-          message: "OpenAI API key niet geconfigureerd. Stel een geldige API key in via Secrets." 
-        });
-      }
-
-      res.json({ 
-        success: false, 
-        message: errorMessage 
-      });
-    }
-  });
-
-  // AI endpoint to process and save notification
-  app.post("/api/ai/process-text", async (req: Request, res: Response) => {
-    try {
-      const userId = (req.user as any)?.claims?.sub;
-      if (!userId) {
-        return res.status(401).json({ error: "Unauthorized" });
-      }
-
-      const { text } = req.body;
-      if (!text || typeof text !== 'string') {
-        return res.status(400).json({ error: "Text is required" });
-      }
-
-      // Check if text is too short
-      if (text.trim().length < 10) {
-        return res.json({ 
-          success: false, 
-          skipped: true, 
-          message: "Tekst is te kort om te verwerken (minimaal 10 karakters)" 
-        });
-      }
-
-      // Process with AI
-      const processedData = await aiService.processEmailText(text);
-
-      if (!processedData) {
-        return res.json({ 
-          success: false, 
-          skipped: true, 
-          message: "Tekst bevat geen relevante informatie over wegwerkzaamheden" 
-        });
-      }
-
-      // Create notification directly
-      const newNotification = await db.insert(notifications).values({
-        ...processedData,
-        createdById: userId,
-      }).returning();
-
-      res.json(newNotification[0]);
-    } catch (error) {
-      console.error('AI process text error:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-
-      if (errorMessage.includes('quota') || errorMessage.includes('429')) {
-        return res.json({ 
-          success: false, 
-          message: "OpenAI quota overschreden. Probeer later opnieuw." 
-        });
-      }
-
-      if (errorMessage.includes('API key')) {
-        return res.json({ 
-          success: false, 
-          message: "OpenAI API key niet geconfigureerd. Stel een geldige API key in via Secrets." 
-        });
-      }
-
-      res.json({ 
-        success: false, 
-        message: errorMessage 
-      });
-    }
-  });
-
-  // AI endpoint to save a notification (this seems to be a placeholder or previous implementation)
-  app.post("/api/ai/save-notification", async (req, res) => {
-    // This route seems to be a placeholder and might need to be removed or re-implemented.
-    // For now, returning a placeholder response.
-    res.status(501).json({ message: "Not Implemented: AI save notification route needs implementation." });
-  });
-
 
   return app;
 }
