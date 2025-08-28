@@ -1,7 +1,21 @@
 import type { Express, Request, Response } from "express";
+import multer from "multer";
+
+// Extend Request type to include file property from multer
+interface MulterRequest extends Request {
+  file?: Express.Multer.File;
+}
 import { storage } from "./storage";
 import { insertNotificationSchema } from "@shared/schema";
 import { z } from "zod";
+
+// Configure multer for file uploads
+const upload = multer({ 
+  dest: 'uploads/',
+  limits: {
+    fileSize: 10 * 1024 * 1024 // 10MB limit
+  }
+});
 
 export function registerRoutes(app: Express) {
   // API Endpoint to get all notifications
@@ -368,7 +382,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
   });
 
   // AI file processing endpoint
-  app.post('/api/ai/process-file', async (req: Request, res: Response) => {
+  app.post('/api/ai/process-file', upload.single('file'), async (req: MulterRequest, res: Response) => {
     try {
       if (!req.file) {
         return res.status(400).json({
