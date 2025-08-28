@@ -237,8 +237,8 @@ Geef alleen het JSON object terug zonder extra tekst.`;
         alternativeRoute: parsedData.alternativeRoute,
         specialNotes: parsedData.specialNotes,
         emergencyServicesAccess: parsedData.emergencyServicesAccess,
-        latitude: coordinates?.lat || null,
-        longitude: coordinates?.lng || null,
+        latitude: coordinates?.lat?.toString() || null,
+        longitude: coordinates?.lng?.toString() || null,
       };
     } catch (error) {
       console.error('Error processing email text with AI:', error);

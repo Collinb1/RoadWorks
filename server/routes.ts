@@ -2,7 +2,7 @@ import type { Express, Request, Response } from "express";
 import { storage } from "./storage";
 import { insertNotificationSchema } from "@shared/schema";
 import { z } from "zod";
-import { aiService } from "./aiService"; // Assuming aiService is imported from './aiService'
+import aiService from "./aiService";
 
 export function registerRoutes(app: Express) {
   // API Endpoint to get all notifications
