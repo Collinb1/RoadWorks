@@ -1202,18 +1202,6 @@ _Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'De Nood
                   <i className="fas fa-external-link-alt mr-2"></i>
                   Publieke Pagina
                 </Button>
-                <Button 
-                  className="w-full" 
-                  variant="outline"
-                  onClick={() => {
-                    const whatsappUrl = `${window.location.protocol}//${window.location.host}/public/whatsapp/${notification.id}`;
-                    window.open(whatsappUrl, '_blank');
-                  }}
-                >
-                  <i className="fab fa-whatsapp mr-2"></i>
-                  Publieke WhatsApp
-                </Button>
-                
                 <Button className="w-full" variant="destructive" onClick={() => deleteNotificationMutation.mutate(id!)}
                   disabled={deleteNotificationMutation.isPending}
                 >
