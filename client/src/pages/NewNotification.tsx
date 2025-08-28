@@ -23,7 +23,7 @@ const notificationSchema = z.object({
   location: z.string().min(1, "Locatie is verplicht"),
   startDate: z.string().min(1, "Startdatum is verplicht"),
   endDate: z.string().min(1, "Einddatum is verplicht"),
-  workType: z.string().min(1, "Soort werkzaamheden is verplicht"),
+  workType: z.string().min(1, "Soort werkzaamheden is verplicht").max(255, "Soort werkzaamheden mag maximaal 255 karakters zijn"),
   alternativeRoute: z.string().optional(),
   specialNotes: z.string().optional(),
   emergencyServicesAccess: z.string().default(""),

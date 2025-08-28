@@ -314,11 +314,13 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
         });
       }
 
-      // Ensure dates are proper Date objects
+      // Ensure dates are proper Date objects and coordinates are strings
       const processedData = {
         ...data,
         startDate: data.startDate instanceof Date ? data.startDate : new Date(data.startDate),
         endDate: data.endDate instanceof Date ? data.endDate : new Date(data.endDate),
+        latitude: data.latitude ? String(data.latitude) : null,
+        longitude: data.longitude ? String(data.longitude) : null,
         createdById: 'system'
       };
 
