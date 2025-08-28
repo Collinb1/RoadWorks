@@ -161,9 +161,33 @@ Geef alleen het JSON object terug zonder extra tekst.`;
       }
 
       // Clean and parse the response
-      const cleanedContent = content.replace(/```json\n?|\n?```/g, '').trim();
-      const parsedData = JSON.parse(cleanedContent);
-      console.log('AI processed email data:', parsedData);
+      let cleanedContent = content.replace(/```json\n?|\n?```/g, '').trim();
+      
+      // Remove any markdown formatting that might be present
+      cleanedContent = cleanedContent.replace(/^```\w*\n?|\n?```$/g, '').trim();
+      
+      let parsedData;
+      try {
+        parsedData = JSON.parse(cleanedContent);
+        console.log('AI processed email data:', parsedData);
+      } catch (parseError) {
+        console.error('JSON parsing failed. Raw content:', cleanedContent);
+        console.error('Parse error:', parseError);
+        
+        // Try to extract JSON from the content using regex
+        const jsonMatch = cleanedContent.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+          try {
+            parsedData = JSON.parse(jsonMatch[0]);
+            console.log('Successfully parsed JSON from extracted match:', parsedData);
+          } catch (extractError) {
+            console.error('Extraction parsing also failed:', extractError);
+            throw new Error(`AI response parsing failed: ${parseError.message}`);
+          }
+        } else {
+          throw new Error(`No valid JSON found in AI response: ${cleanedContent.substring(0, 200)}...`);
+        }
+      }
 
       // Try to geocode the location if provided
       let coordinates = null;
@@ -287,8 +311,36 @@ ${text}
         throw new Error('No validation response from OpenAI');
       }
 
-      const cleanedContent = content.replace(/```json\n?|\n?```/g, '').trim();
-      return JSON.parse(cleanedContent);
+      let cleanedContent = content.replace(/```json\n?|\n?```/g, '').trim();
+      
+      // Remove any markdown formatting
+      cleanedContent = cleanedContent.replace(/^```\w*\n?|\n?```$/g, '').trim();
+      
+      try {
+        return JSON.parse(cleanedContent);
+      } catch (parseError) {
+        console.error('Validation JSON parsing failed. Raw content:', cleanedContent);
+        console.error('Parse error:', parseError);
+        
+        // Try to extract JSON from the content
+        const jsonMatch = cleanedContent.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+          try {
+            return JSON.parse(jsonMatch[0]);
+          } catch (extractError) {
+            console.error('Extraction parsing also failed:', extractError);
+          }
+        }
+        
+        // Return default validation if parsing fails
+        return {
+          isRoadWorkRelated: true,
+          hasRoadClosure: true,
+          hasSpecificPeriod: false,
+          confidence: 50,
+          reason: `JSON parsing failed: ${parseError.message}`
+        };
+      }
     } catch (error) {
       console.error('Error validating email:', error);
       // Default to allowing processing if validation fails

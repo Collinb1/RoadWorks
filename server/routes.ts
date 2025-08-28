@@ -201,6 +201,161 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
     }
   });
 
+  // AI text preview endpoint
+  app.post('/api/ai/preview-text', async (req: Request, res: Response) => {
+    try {
+      const { text } = req.body;
+      if (!text || typeof text !== 'string') {
+        return res.status(400).json({ 
+          success: false, 
+          message: 'Tekst is vereist' 
+        });
+      }
+
+      const aiService = await import('./aiService');
+      const result = await aiService.default.processText(text.trim());
+      
+      if (!result) {
+        return res.json({
+          success: false,
+          skipped: true,
+          message: 'Tekst bevat geen informatie over wegwerkzaamheden met wegafsluitingen'
+        });
+      }
+
+      res.json({
+        success: true,
+        data: result
+      });
+    } catch (error) {
+      console.error('AI preview text error:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Onbekende fout';
+      
+      if (errorMessage.includes('quota') || errorMessage.includes('429')) {
+        return res.status(429).json({
+          success: false,
+          message: 'OpenAI quota overschreden'
+        });
+      }
+      
+      res.status(500).json({
+        success: false,
+        message: errorMessage
+      });
+    }
+  });
+
+  // AI text processing endpoint (direct save)
+  app.post('/api/ai/process-text', async (req: Request, res: Response) => {
+    try {
+      const { text } = req.body;
+      if (!text || typeof text !== 'string') {
+        return res.status(400).json({ 
+          success: false, 
+          message: 'Tekst is vereist' 
+        });
+      }
+
+      const aiService = await import('./aiService');
+      const result = await aiService.default.processText(text.trim());
+      
+      if (!result) {
+        return res.json({
+          success: false,
+          skipped: true,
+          message: 'Tekst bevat geen informatie over wegwerkzaamheden met wegafsluitingen'
+        });
+      }
+
+      // Save the notification directly
+      const validatedData = insertNotificationSchema.parse({
+        ...result,
+        createdById: 'system' // Use system as creator for AI generated notifications
+      });
+
+      const newNotification = await storage.createNotification(validatedData);
+
+      res.json({
+        success: true,
+        data: result,
+        notification: newNotification
+      });
+    } catch (error) {
+      console.error('AI process text error:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Onbekende fout';
+      
+      if (errorMessage.includes('quota') || errorMessage.includes('429')) {
+        return res.status(429).json({
+          success: false,
+          message: 'OpenAI quota overschreden'
+        });
+      }
+      
+      res.status(500).json({
+        success: false,
+        message: errorMessage
+      });
+    }
+  });
+
+  // AI file processing endpoint
+  app.post('/api/ai/process-file', async (req: Request, res: Response) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({
+          success: false,
+          message: 'Bestand is vereist'
+        });
+      }
+
+      const aiService = await import('./aiService');
+      
+      // Extract text from file
+      const extractedText = await aiService.default.extractTextFromFile(req.file.path, req.file.originalname);
+      
+      // Process the extracted text
+      const result = await aiService.default.processText(extractedText);
+      
+      if (!result) {
+        return res.json({
+          success: false,
+          skipped: true,
+          message: 'Bestand bevat geen informatie over wegwerkzaamheden met wegafsluitingen'
+        });
+      }
+
+      // Save the notification directly
+      const validatedData = insertNotificationSchema.parse({
+        ...result,
+        createdById: 'system'
+      });
+
+      const newNotification = await storage.createNotification(validatedData);
+
+      res.json({
+        success: true,
+        data: result,
+        notification: newNotification,
+        extractedText: extractedText.substring(0, 500) + (extractedText.length > 500 ? '...' : '')
+      });
+    } catch (error) {
+      console.error('AI process file error:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Onbekende fout';
+      
+      if (errorMessage.includes('quota') || errorMessage.includes('429')) {
+        return res.status(429).json({
+          success: false,
+          message: 'OpenAI quota overschreden'
+        });
+      }
+      
+      res.status(500).json({
+        success: false,
+        message: errorMessage
+      });
+    }
+  });
+
   // Scriptable iPhone optimized endpoint
   app.get("/api/feeds/scriptable", async (req: Request, res: Response) => {
     try {
