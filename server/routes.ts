@@ -378,6 +378,43 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
     }
   });
 
+  // AI address extraction endpoint
+  app.post("/api/ai/extract-address", async (req, res) => {
+    try {
+      const { text } = req.body;
+
+      if (!text) {
+        return res.status(400).json({ error: "Text is required" });
+      }
+
+      const prompt = `
+Analyseer de volgende Nederlandse tekst en extraheer het meest specifieke adres (straatnaam + huisnummer + plaats).
+Als er meerdere adressen zijn, kies het hoofdadres van de werkzaamheden.
+Geef alleen het adres terug, geen uitleg.
+
+Tekst: ${text}
+
+Adres:`;
+
+      const result = await aiService.processText(prompt);
+
+      // Extract address from AI response
+      const address = result.replace(/^Adres:\s*/i, '').trim();
+
+      // Basic validation - check if it looks like a Dutch address
+      const addressPattern = /[a-zA-Z\s]+\s+\d+[a-zA-Z]?,?\s+[a-zA-Z\s]+/;
+      const isValidAddress = addressPattern.test(address) && address.length > 5;
+
+      res.json({ 
+        address: isValidAddress ? address : null,
+        confidence: isValidAddress ? 'high' : 'low'
+      });
+    } catch (error) {
+      console.error("AI address extraction error:", error);
+      res.status(500).json({ error: "Failed to extract address" });
+    }
+  });
+
   // AI Preview Text Processing
   app.post("/api/ai/preview-text", async (req, res) => {
     try {

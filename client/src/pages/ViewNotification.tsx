@@ -455,12 +455,65 @@ export default function ViewNotification() {
                     Voer een adres in of gebruik de bestaande locatie om deze melding op de kaart te tonen.
                   </p>
                   <div className="flex w-full max-w-sm items-center space-x-2 mb-4">
-                    <Input
-                      type="text"
-                      placeholder="Voer adres in..."
-                      value={manualAddress}
-                      onChange={handleAddressChange}
-                    />
+                    <div className="relative flex-1">
+                      <Input
+                        type="text"
+                        placeholder="Voer adres in of laat AI suggereren..."
+                        value={manualAddress}
+                        onChange={handleAddressChange}
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="absolute right-1 top-1 h-8 px-2 text-xs"
+                        onClick={async () => {
+                          if (!notification?.description && !notification?.title) {
+                            toast({
+                              title: "Geen data",
+                              description: "Geen beschrijving beschikbaar voor AI analyse.",
+                              variant: "destructive",
+                            });
+                            return;
+                          }
+                          
+                          try {
+                            const textToAnalyze = `${notification.title || ''} ${notification.description || ''}`.trim();
+                            const response = await fetch('/api/ai/extract-address', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({ text: textToAnalyze })
+                            });
+                            
+                            if (response.ok) {
+                              const { address } = await response.json();
+                              if (address) {
+                                setManualAddress(address);
+                                toast({
+                                  title: "AI adres gevonden",
+                                  description: `Adres gesuggereerd: ${address}`,
+                                });
+                              } else {
+                                toast({
+                                  title: "Geen adres gevonden",
+                                  description: "AI kon geen adres detecteren in de tekst.",
+                                  variant: "destructive",
+                                });
+                              }
+                            }
+                          } catch (error) {
+                            toast({
+                              title: "AI fout",
+                              description: "Kon geen AI adres suggestie maken.",
+                              variant: "destructive",
+                            });
+                          }
+                        }}
+                        title="Laat AI een adres suggereren uit de melding"
+                      >
+                        🤖
+                      </Button>
+                    </div>
                     <Button onClick={handleGeocodeManualAddress} disabled={isGeocoding}>
                       Zoek
                     </Button>
