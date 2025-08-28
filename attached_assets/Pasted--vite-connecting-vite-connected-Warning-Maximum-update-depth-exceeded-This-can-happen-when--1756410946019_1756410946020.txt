@@ -1,0 +1,29 @@
+[vite] connecting...
+[vite] connected.
+Warning: Maximum update depth exceeded. This can happen when a component calls setState inside useEffect, but useEffect either doesn&#x27;t have a dependency array, or one of the dependencies changes on every render.
+PopperAnchor@https://4d1ef4ba-6288-4a0d-8b0f-b377f0dd349b-00-3lfahrsfo7ve4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-ORWRGJO2.js:1927:38
+MenuAnchor@https://4d1ef4ba-6288-4a0d-8b0f-b377f0dd349b-00-3lfahrsfo7ve4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dropdown-menu.js:348:11
+DropdownMenuTrigger@https://4d1ef4ba-6288-4a0d-8b0f-b377f0dd349b-00-3lfahrsfo7ve4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dropdown-menu.js:1147:42
+MenuProvider@https://4d1ef4ba-6288-4a0d-8b0f-b377f0dd349b-00-3lfahrsfo7ve4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-VJRUVGTI.js:38:13
+MenuProvider@https://4d1ef4ba-6288-4a0d-8b0f-b377f0dd349b-00-3lfahrsfo7ve4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-VJRUVGTI.js:38:13
+PopperProvider@https://4d1ef4ba-6288-4a0d-8b0f-b377f0dd349b-00-3lfahrsfo7ve4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-VJRUVGTI.js:38:13
+Popper@https://4d1ef4ba-6288-4a0d-8b0f-b377f0dd349b-00-3lfahrsfo7ve4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-ORWRGJO2.js:1920:37
+Menu@https://4d1ef4ba-6288-4a0d-8b0f-b377f0dd349b-00-3lfahrsfo7ve4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dropdown-menu.js:303:37
+DropdownMenuProvider@https://4d1ef4ba-6288-4a0d-8b0f-b377f0dd349b-00-3lfahrsfo7ve4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-VJRUVGTI.js:38:13
+DropdownMenu@https://4d1ef4ba-6288-4a0d-8b0f-b377f0dd349b-00-3lfahrsfo7ve4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dropdown-menu.js:1121:33
+div
+div
+div
+div
+div
+nav
+div
+Layout@https://4d1ef4ba-6288-4a0d-8b0f-b377f0dd349b-00-3lfahrsfo7ve4.spock.replit.dev/src/components/Layout.tsx:32:5
+ViewNotification@https://4d1ef4ba-6288-4a0d-8b0f-b377f0dd349b-00-3lfahrsfo7ve4.spock.replit.dev/src/pages/ViewNotification.tsx:33:27
+Route@https://4d1ef4ba-6288-4a0d-8b0f-b377f0dd349b-00-3lfahrsfo7ve4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js:265:14
+Switch@https://4d1ef4ba-6288-4a0d-8b0f-b377f0dd349b-00-3lfahrsfo7ve4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js:322:27
+Router
+TooltipProviderProvider@https://4d1ef4ba-6288-4a0d-8b0f-b377f0dd349b-00-3lfahrsfo7ve4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-VJRUVGTI.js:38:13
+TooltipProvider@https://4d1ef4ba-6288-4a0d-8b0f-b377f0dd349b-00-3lfahrsfo7ve4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-tooltip.js:62:43
+QueryClientProvider@https://4d1ef4ba-6288-4a0d-8b0f-b377f0dd349b-00-3lfahrsfo7ve4.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js:2805:9
+App
