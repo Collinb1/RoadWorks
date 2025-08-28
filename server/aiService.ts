@@ -6,7 +6,7 @@ import { createRequire } from "module";
 // Geocoding service for address resolution
 class GeocodingService {
   private static readonly BASE_URL = 'https://nominatim.openstreetmap.org';
-
+  
   static async geocodeAddress(address: string, countryCode: string = 'NL'): Promise<{lat: number; lng: number} | null> {
     try {
       const params = new URLSearchParams({
@@ -28,7 +28,7 @@ class GeocodingService {
       }
 
       const results = await response.json();
-
+      
       if (!results || results.length === 0) {
         return null;
       }
@@ -50,7 +50,7 @@ let pdfParse: any;
 
 // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
 const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY || '',
+  apiKey: process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY_ENV_VAR || "default_key"
 });
 
 class AIService {
@@ -94,71 +94,155 @@ class AIService {
   }
 
   async processEmailText(text: string, customPrompt?: string): Promise<Omit<InsertNotification, 'createdById'> | null> {
-    // If no OpenAI API key is set, create a basic notification
-    if (!process.env.OPENAI_API_KEY) {
-      console.log("No OpenAI API key found, creating basic notification");
-      return this.createBasicNotification(text);
-    }
-
     try {
-      const prompt = customPrompt || `
-Analyseer de volgende tekst over wegwerkzaamheden en extraheer de belangrijkste informatie. 
-Retourneer een JSON object met de volgende velden:
+      console.log('Processing email text with AI...');
 
-- title: Korte titel (max 100 karakters)
-- description: Beschrijving van de werkzaamheden (max 500 karakters)
-- location: Locatie/wegvak (max 100 karakters)
-- workType: Type werk (max 50 karakters)
-- startDate: Startdatum (ISO format, schat indien niet gegeven)
-- endDate: Einddatum (ISO format, schat indien niet gegeven)
-- alternativeRoute: Alternatieve route indien vermeld
-- specialNotes: Bijzondere opmerkingen
-- emergencyServicesAccess: Toegang hulpdiensten info
+      // First validate if this is road work related and has closures
+      const validationResult = await this.validateEmailForRoadWork(text);
+      console.log('Email validation result:', validationResult);
 
-Als de tekst geen relevante informatie over wegwerkzaamheden bevat, retourneer: {"skip": true, "reason": "Geen wegwerkzaamheden informatie gevonden"}
-
-Tekst:
-${text}`;
-
-      const completion = await openai.chat.completions.create({
-        messages: [{ role: "user", content: prompt }],
-        model: "gpt-3.5-turbo",
-        max_tokens: 1000,
-        temperature: 0.1,
-      });
-
-      const response = completion.choices[0]?.message?.content;
-      if (!response) {
-        throw new Error("Geen response van OpenAI ontvangen");
+      if (!validationResult.isRoadWorkRelated || !validationResult.hasRoadClosure) {
+        console.log(`Email NOT APPROVED - Road work: ${validationResult.isRoadWorkRelated}, Has closure: ${validationResult.hasRoadClosure}`);
+        return null;
       }
 
-      const parsed = JSON.parse(response);
+      console.log(`Email APPROVED for processing (confidence: ${validationResult.confidence}%)`);
+      if (validationResult.closureDetails) {
+        console.log(`- Closure details: ${validationResult.closureDetails}`);
+      }
+      if (validationResult.periodDetails) {
+        console.log(`- Period details: ${validationResult.periodDetails}`);
+      }
 
-      if (parsed.skip) {
-        throw new Error(parsed.reason || "Tekst bevat geen relevante informatie");
+      // Process with AI to extract structured data
+      const systemPrompt = customPrompt || `Je bent een expert in het analyseren van Nederlandse emailberichten over wegwerkzaamheden.
+
+CRUCIALE REGELS:
+1. Analyseer ALLEEN de gegeven emailtekst
+2. Gebruik GEEN fictieve of verzonnen datums/locaties/informatie  
+3. Als een datum/tijd/locatie niet expliciet in de email staat, gebruik dan null
+4. Baseer ALLES op de werkelijke inhoud van de email
+5. Gebruik de huidige datum als startdatum ALLEEN als er geen datum in de email staat
+
+Geef een JSON object terug met deze exacte structuur:
+{
+  "title": "Titel gebaseerd op emailinhoud (max 100 tekens)",
+  "description": "Samenvatting van werkzaamheden uit email", 
+  "location": "Exacte locatie uit email of null",
+  "startDate": "YYYY-MM-DD uit email of null",
+  "endDate": "YYYY-MM-DD uit email of null",
+  "workType": "Een van: asfaltering, reparatie, onderhoud, renovatie, rioolwerkzaamheden, waterleiding, gasleiding, elektriciteit, overig",
+  "alternativeRoute": "Omleidingsinfo uit email of null",
+  "specialNotes": "Belangrijke opmerkingen uit email",
+  "emergencyServicesAccess": "Hulpdiensten toegang info uit email of null"
+}`;
+
+      const userPrompt = `Analyseer deze Nederlandse email over wegwerkzaamheden en extract de informatie:
+
+"""
+${text}
+"""
+
+Geef alleen het JSON object terug zonder extra tekst.`;
+
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt }
+        ],
+        temperature: 0.1,
+        max_tokens: 1000,
+      });
+
+      const content = response.choices[0]?.message?.content;
+      if (!content) {
+        throw new Error('No response from OpenAI');
+      }
+
+      // Clean and parse the response
+      const cleanedContent = content.replace(/```json\n?|\n?```/g, '').trim();
+      const parsedData = JSON.parse(cleanedContent);
+      console.log('AI processed email data:', parsedData);
+
+      // Try to geocode the location if provided
+      let coordinates = null;
+      if (parsedData.location) {
+        console.log('Attempting to geocode location:', parsedData.location);
+        try {
+          coordinates = await GeocodingService.geocodeAddress(parsedData.location);
+          if (coordinates) {
+            console.log('Successfully geocoded location:', coordinates);
+          } else {
+            console.log('Could not geocode location:', parsedData.location);
+          }
+        } catch (error) {
+          console.error('Geocoding failed:', error);
+        }
+      }
+
+      // Create start date with time
+      let startDate = new Date();
+      if (parsedData.startDate) {
+        // Parse date in local timezone to avoid UTC conversion issues
+        const dateStr = parsedData.startDate;
+        if (dateStr.includes('T') || dateStr.includes(' ')) {
+          startDate = new Date(dateStr);
+        } else {
+          // If only date is provided, create date at noon to avoid timezone issues
+          startDate = new Date(dateStr + 'T12:00:00');
+        }
+        
+        if (parsedData.startTime) {
+          const [hours, minutes] = parsedData.startTime.split(':').map(Number);
+          if (!isNaN(hours) && !isNaN(minutes)) {
+            startDate.setHours(hours, minutes, 0, 0);
+          }
+        } else if (!dateStr.includes('T') && !dateStr.includes(' ')) {
+          // Default to 09:00 if no time specified
+          startDate.setHours(9, 0, 0, 0);
+        }
+      }
+
+      // Create end date with time
+      let endDate = new Date(Date.now() + 24 * 60 * 60 * 1000); // Default to 1 day from now
+      if (parsedData.endDate) {
+        // Parse date in local timezone to avoid UTC conversion issues
+        const dateStr = parsedData.endDate;
+        if (dateStr.includes('T') || dateStr.includes(' ')) {
+          endDate = new Date(dateStr);
+        } else {
+          // If only date is provided, create date at noon to avoid timezone issues
+          endDate = new Date(dateStr + 'T12:00:00');
+        }
+        
+        if (parsedData.endTime) {
+          const [hours, minutes] = parsedData.endTime.split(':').map(Number);
+          if (!isNaN(hours) && !isNaN(minutes)) {
+            endDate.setHours(hours, minutes, 0, 0);
+          }
+        } else if (!dateStr.includes('T') && !dateStr.includes(' ')) {
+          // Default to 16:00 if no time specified
+          endDate.setHours(16, 0, 0, 0);
+        }
       }
 
       return {
-        title: parsed.title || "Wegwerkzaamheden",
-        description: parsed.description || text.substring(0, 500),
-        location: parsed.location || "Locatie onbekend",
-        startDate: parsed.startDate ? new Date(parsed.startDate) : new Date(),
-        endDate: parsed.endDate ? new Date(parsed.endDate) : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-        workType: parsed.workType || "Wegwerkzaamheden",
-        alternativeRoute: parsed.alternativeRoute || null,
-        specialNotes: parsed.specialNotes || null,
-        emergencyServicesAccess: parsed.emergencyServicesAccess || null,
+        title: parsedData.title || 'Wegwerkzaamheden',
+        description: parsedData.description || 'Geen beschrijving beschikbaar',
+        location: parsedData.location,
+        startDate,
+        endDate,
+        workType: parsedData.workType || 'overig',
+        alternativeRoute: parsedData.alternativeRoute,
+        specialNotes: parsedData.specialNotes,
+        emergencyServicesAccess: parsedData.emergencyServicesAccess,
+        latitude: coordinates?.lat || null,
+        longitude: coordinates?.lng || null,
       };
     } catch (error) {
-      console.error("AI processing failed:", error);
-
-      // If it's a parsing error or API quota error, rethrow
-      if (error instanceof Error && (error.message.includes('quota') || error.message.includes('429'))) {
-        throw error;
-      }
-
-      // For other errors, create basic notification
-      return this.createBasicNotification(text);
+      console.error('Error processing email text with AI:', error);
+      throw error;
     }
   }
 
@@ -218,7 +302,7 @@ ${text}
     }
   }
 
-  private createBasicNotification(text: string): Omit<InsertNotification, 'createdById'> {
+  private createFallbackNotification(text: string): Omit<InsertNotification, 'createdById'> {
     // Extract basic information from text
     const textLower = text.toLowerCase();
     let workType = 'overig';
