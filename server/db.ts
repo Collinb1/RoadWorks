@@ -40,8 +40,8 @@ try {
   
   db = drizzle({ client: pool, schema });
 } catch (error) {
-  console.error('Failed to initialize database connection:', error);
-  throw error;
+  console.error('Failed to initialize database connection:', error instanceof Error ? error.message : 'Unknown error');
+  throw new Error(`Database initialization failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
 }
 
 // Database connection verification function

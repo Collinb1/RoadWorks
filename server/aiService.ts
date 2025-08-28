@@ -266,6 +266,7 @@ Geef alleen het JSON object terug zonder extra tekst.`;
       // Check if API key is configured
       const apiKey = process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY_ENV_VAR;
       if (!apiKey || apiKey === "default_key" || apiKey === "") {
+        console.warn('OpenAI API key not configured properly');
         throw new Error('OpenAI API key not configured');
       }
 

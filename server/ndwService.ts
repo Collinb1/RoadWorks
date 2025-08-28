@@ -44,7 +44,7 @@ class NDWService {
       const data = await response.json() as NDWMelvinResponse;
       return data;
     } catch (error) {
-      console.error("Error fetching NDW data:", error);
+      console.warn("NDW API unavailable, returning empty data:", error instanceof Error ? error.message : 'Unknown error');
       // Return empty collection if API fails
       return {
         type: "FeatureCollection",

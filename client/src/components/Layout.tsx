@@ -18,7 +18,7 @@ interface LayoutProps {
 }
 
 export default function Layout({ children }: LayoutProps) {
-  const { user = null } = useAuth();
+  const { user } = useAuth();
   const isMobile = useIsMobile();
   const [location, setLocation] = useLocation();
 

@@ -151,6 +151,7 @@ export const isAuthenticated: RequestHandler = async (req, res, next) => {
     updateUserSession(user, tokenResponse);
     return next();
   } catch (error) {
+    console.warn('Token refresh failed:', error instanceof Error ? error.message : 'Unknown error');
     res.status(401).json({ message: "Unauthorized" });
     return;
   }

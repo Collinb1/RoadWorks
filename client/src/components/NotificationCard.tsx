@@ -51,9 +51,10 @@ export default function NotificationCard({ notification }: NotificationCardProps
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
     },
     onError: (error) => {
+      console.error('Delete notification error:', error);
       toast({
         title: "Fout",
-        description: "Kon melding niet verwijderen: " + error.message,
+        description: "Kon melding niet verwijderen: " + (error instanceof Error ? error.message : 'Onbekende fout'),
         variant: "destructive",
       });
     },
