@@ -393,7 +393,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
   // AI endpoint for previewing text
   app.post("/api/ai/preview-text", async (req: Request, res: Response) => {
     try {
-      const userId = req.user?.id;
+      const userId = (req.user as any)?.claims?.sub;
       if (!userId) {
         return res.status(401).json({ error: "Unauthorized" });
       }
@@ -456,7 +456,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
   // AI endpoint to process and save notification
   app.post("/api/ai/process-text", async (req: Request, res: Response) => {
     try {
-      const userId = req.user?.id;
+      const userId = (req.user as any)?.claims?.sub;
       if (!userId) {
         return res.status(401).json({ error: "Unauthorized" });
       }
