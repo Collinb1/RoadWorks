@@ -173,6 +173,9 @@ export const insertNotificationSchema = createInsertSchema(notifications).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
+}).extend({
+  startDate: z.union([z.date(), z.string()]).transform((val) => new Date(val)),
+  endDate: z.union([z.date(), z.string()]).transform((val) => new Date(val)),
 });
 
 export const insertDocumentSchema = createInsertSchema(documents).omit({
