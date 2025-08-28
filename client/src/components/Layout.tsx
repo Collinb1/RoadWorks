@@ -12,6 +12,7 @@ import {
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useLocation } from "wouter";
 import logoImage from "@assets/IMG_0009_1756028454690.png";
+import { useCallback } from "react";
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -126,7 +127,7 @@ export default function Layout({ children }: LayoutProps) {
                     className={`inline-flex items-center px-1 pt-1 border-b-2 text-xs lg:text-sm font-medium whitespace-nowrap ${
                       isActivePath(item.path)
                         ? "border-primary text-gray-900"
-                        : "border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700"
+                        : "border-transparent text-gray-300 hover:border-gray-300 hover:text-gray-700"
                     }`}
                     data-testid={`nav-desktop-${item.path.replace('/', '') || 'home'}`}
                   >

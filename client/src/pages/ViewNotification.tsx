@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams, useLocation } from "wouter";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Layout from "@/components/Layout";
 import type { Notification, Document } from "@shared/schema";
 import { Button } from "@/components/ui/button";
@@ -167,7 +167,7 @@ export default function ViewNotification() {
 
 
   const updateStatusMutation = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: string }) => {
+    mutationFn: useCallback(async ({ id, status }: { id: string; status: string }) => {
       const response = await fetch(`/api/notifications/${id}`, {
         method: "PUT",
         headers: {
@@ -179,8 +179,8 @@ export default function ViewNotification() {
         throw new Error("Failed to update status");
       }
       return response.json();
-    },
-    onSuccess: () => {
+    }, []),
+    onSuccess: useCallback(() => {
       toast({
         title: "Succes",
         description: "Status succesvol bijgewerkt",
@@ -188,18 +188,18 @@ export default function ViewNotification() {
       queryClient.invalidateQueries({ queryKey: [`/api/notifications/${id}`] });
       queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
-    },
-    onError: (error) => {
+    }, [toast, queryClient, id]),
+    onError: useCallback((error: Error) => {
       toast({
         title: "Fout",
         description: "Kon status niet bijwerken: " + error.message,
         variant: "destructive",
       });
-    },
+    }, [toast]),
   });
 
   const deleteNotificationMutation = useMutation({
-    mutationFn: async (id: string) => {
+    mutationFn: useCallback(async (id: string) => {
       const response = await fetch(`/api/notifications/${id}`, {
         method: "DELETE",
         headers: {
@@ -210,8 +210,8 @@ export default function ViewNotification() {
         throw new Error("Failed to delete notification");
       }
       return response.status === 204 ? null : response.json();
-    },
-    onSuccess: () => {
+    }, []),
+    onSuccess: useCallback(() => {
       toast({
         title: "Succes",
         description: "Melding succesvol verwijderd",
@@ -219,14 +219,14 @@ export default function ViewNotification() {
       queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
       setLocation("/dashboard");
-    },
-    onError: (error) => {
+    }, [toast, queryClient, setLocation]),
+    onError: useCallback((error: Error) => {
       toast({
         title: "Fout",
         description: "Kon melding niet verwijderen: " + error.message,
         variant: "destructive",
       });
-    },
+    }, [toast]),
   });
 
   const updateLocationMutation = useMutation({
