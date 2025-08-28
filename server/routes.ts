@@ -272,7 +272,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
         ...result,
         startDate: result.startDate instanceof Date ? result.startDate : new Date(result.startDate),
         endDate: result.endDate instanceof Date ? result.endDate : new Date(result.endDate),
-        createdById: 'system' // Use system as creator for AI generated notifications
+        createdById: null // Use null as creator for AI generated notifications
       };
 
       // Save the notification directly
@@ -321,7 +321,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
         endDate: data.endDate instanceof Date ? data.endDate : new Date(data.endDate),
         latitude: data.latitude ? String(data.latitude) : null,
         longitude: data.longitude ? String(data.longitude) : null,
-        createdById: 'system'
+        createdById: null // Use null for AI-generated notifications
       };
 
       const validatedData = insertNotificationSchema.parse(processedData);

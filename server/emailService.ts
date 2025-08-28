@@ -251,7 +251,7 @@ class EmailService {
       const notification = await storage.createNotification({
         ...processedData,
         specialNotes,
-        createdById: defaultUserId,
+        createdById: null, // Use null for AI-generated notifications
         source: 'email-auto',
         status: 'reviewing', // AI email notifications always need review
         isApproved: false,
