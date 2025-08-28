@@ -115,26 +115,26 @@ class AIService {
       }
 
       // Process with AI to extract structured data
-      const systemPrompt = customPrompt || `Je bent een expert in het analyseren van Nederlandse emailberichten over wegwerkzaamheden.
+      const systemPrompt = customPrompt || `Je bent een expert in het analyseren van Nederlandse berichten over wegafsluitingen en verkeersmaatregelen.
 
 CRUCIALE REGELS:
-1. Analyseer ALLEEN de gegeven emailtekst
+1. Analyseer ALLEEN de gegeven tekst
 2. Gebruik GEEN fictieve of verzonnen datums/locaties/informatie  
-3. Als een datum/tijd/locatie niet expliciet in de email staat, gebruik dan null
-4. Baseer ALLES op de werkelijke inhoud van de email
-5. Gebruik de huidige datum als startdatum ALLEEN als er geen datum in de email staat
+3. Als een datum/tijd/locatie niet expliciet in de tekst staat, gebruik dan null
+4. Baseer ALLES op de werkelijke inhoud van de tekst
+5. Accepteer alle soorten wegafsluitingen: wegwerkzaamheden, evenementen, calamiteiten, onderhoud
 
 Geef een JSON object terug met deze exacte structuur:
 {
-  "title": "Titel gebaseerd op emailinhoud (max 100 tekens)",
-  "description": "Samenvatting van werkzaamheden uit email", 
-  "location": "Exacte locatie uit email of null",
-  "startDate": "YYYY-MM-DD uit email of null",
-  "endDate": "YYYY-MM-DD uit email of null",
-  "workType": "Een van: asfaltering, reparatie, onderhoud, renovatie, rioolwerkzaamheden, waterleiding, gasleiding, elektriciteit, overig",
-  "alternativeRoute": "Omleidingsinfo uit email of null",
-  "specialNotes": "Belangrijke opmerkingen uit email",
-  "emergencyServicesAccess": "Hulpdiensten toegang info uit email of null"
+  "title": "Titel gebaseerd op tekstinhoud (max 100 tekens)",
+  "description": "Samenvatting van de wegafsluiting/verkeersmaatregelen", 
+  "location": "Exacte locatie uit tekst of null",
+  "startDate": "YYYY-MM-DD uit tekst of null",
+  "endDate": "YYYY-MM-DD uit tekst of null",
+  "workType": "Een van: asfaltering, reparatie, onderhoud, renovatie, rioolwerkzaamheden, waterleiding, gasleiding, elektriciteit, evenement, calamiteit, overig",
+  "alternativeRoute": "Omleidingsinfo uit tekst of null",
+  "specialNotes": "Belangrijke opmerkingen uit tekst",
+  "emergencyServicesAccess": "Hulpdiensten toegang info uit tekst of null"
 }`;
 
       const userPrompt = `Analyseer deze Nederlandse email over wegwerkzaamheden en extract de informatie:
@@ -280,12 +280,19 @@ Geef alleen het JSON object terug zonder extra tekst.`;
     periodDetails?: string;
   }> {
     try {
-      const validationPrompt = `Analyseer deze Nederlandse tekst en bepaal of het gaat over wegwerkzaamheden met wegafsluitingen.
+      const validationPrompt = `Analyseer deze Nederlandse tekst en bepaal of er wegafsluitingen of verkeersmaatregelen zijn die relevant zijn voor wegbeheer.
+
+RUIME CRITERIA:
+- Wegwerkzaamheden (asfalt, riool, onderhoud, etc.)
+- Evenementen die wegen afsluiten
+- Calamiteiten die wegafsluitingen veroorzaken
+- Geplande wegafsluitingen om welke reden dan ook
+- Verkeersmaatregelen die de doorgang beperken
 
 BELANGRIJK: Geef alleen een JSON object terug zonder extra tekst.
 
 {
-  "isRoadWorkRelated": boolean (true als het over wegwerkzaamheden gaat),
+  "isRoadWorkRelated": boolean (true als er wegafsluitingen/verkeersmaatregelen zijn),
   "hasRoadClosure": boolean (true als er wegafsluitingen zijn),
   "hasSpecificPeriod": boolean (true als er specifieke data/tijden genoemd worden),
   "confidence": number (0-100, hoe zeker ben je),
@@ -317,7 +324,14 @@ ${text}
       cleanedContent = cleanedContent.replace(/^```\w*\n?|\n?```$/g, '').trim();
       
       try {
-        return JSON.parse(cleanedContent);
+        const result = JSON.parse(cleanedContent);
+        
+        // Als er wegafsluitingen zijn, accepteren we het ongeacht de reden
+        if (result.hasRoadClosure) {
+          result.isRoadWorkRelated = true;
+        }
+        
+        return result;
       } catch (parseError) {
         console.error('Validation JSON parsing failed. Raw content:', cleanedContent);
         console.error('Parse error:', parseError);
@@ -326,7 +340,11 @@ ${text}
         const jsonMatch = cleanedContent.match(/\{[\s\S]*\}/);
         if (jsonMatch) {
           try {
-            return JSON.parse(jsonMatch[0]);
+            const result = JSON.parse(jsonMatch[0]);
+            if (result.hasRoadClosure) {
+              result.isRoadWorkRelated = true;
+            }
+            return result;
           } catch (extractError) {
             console.error('Extraction parsing also failed:', extractError);
           }
