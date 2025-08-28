@@ -23,6 +23,17 @@ import PublicWhatsAppPlain from "@/pages/PublicWhatsAppPlain";
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
 
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-500 mx-auto mb-4"></div>
+          <p>Laden...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <Switch>
       {/* Public routes - accessible without authentication */}
@@ -32,8 +43,8 @@ function Router() {
       <Route path="/notification/:id" component={PublicNotification} />
 
       {/* Protected routes - require authentication */}
-      {isLoading || !isAuthenticated ? (
-        <Route path="/" component={Landing} />
+      {!isAuthenticated ? (
+        <Route path="*" component={Landing} />
       ) : (
         <>
           <Route path="/" component={Dashboard} />
@@ -48,11 +59,10 @@ function Router() {
           <Route path="/notifications/new" component={NewNotification} />
           <Route path="/email" component={Email} />
           <Route path="/settings" component={Settings} />
+          <Route path="/not-found" component={NotFound} />
+          <Route component={NotFound} />
         </>
       )}
-
-      <Route path="/not-found" component={NotFound} />
-      <Route component={NotFound} />
     </Switch>
   );
 }
