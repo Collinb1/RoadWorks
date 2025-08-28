@@ -6,9 +6,13 @@ import { db } from "./db";
 import { notifications, documents } from "@shared/schema";
 import multer from "multer";
 import fs from "fs/promises";
+import aiServiceInstance from "./aiService";
 
 // Multer setup for file uploads
 const upload = multer({ dest: "/tmp/uploads" });
+
+// AI service instance
+const aiService = aiServiceInstance;
 
 export function registerRoutes(app: Express) {
   // API Endpoint to get all notifications
@@ -388,8 +392,8 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
       console.log("Previewing text with AI, length:", text.length);
 
-      // TODO: Implement AI service
-      const result = null;
+      // Process text with AI service
+      const result = await aiService.processText(text);
 
       if (!result) {
         return res.status(400).json({ 
@@ -487,8 +491,8 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
       console.log("Processing text with AI, length:", text.length);
 
-      // TODO: Implement AI service
-      const result = null;
+      // Process text with AI service
+      const result = await aiService.processText(text);
 
       if (!result) {
         return res.status(400).json({ 
@@ -553,8 +557,8 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
       console.log("Processing file with AI:", req.file.originalname);
 
-      // TODO: Implement AI text extraction
-      const extractedText = 'Sample extracted text';
+      // Extract text from file using AI service
+      const extractedText = await aiService.extractTextFromFile(req.file.path, req.file.originalname);
 
       if (!extractedText || extractedText.trim().length < 10) {
         return res.status(400).json({ 
@@ -565,8 +569,8 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
       console.log("Extracted text length:", extractedText.length);
 
-      // TODO: Implement AI processing
-      const result = null;
+      // Process extracted text with AI service
+      const result = await aiService.processText(extractedText);
 
       if (!result) {
         // Create basic notification even if AI processing fails
