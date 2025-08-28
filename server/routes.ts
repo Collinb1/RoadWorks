@@ -367,8 +367,8 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
     }
   });
 
-  // AI file processing endpoint
-  app.post('/api/ai/process-file', async (req: Request, res: Response) => {
+  // AI file processing endpoint  
+  app.post('/api/ai/process-file', async (req: Request & { file?: any }, res: Response) => {
     try {
       if (!req.file) {
         return res.status(400).json({

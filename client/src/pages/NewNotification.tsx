@@ -112,17 +112,17 @@ export default function NewNotification() {
 
     setIsGeocoding(true);
     try {
-      const coords = await GeocodingService.forwardGeocode(addressSearch);
-      if (coords && coords.length > 0) {
-        const { lat, lon } = coords[0];
-        setSelectedCoordinates({ lat, lng: lon });
+      const coords = await GeocodingService.geocodeAddress(addressSearch);
+      if (coords) {
+        const { lat, lng } = coords;
+        setSelectedCoordinates({ lat, lng });
         form.setValue("latitude", lat.toString());
-        form.setValue("longitude", lon.toString());
+        form.setValue("longitude", lng.toString());
         form.setValue("location", addressSearch); // Set location input to the searched address
 
         toast({
           title: "Locatie gevonden",
-          description: `Coördinaten: ${lat.toFixed(6)}, ${lon.toFixed(6)}`,
+          description: `Coördinaten: ${lat.toFixed(6)}, ${lng.toFixed(6)}`,
         });
       } else {
         toast({ title: "Niet gevonden", description: "Het opgegeven adres kon niet worden gevonden.", variant: "destructive" });
