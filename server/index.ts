@@ -193,8 +193,7 @@ process.on('unhandledRejection', (reason: unknown, promise: Promise<any>) => {
 
     // Step 3: Initialize Express routes
     console.log('🛣️ Registering routes...');
-    const server = await registerRoutes(app);
-    serverInstance = server;
+    await registerRoutes(app);
     console.log('✓ Routes registered successfully');
 
     // Global error handler
@@ -210,17 +209,7 @@ process.on('unhandledRejection', (reason: unknown, promise: Promise<any>) => {
       res.status(status).json({ message });
     });
 
-    // Step 4: Setup Vite or static serving
-    console.log('⚡ Setting up frontend serving...');
-    if (app.get("env") === "development") {
-      await setupVite(app, server);
-      console.log('✓ Vite development server configured');
-    } else {
-      serveStatic(app);
-      console.log('✓ Static file serving configured');
-    }
-
-    // Step 5: Start the server
+    // Step 4: Start the server first
     const port = parseInt(process.env.PORT || '5000', 10);
     
     // Validate port number
@@ -230,25 +219,33 @@ process.on('unhandledRejection', (reason: unknown, promise: Promise<any>) => {
 
     console.log(`🌐 Starting server on port ${port}...`);
 
-    await new Promise<void>((resolve, reject) => {
-      server.listen({
-        port,
-        host: "0.0.0.0",
-        reusePort: true,
-      }, (err?: Error) => {
+    const server = await new Promise<any>((resolve, reject) => {
+      const httpServer = app.listen(port, "0.0.0.0", (err?: Error) => {
         if (err) {
           reject(err);
         } else {
-          resolve();
+          resolve(httpServer);
         }
       });
 
       // Handle server startup errors
-      server.on('error', (err: Error) => {
+      httpServer.on('error', (err: Error) => {
         console.error('❌ Server failed to start:', err.message);
         reject(err);
       });
     });
+
+    serverInstance = server;
+
+    // Step 5: Setup Vite or static serving after server is started
+    console.log('⚡ Setting up frontend serving...');
+    if (app.get("env") === "development") {
+      await setupVite(app, server);
+      console.log('✓ Vite development server configured');
+    } else {
+      serveStatic(app);
+      console.log('✓ Static file serving configured');
+    }
 
     console.log('✅ Server initialization completed successfully');
     log(`serving on port ${port}`);

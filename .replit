@@ -40,3 +40,7 @@ integrations = ["javascript_log_in_with_replit==1.0.0", "javascript_object_stora
 [[ports]]
 localPort = 5000
 externalPort = 80
+
+[[ports]]
+localPort = 24678
+externalPort = 3000
