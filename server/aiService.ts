@@ -351,6 +351,57 @@ ${text}
     };
   }
 
+  async extractAddressFromText(text: string): Promise<string | null> {
+    try {
+      console.log('Extracting address from text with AI...');
+
+      const systemPrompt = `Je bent een expert in het herkennen van Nederlandse adressen en locaties uit tekst.
+
+TAAK: Extraheer het meest specifieke adres of locatie uit de gegeven tekst.
+
+REGELS:
+1. Zoek naar straatnamen, huisnummers, plaatsnamen
+2. Als er meerdere adressen zijn, kies het meest specifieke
+3. Als er geen adres is, geef dan null terug
+4. Geef alleen het adres terug, geen extra tekst
+5. Formaat: "Straatnaam huisnummer, Plaatsnaam" of "Straatnaam, Plaatsnaam"
+
+Voorbeelden van goede output:
+- "Hoofdstraat 123, Amsterdam"
+- "Kerkstraat, Utrecht"
+- "A2 ter hoogte van Breukelen"
+- null (als geen adres gevonden)
+
+Geef alleen het adres terug of null, geen JSON of extra tekst.`;
+
+      const userPrompt = `Extraheer het adres uit deze tekst:
+
+"""
+${text}
+"""`;
+
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt }
+        ],
+        temperature: 0.1,
+        max_tokens: 100,
+      });
+
+      const content = response.choices[0]?.message?.content?.trim();
+      if (!content || content.toLowerCase() === 'null' || content.toLowerCase() === 'geen adres gevonden') {
+        return null;
+      }
+
+      return content;
+    } catch (error) {
+      console.error('Error extracting address with AI:', error);
+      return null;
+    }
+  }
+
   // ... rest of the methods for email processing etc would go here
 }
 

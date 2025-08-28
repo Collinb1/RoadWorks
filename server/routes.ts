@@ -2,6 +2,7 @@ import type { Express, Request, Response } from "express";
 import { storage } from "./storage";
 import { insertNotificationSchema } from "@shared/schema";
 import { z } from "zod";
+import { aiService } from "./aiService"; // Assuming aiService is imported from './aiService'
 
 export function registerRoutes(app: Express) {
   // API Endpoint to get all notifications
@@ -206,7 +207,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
     try {
       const now = new Date();
       const notifications = await storage.getNotifications();
-      
+
       // Filter for active notifications that haven't ended yet
       const activeNotifications = notifications.filter(notification => 
         notification.status === 'active' && 
@@ -216,7 +217,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
       const scriptableData = activeNotifications.map(notification => {
         const baseUrl = `${req.protocol}://${req.get('host')}`;
-        
+
         return {
           id: notification.id,
           title: notification.title || '',
@@ -281,7 +282,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
       dayAfterTomorrow.setDate(dayAfterTomorrow.getDate() + 1);
 
       const notifications = await storage.getNotifications();
-      
+
       // Filter for notifications starting tomorrow
       const tomorrowNotifications = notifications.filter(notification => 
         notification.startDate &&
@@ -291,7 +292,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
       const scriptableData = tomorrowNotifications.map(notification => {
         const baseUrl = `${req.protocol}://${req.get('host')}`;
-        
+
         return {
           id: notification.id,
           title: notification.title || '',
@@ -364,6 +365,27 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
     } catch (error) {
       console.error('Error updating expired notifications:', error);
       res.status(500).json({ message: 'Failed to update expired notifications' });
+    }
+  });
+
+  // AI endpoint to extract address from text
+  app.post('/api/ai/extract-address', async (req: Request, res: Response) => {
+    try {
+      const { text } = req.body;
+      if (!text) {
+        return res.status(400).json({ error: 'No text provided' });
+      }
+
+      try {
+        const extractedAddress = await aiService.extractAddressFromText(text);
+        res.json({ address: extractedAddress || '' });
+      } catch (error) {
+        console.error('AI address extraction error:', error);
+        res.json({ address: '' }); // Return empty address instead of error
+      }
+    } catch (error) {
+      console.error('AI address extraction error:', error);
+      res.status(500).json({ error: 'Failed to extract address from text' });
     }
   });
 
