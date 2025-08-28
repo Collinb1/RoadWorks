@@ -34,7 +34,16 @@ export function registerRoutes(app: Express) {
   // API Endpoint to create a new notification
   app.post('/api/notifications', async (req: Request, res: Response) => {
     try {
-      const validatedData = insertNotificationSchema.parse(req.body);
+      // Process the request body to convert date strings to Date objects
+      const processedData = { ...req.body };
+      if (processedData.startDate && typeof processedData.startDate === 'string') {
+        processedData.startDate = new Date(processedData.startDate);
+      }
+      if (processedData.endDate && typeof processedData.endDate === 'string') {
+        processedData.endDate = new Date(processedData.endDate);
+      }
+
+      const validatedData = insertNotificationSchema.parse(processedData);
       const newNotification = await storage.createNotification(validatedData);
       res.status(201).json(newNotification);
     } catch (error) {
@@ -58,7 +67,16 @@ export function registerRoutes(app: Express) {
         return res.status(404).json({ message: 'Notification not found' });
       }
 
-      const updateData = insertNotificationSchema.partial().parse(req.body);
+      // Process the request body to convert date strings to Date objects
+      const processedData = { ...req.body };
+      if (processedData.startDate && typeof processedData.startDate === 'string') {
+        processedData.startDate = new Date(processedData.startDate);
+      }
+      if (processedData.endDate && typeof processedData.endDate === 'string') {
+        processedData.endDate = new Date(processedData.endDate);
+      }
+
+      const updateData = insertNotificationSchema.partial().parse(processedData);
       const updatedNotification = await storage.updateNotification(id, updateData);
       res.json(updatedNotification);
     } catch (error) {
