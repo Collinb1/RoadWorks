@@ -267,11 +267,16 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
         });
       }
 
-      // Save the notification directly
-      const validatedData = insertNotificationSchema.parse({
+      // Ensure dates are proper Date objects, not strings
+      const processedResult = {
         ...result,
+        startDate: result.startDate instanceof Date ? result.startDate : new Date(result.startDate),
+        endDate: result.endDate instanceof Date ? result.endDate : new Date(result.endDate),
         createdById: 'system' // Use system as creator for AI generated notifications
-      });
+      };
+
+      // Save the notification directly
+      const validatedData = insertNotificationSchema.parse(processedResult);
 
       const newNotification = await storage.createNotification(validatedData);
 
@@ -288,6 +293,50 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
         return res.status(429).json({
           success: false,
           message: 'OpenAI quota overschreden'
+        });
+      }
+      
+      res.status(500).json({
+        success: false,
+        message: errorMessage
+      });
+    }
+  });
+
+  // AI save notification endpoint (from preview)
+  app.post('/api/ai/save-notification', async (req: Request, res: Response) => {
+    try {
+      const { data } = req.body;
+      if (!data) {
+        return res.status(400).json({ 
+          success: false, 
+          message: 'Notification data is vereist' 
+        });
+      }
+
+      // Ensure dates are proper Date objects
+      const processedData = {
+        ...data,
+        startDate: data.startDate instanceof Date ? data.startDate : new Date(data.startDate),
+        endDate: data.endDate instanceof Date ? data.endDate : new Date(data.endDate),
+        createdById: 'system'
+      };
+
+      const validatedData = insertNotificationSchema.parse(processedData);
+      const newNotification = await storage.createNotification(validatedData);
+
+      res.json({
+        success: true,
+        notification: newNotification
+      });
+    } catch (error) {
+      console.error('AI save notification error:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Onbekende fout';
+      
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ 
+          message: 'Validation error', 
+          errors: error.errors 
         });
       }
       
