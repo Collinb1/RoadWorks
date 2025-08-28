@@ -410,7 +410,7 @@ export default function AITextProcessor() {
                 <p className="mt-1">{previewData.workType}</p>
               </div>
             </div>
-            
+
             <div>
               <label className="text-sm font-medium text-muted-foreground">Beschrijving</label>
               <p className="mt-1 text-sm">{previewData.description}</p>
@@ -600,7 +600,7 @@ export default function AITextProcessor() {
                 </>
               )}
             </Button>
-            
+
             <Button
               onClick={handleProcess}
               disabled={!canProcess}
@@ -621,7 +621,7 @@ export default function AITextProcessor() {
               )}
             </Button>
           </div>
-          
+
           {(inputText || selectedFile) && (
             <Button
               variant="outline"
