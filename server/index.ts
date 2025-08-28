@@ -193,21 +193,8 @@ process.on('unhandledRejection', (reason: unknown, promise: Promise<any>) => {
 
     // Step 3: Initialize Express routes
     console.log('🛣️ Registering routes...');
-    await registerRoutes(app);
+    registerRoutes(app);
     console.log('✓ Routes registered successfully');
-
-    // Global error handler
-    app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
-      const status = err.status || err.statusCode || 500;
-      const message = err.message || "Internal Server Error";
-
-      console.error(`Application error [${status}]: ${err.message}`);
-      if (status >= 500) {
-        console.error('Stack trace:', err.stack);
-      }
-      
-      res.status(status).json({ message });
-    });
 
     // Step 4: Start the server first
     const port = parseInt(process.env.PORT || '5000', 10);
@@ -246,6 +233,19 @@ process.on('unhandledRejection', (reason: unknown, promise: Promise<any>) => {
       serveStatic(app);
       console.log('✓ Static file serving configured');
     }
+
+    // Global error handler (must be last)
+    app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
+      const status = err.status || err.statusCode || 500;
+      const message = err.message || "Internal Server Error";
+
+      console.error(`Application error [${status}]: ${err.message}`);
+      if (status >= 500) {
+        console.error('Stack trace:', err.stack);
+      }
+      
+      res.status(status).json({ message });
+    });
 
     console.log('✅ Server initialization completed successfully');
     log(`serving on port ${port}`);
