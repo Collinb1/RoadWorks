@@ -135,17 +135,9 @@ export default function NewNotification() {
     }
   };
 
-  const workTypes = [
-    { value: "asfaltering", label: "Asfaltering" },
-    { value: "reparatie", label: "Reparatie" },
-    { value: "onderhoud", label: "Onderhoud" },
-    { value: "renovatie", label: "Renovatie" },
-    { value: "rioolwerkzaamheden", label: "Rioolwerkzaamheden" },
-    { value: "waterleiding", label: "Waterleiding" },
-    { value: "gasleiding", label: "Gasleiding" },
-    { value: "elektriciteit", label: "Elektriciteit" },
-    { value: "overig", label: "Overig" },
-  ];
+  const { data: workTypes = [] } = useQuery({
+    queryKey: ["/api/work-type-categories"],
+  });
 
   return (
     <Layout>
@@ -207,7 +199,7 @@ export default function NewNotification() {
                           <SelectContent>
                             {workTypes.map((type) => (
                               <SelectItem key={type.value} value={type.value}>
-                                {type.label}
+                                {type.name}
                               </SelectItem>
                             ))}
                           </SelectContent>

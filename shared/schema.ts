@@ -113,6 +113,19 @@ export const markers = pgTable("markers", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Work type categories for dynamic management
+export const workTypeCategories = pgTable("work_type_categories", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name", { length: 255 }).notNull(),
+  value: varchar("value", { length: 255 }).notNull().unique(),
+  description: varchar("description", { length: 500 }),
+  isActive: boolean("is_active").default(true),
+  isDefault: boolean("is_default").default(false), // for system defaults that can't be deleted
+  createdById: varchar("created_by_id").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Define relations
 export const notificationsRelations = relations(notifications, ({ many, one }) => ({
   documents: many(documents),
@@ -168,6 +181,13 @@ export const markersRelations = relations(markers, ({ one }) => ({
   }),
 }));
 
+export const workTypeCategoriesRelations = relations(workTypeCategories, ({ one }) => ({
+  createdBy: one(users, {
+    fields: [workTypeCategories.createdById],
+    references: [users.id],
+  }),
+}));
+
 // Insert schemas
 export const insertNotificationSchema = createInsertSchema(notifications).omit({
   id: true,
@@ -197,6 +217,12 @@ export const insertMarkerSchema = createInsertSchema(markers).omit({
   updatedAt: true,
 });
 
+export const insertWorkTypeCategorySchema = createInsertSchema(workTypeCategories).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Insert schemas for short URLs
 export const insertShortUrlSchema = createInsertSchema(shortUrls);
 export const selectShortUrlSchema = createSelectSchema(shortUrls);
@@ -214,5 +240,7 @@ export type InsertCommunicationMessage = z.infer<typeof insertCommunicationMessa
 export type CommunicationMessage = typeof communicationMessages.$inferSelect;
 export type InsertMarker = z.infer<typeof insertMarkerSchema>;
 export type Marker = typeof markers.$inferSelect;
+export type InsertWorkTypeCategory = z.infer<typeof insertWorkTypeCategorySchema>;
+export type WorkTypeCategory = typeof workTypeCategories.$inferSelect;
 export type InsertShortUrl = z.infer<typeof insertShortUrlSchema>;
 export type ShortUrl = typeof shortUrls.$inferSelect;

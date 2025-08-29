@@ -232,7 +232,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
       const aiService = await import('./aiService');
       const result = await aiService.default.processText(text.trim());
-      
+
       if (!result) {
         return res.json({
           success: false,
@@ -248,14 +248,14 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
     } catch (error) {
       console.error('AI preview text error:', error);
       const errorMessage = error instanceof Error ? error.message : 'Onbekende fout';
-      
+
       if (errorMessage.includes('quota') || errorMessage.includes('429')) {
         return res.status(429).json({
           success: false,
           message: 'OpenAI quota overschreden'
         });
       }
-      
+
       res.status(500).json({
         success: false,
         message: errorMessage
@@ -276,7 +276,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
       const aiService = await import('./aiService');
       const result = await aiService.default.processText(text.trim());
-      
+
       if (!result) {
         return res.json({
           success: false,
@@ -306,14 +306,14 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
     } catch (error) {
       console.error('AI process text error:', error);
       const errorMessage = error instanceof Error ? error.message : 'Onbekende fout';
-      
+
       if (errorMessage.includes('quota') || errorMessage.includes('429')) {
         return res.status(429).json({
           success: false,
           message: 'OpenAI quota overschreden'
         });
       }
-      
+
       res.status(500).json({
         success: false,
         message: errorMessage
@@ -352,14 +352,14 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
     } catch (error) {
       console.error('AI save notification error:', error);
       const errorMessage = error instanceof Error ? error.message : 'Onbekende fout';
-      
+
       if (error instanceof z.ZodError) {
         return res.status(400).json({ 
           message: 'Validation error', 
           errors: error.errors 
         });
       }
-      
+
       res.status(500).json({
         success: false,
         message: errorMessage
@@ -378,13 +378,13 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
       }
 
       const aiService = await import('./aiService');
-      
+
       // Extract text from file
       const extractedText = await aiService.default.extractTextFromFile(req.file.path, req.file.originalname);
-      
+
       // Process the extracted text
       const result = await aiService.default.processText(extractedText);
-      
+
       if (!result) {
         return res.json({
           success: false,
@@ -410,14 +410,14 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
     } catch (error) {
       console.error('AI process file error:', error);
       const errorMessage = error instanceof Error ? error.message : 'Onbekende fout';
-      
+
       if (errorMessage.includes('quota') || errorMessage.includes('429')) {
         return res.status(429).json({
           success: false,
           message: 'OpenAI quota overschreden'
         });
       }
-      
+
       res.status(500).json({
         success: false,
         message: errorMessage
@@ -430,7 +430,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
     try {
       const now = new Date();
       const notifications = await storage.getNotifications();
-      
+
       // Filter for active notifications that haven't ended yet
       const activeNotifications = notifications.filter(notification => 
         notification.status === 'active' && 
@@ -440,7 +440,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
       const scriptableData = activeNotifications.map(notification => {
         const baseUrl = `${req.protocol}://${req.get('host')}`;
-        
+
         return {
           id: notification.id,
           title: notification.title || '',
@@ -498,7 +498,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
   app.get('/api/calendar/auth-url', async (req: Request, res: Response) => {
     try {
       const { googleCalendarService } = await import('./googleCalendarService');
-      
+
       if (!googleCalendarService.isConfigured()) {
         const authUrl = googleCalendarService.generateAuthUrl();
         res.json({ authUrl, needsAuth: true });
@@ -520,7 +520,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
       const { googleCalendarService } = await import('./googleCalendarService');
       const tokens = await googleCalendarService.getTokens(code);
-      
+
       res.json({ 
         success: true, 
         message: 'Calendar authorization successful',
@@ -546,7 +546,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
   app.get('/api/calendar/calendars', async (req: Request, res: Response) => {
     try {
       const { googleCalendarService } = await import('./googleCalendarService');
-      
+
       if (!googleCalendarService.isConfigured()) {
         return res.status(400).json({ message: 'Calendar not configured' });
       }
@@ -570,13 +570,13 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
       }
 
       const { googleCalendarService } = await import('./googleCalendarService');
-      
+
       if (!googleCalendarService.isConfigured()) {
         return res.status(400).json({ message: 'Calendar not configured' });
       }
 
       const event = await googleCalendarService.createEvent(notification, calendarId);
-      
+
       res.json({ 
         success: true, 
         event,
@@ -600,7 +600,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
       dayAfterTomorrow.setDate(dayAfterTomorrow.getDate() + 1);
 
       const notifications = await storage.getNotifications();
-      
+
       // Filter for notifications starting tomorrow
       const tomorrowNotifications = notifications.filter(notification => 
         notification.startDate &&
@@ -610,7 +610,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
       const scriptableData = tomorrowNotifications.map(notification => {
         const baseUrl = `${req.protocol}://${req.get('host')}`;
-        
+
         return {
           id: notification.id,
           title: notification.title || '',
@@ -684,6 +684,129 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
       console.error('Error updating expired notifications:', error);
       res.status(500).json({ message: 'Failed to update expired notifications' });
     }
+  });
+
+  console.log("🛣️ Registering routes...");
+
+  // Initialize default work type categories
+  await storage.initializeDefaultWorkTypes();
+
+  // Get short URL and redirect
+  app.get("/s/:shortCode", async (req, res) => {
+    try {
+      const { shortCode } = req.params;
+
+      if (!shortCode) {
+        return res.status(400).json({ message: "Short code is required" });
+      }
+
+      console.log(`Looking up short URL: ${shortCode}`);
+      const shortUrl = await storage.getShortUrlByCode(shortCode);
+
+      if (!shortUrl) {
+        console.log(`Short URL not found: ${shortCode}`);
+        return res.status(404).json({ message: "Short URL not found" });
+      }
+
+      console.log(`Found short URL, redirecting to document: ${shortUrl.documentId}`);
+
+      // Get the document to build the full URL
+      const document = await storage.getDocumentById(shortUrl.documentId);
+      if (!document) {
+        console.log(`Document not found for short URL: ${shortUrl.documentId}`);
+        return res.status(404).json({ message: "Document not found" });
+      }
+
+      // Redirect to the document view page
+      const redirectUrl = `/notifications/${document.notificationId}?doc=${document.id}`;
+      console.log(`Redirecting to: ${redirectUrl}`);
+
+      res.redirect(redirectUrl);
+    } catch (error) {
+      console.error("Error processing short URL:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Work Type Categories API
+  app.get("/api/work-type-categories", async (req, res) => {
+    try {
+      const categories = await storage.getAllWorkTypeCategories();
+      res.json(categories);
+    } catch (error) {
+      console.error("Error fetching work type categories:", error);
+      res.status(500).json({ message: "Failed to fetch work type categories" });
+    }
+  });
+
+  app.post("/api/work-type-categories", async (req, res) => {
+    try {
+      const { name, value, description } = req.body;
+
+      if (!name || !value) {
+        return res.status(400).json({ message: "Name and value are required" });
+      }
+
+      const category = await storage.createWorkTypeCategory({
+        name,
+        value: value.toLowerCase().replace(/\s+/g, '_'),
+        description,
+        createdById: req.user?.id,
+      });
+
+      res.status(201).json(category);
+    } catch (error) {
+      console.error("Error creating work type category:", error);
+      res.status(500).json({ message: "Failed to create work type category" });
+    }
+  });
+
+  app.put("/api/work-type-categories/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { name, value, description, isActive } = req.body;
+
+      const category = await storage.updateWorkTypeCategory(id, {
+        name,
+        value: value?.toLowerCase().replace(/\s+/g, '_'),
+        description,
+        isActive,
+      });
+
+      if (!category) {
+        return res.status(404).json({ message: "Work type category not found" });
+      }
+
+      res.json(category);
+    } catch (error) {
+      console.error("Error updating work type category:", error);
+      res.status(500).json({ message: "Failed to update work type category" });
+    }
+  });
+
+  app.delete("/api/work-type-categories/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+
+      const success = await storage.deleteWorkTypeCategory(id);
+
+      if (!success) {
+        return res.status(404).json({ message: "Work type category not found" });
+      }
+
+      res.json({ message: "Work type category deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting work type category:", error);
+      if (error.message.includes('Standaard categorieën')) {
+        return res.status(400).json({ message: error.message });
+      }
+      res.status(500).json({ message: "Failed to delete work type category" });
+    }
+  });
+
+  // Test endpoint
+  app.get("/api/test", (req, res) => {
+    res.json({ message: "API is working!" });
   });
 
   return app;

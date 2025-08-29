@@ -6,6 +6,7 @@ import {
   communicationMessages,
   markers,
   shortUrls,
+  workTypeCategories,
   type User,
   type UpsertUser,
   type Notification,
@@ -20,6 +21,8 @@ import {
   type InsertMarker,
   type ShortUrl,
   type InsertShortUrl,
+  type InsertWorkTypeCategory,
+  type WorkTypeCategory,
 } from "@shared/schema";
 import { eq, desc, and, or, gte, lt, ne, count } from "drizzle-orm";
 
@@ -75,6 +78,12 @@ export interface IStorage {
   // Short URL operations
   createShortUrl(shortCode: string, documentId: string): Promise<void>;
   getDocumentIdByShortCode(shortCode: string): Promise<string | null>;
+
+  // Work type category operations
+  createWorkTypeCategory(category: InsertWorkTypeCategory): Promise<WorkTypeCategory>;
+  getWorkTypeCategories(): Promise<WorkTypeCategory[]>;
+  updateWorkTypeCategory(id: string, category: Partial<InsertWorkTypeCategory>): Promise<WorkTypeCategory>;
+  deleteWorkTypeCategory(id: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -461,6 +470,34 @@ export class DatabaseStorage implements IStorage {
       .from(shortUrls)
       .where(eq(shortUrls.shortCode, shortCode));
     return shortUrl?.documentId || null;
+  }
+
+  async createWorkTypeCategory(category: InsertWorkTypeCategory): Promise<WorkTypeCategory> {
+    const [created] = await getDb()
+      .insert(workTypeCategories)
+      .values(category)
+      .returning();
+    return created;
+  }
+
+  async getWorkTypeCategories(): Promise<WorkTypeCategory[]> {
+    return await getDb()
+      .select()
+      .from(workTypeCategories)
+      .orderBy(desc(workTypeCategories.name));
+  }
+
+  async updateWorkTypeCategory(id: string, category: Partial<InsertWorkTypeCategory>): Promise<WorkTypeCategory> {
+    const [updated] = await getDb()
+      .update(workTypeCategories)
+      .set(category)
+      .where(eq(workTypeCategories.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteWorkTypeCategory(id: string): Promise<void> {
+    await getDb().delete(workTypeCategories).where(eq(workTypeCategories.id, id));
   }
 }
 

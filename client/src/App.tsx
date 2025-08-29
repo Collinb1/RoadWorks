@@ -19,6 +19,7 @@ import Notifications from "@/pages/Notifications";
 import PublicNotification from "@/pages/PublicNotification";
 import PublicWhatsApp from "@/pages/PublicWhatsApp";
 import PublicWhatsAppPlain from "@/pages/PublicWhatsAppPlain";
+import WorkTypeCategories from './pages/WorkTypeCategories';
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -45,6 +46,7 @@ function Router() {
           <Route path="/notifications" component={Notifications} />
           <Route path="/notifications/:id" component={ViewNotification} />
           <Route path="/notifications/:id/edit" component={EditNotification} />
+          <Route path="/work-type-categories" component={WorkTypeCategories} />
           <Route path="/notifications/new" component={NewNotification} />
           <Route path="/email" component={Email} />
           <Route path="/settings" component={Settings} />

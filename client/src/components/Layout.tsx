@@ -151,15 +151,14 @@ export default function Layout({ children }: LayoutProps) {
                   <span className="hidden xl:inline">Email</span>
                   <span className="xl:hidden">Mail</span>
                 </button>
-                <button
-                  onClick={() => handleNavigation('/settings')}
-                  className="hidden lg:flex text-gray-600 hover:text-gray-900 px-1 py-2 rounded-md text-xs lg:text-sm font-medium items-center whitespace-nowrap"
-                  data-testid="nav-settings"
-                >
-                  <i className="fas fa-cog mr-1"></i>
-                  <span className="hidden xl:inline">Instellingen</span>
-                  <span className="xl:hidden">Settings</span>
-                </button>
+                <a href="/work-type-categories" className="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-md">
+                <i className="fas fa-tags mr-3"></i>
+                Werktype Categorieën
+              </a>
+              <a href="/settings" className="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-md">
+                <i className="fas fa-cog mr-3"></i>
+                Instellingen
+              </a>
               </div>
             </div>
             <div className="flex items-center">
