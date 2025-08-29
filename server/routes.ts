@@ -3,7 +3,7 @@ import { storage } from "./storage";
 import { insertNotificationSchema } from "@shared/schema";
 import { z } from "zod";
 
-export function registerRoutes(app: Express) {
+export async function registerRoutes(app: Express) {
   // API Endpoint to get all notifications
   app.get('/api/notifications', async (req: Request, res: Response) => {
     try {
@@ -688,8 +688,6 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
   console.log("🛣️ Registering routes...");
 
-  // Initialize default work type categories
-  await storage.initializeDefaultWorkTypes();
 
   // Get short URL and redirect
   app.get("/s/:shortCode", async (req, res) => {
@@ -701,19 +699,19 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
       }
 
       console.log(`Looking up short URL: ${shortCode}`);
-      const shortUrl = await storage.getShortUrlByCode(shortCode);
+      const documentId = await storage.getDocumentIdByShortCode(shortCode);
 
-      if (!shortUrl) {
+      if (!documentId) {
         console.log(`Short URL not found: ${shortCode}`);
         return res.status(404).json({ message: "Short URL not found" });
       }
 
-      console.log(`Found short URL, redirecting to document: ${shortUrl.documentId}`);
+      console.log(`Found short URL, redirecting to document: ${documentId}`);
 
       // Get the document to build the full URL
-      const document = await storage.getDocumentById(shortUrl.documentId);
+      const document = await storage.getDocumentById(documentId);
       if (!document) {
-        console.log(`Document not found for short URL: ${shortUrl.documentId}`);
+        console.log(`Document not found for short URL: ${documentId}`);
         return res.status(404).json({ message: "Document not found" });
       }
 
@@ -731,7 +729,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
   // Work Type Categories API
   app.get("/api/work-type-categories", async (req, res) => {
     try {
-      const categories = await storage.getAllWorkTypeCategories();
+      const categories = await storage.getWorkTypeCategories();
       res.json(categories);
     } catch (error) {
       console.error("Error fetching work type categories:", error);
@@ -751,7 +749,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
         name,
         value: value.toLowerCase().replace(/\s+/g, '_'),
         description,
-        createdById: req.user?.id,
+        createdById: (req as any).user?.id,
       });
 
       res.status(201).json(category);
@@ -788,16 +786,12 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
     try {
       const { id } = req.params;
 
-      const success = await storage.deleteWorkTypeCategory(id);
-
-      if (!success) {
-        return res.status(404).json({ message: "Work type category not found" });
-      }
+      await storage.deleteWorkTypeCategory(id);
 
       res.json({ message: "Work type category deleted successfully" });
     } catch (error) {
       console.error("Error deleting work type category:", error);
-      if (error.message.includes('Standaard categorieën')) {
+      if (error instanceof Error && error.message.includes('Standaard categorieën')) {
         return res.status(400).json({ message: error.message });
       }
       res.status(500).json({ message: "Failed to delete work type category" });
