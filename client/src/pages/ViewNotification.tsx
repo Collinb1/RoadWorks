@@ -372,6 +372,17 @@ export default function ViewNotification() {
               Terug naar Dashboard
             </Button>
             <div className="flex items-center space-x-2">
+              <Button 
+                variant="outline"
+                onClick={() => {
+                  const publicUrl = `${window.location.protocol}//${window.location.host}/public/notification/${notification.id}`;
+                  window.open(publicUrl, '_blank');
+                }}
+                className="bg-blue-50 hover:bg-blue-100 border-blue-300 text-blue-700"
+              >
+                <i className="fas fa-external-link-alt mr-2"></i>
+                Publieke Pagina
+              </Button>
               <Select
                 value={notification.status || "active"}
                 onValueChange={(value) => updateStatusMutation.mutate({ id: id!, status: value })}
@@ -877,17 +888,6 @@ _Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'De Nood
                 <Button className="w-full" variant="outline">
                   <i className="fas fa-file-pdf mr-2"></i>
                   PDF Export
-                </Button>
-                <Button 
-                  className="w-full" 
-                  variant="outline"
-                  onClick={() => {
-                    const publicUrl = `${window.location.protocol}//${window.location.host}/public/notification/${notification.id}`;
-                    window.open(publicUrl, '_blank');
-                  }}
-                >
-                  <i className="fas fa-external-link-alt mr-2"></i>
-                  Publieke Pagina
                 </Button>
                 <Button className="w-full" variant="destructive" onClick={() => deleteNotificationMutation.mutate(id!)}
                   disabled={deleteNotificationMutation.isPending}
