@@ -8,8 +8,8 @@ import type { Notification } from "@shared/schema";
 // Fix for default markers
 delete (L.Icon.Default.prototype as any)._getIconUrl;
 L.Icon.Default.mergeOptions({
-  iconRetinaUrl: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTEyIDJDOC4xMyAwIDUgNS4xMyA1IDlDNSAxNC4yNSAxMiAyMiAxMiAyMkMxMiAyMiAxOSAxNC4yNSAxOSA5QzE5IDUuMTMgMTUuODcgMiAxMiAyWk0xMiAxMS41QzEwLjYyIDExLjUgOS41IDEwLjM4IDkuNSA5QzkuNSA3LjYyIDEwLjYyIDYuNSAxMiA2LjVDMTMuMzggNi41IDE0LjUgNy42MiAxNC41IDlDMTQuNSAxMC4zOCAxMy4zOCAxMS41IDEyIDExLjVaIiBmaWxsPSIjRUY0NDQ0Ii8+Cjwvc3ZnPgo=',
-  iconUrl: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTEyIDJDOC4xMyAwIDUgNS4xMyA1IDlDNSAxNC4yNSAxMiAyMiAxMiAyMkMxMiAyMiAxOSAxNC4yNSAxOSA5QzE5IDUuMTMgMTUuODcgMiAxMiAyWk0xMiAxMS41QzEwLjYyIDExLjUgOS41IDEwLjM4IDkuNSA5QzkuNSA3LjYyIDEwLjYyIDYuNSAxMiA2LjVDMTMuMzggNi41IDE0LjUgNy42MiAxNC41IDlDMTQuNSAxMC4zOCAxMy4zOCAxMS41IDEyIDExLjVaIiBmaWxsPSIjMzMzIi8+Cjwvc3ZnPgo=',
+  iconRetinaUrl: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiHEhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTEyIDJDOC4xMyAwIDUgNS4xMyA1IDlDNSAxNC4yNSAxMiAyMiAxMiAyMkMxMiAyMiAxOSAxNC4yNSAxOSA5QzE5IDUuMTMgMTUuODcgMiAxMiAyWk0xMiAxMS41QzEwLjYyIDExLjUgOS41IDEwLjM4IDkuNSA5QzkuNSA3LjYyIDEwLjYyIDYuNSAxMiA2LjVDMTMuMzggNi41IDE0LjUgNy42MiAxNC41IDlDMTQuNSAxMC4zOCAxMy4zOCAxMS41IDEyIDExLjVaIiBmaWxsPSIjRUY0NDQ0Ii8+Cjwvc3ZnPgo=',
+  iconUrl: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiHEhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTEyIDJDOC4xMyAwIDUgNS4xMyA1IDlDNSAxNC4yNSAxMiAyMiAxMiAyMkMxMiAyMiAxOSAxNC4yNSAxOSA5QzE5IDUuMTMgMTUuODcgMiAxMiAyWk0xMiAxMS41QzEwLjYyIDExLjUgOS41IDEwLjM4IDkuNSA5QzkuNSA3LjYyIDEwLjYyIDYuNSAxMiA2LjVDMTMuMzggNi41IDE0LjUgNy42MiAxNC41IDlDMTQuNSAxMC4zOCAxMy4zOCAxMS41IDEyIDExLjVaIiBmaWxsPSIjMzMzIi8+Cjwvc3ZnPgo=',
   shadowUrl: '',
 });
 
@@ -35,12 +35,12 @@ const createCustomIcon = (status: string, isConstructionSite: boolean = false, z
   };
 
   const color = colors[status as keyof typeof colors] || colors.default;
-  
+
   // Scale icons based on zoom level (zoom 8-18 typical range)
   const baseSize = isConstructionSite ? 28 : 20;
   const minSize = isConstructionSite ? 16 : 12;
   const maxSize = isConstructionSite ? 40 : 32;
-  
+
   // Calculate size based on zoom (scale between 0.3 and 0.9, smaller when zoomed out) - 30% smaller
   const scaleFactor = Math.max(0.3, Math.min(0.9, (zoomLevel - 6) / 12 + 0.3));
   const scaledSize = Math.max(minSize, Math.min(maxSize, Math.round(baseSize * scaleFactor)));
@@ -92,16 +92,16 @@ const createCustomIcon = (status: string, isConstructionSite: boolean = false, z
 // Create manual marker icon
 const createManualMarkerIcon = (type: string, zoomLevel: number = 13) => {
   const markerType = MARKER_TYPES[type as keyof typeof MARKER_TYPES] || MARKER_TYPES.info;
-  
+
   // Scale manual markers based on zoom level
   const baseSize = 32;
   const minSize = 20;
   const maxSize = 48;
-  
+
   const scaleFactor = Math.max(0.3, Math.min(0.9, (zoomLevel - 6) / 12 + 0.3));
   const scaledSize = Math.max(minSize, Math.min(maxSize, Math.round(baseSize * scaleFactor)));
   const fontSize = Math.max(8, Math.min(16, Math.round(12 * scaleFactor)));
-  
+
   return L.divIcon({
     html: `<div style="
       width: ${scaledSize}px; 
@@ -155,7 +155,7 @@ function MapClickHandler({
   onZoomChange?: (zoom: number) => void;
 }) {
   const map = useMap();
-  
+
   useMapEvents({
     click(e: any) {
       if (isPlacingMarker && onMarkerAdd && selectedMarkerType) {
@@ -175,7 +175,7 @@ function MapClickHandler({
       }
     }
   });
-  
+
   return null;
 }
 
@@ -248,32 +248,32 @@ export default function MapComponent({
   const displayNotifications = useMemo(() => {
     return notifications || mapNotifications || [];
   }, [notifications, mapNotifications]);
-  
+
   // Filter notifications with valid coordinates
   const validNotifications = useMemo(() => {
     const filtered = displayNotifications.filter(n => {
       if (!n) return false;
-      
+
       const lat = typeof n.latitude === 'string' ? parseFloat(n.latitude) : n.latitude;
       const lng = typeof n.longitude === 'string' ? parseFloat(n.longitude) : n.longitude;
-      
+
       const hasValidCoords = lat && lng && 
         !isNaN(lat) && !isNaN(lng) && 
         lat !== 0 && lng !== 0;
-      
+
       return hasValidCoords;
     });
-    
+
     return filtered;
   }, [displayNotifications]);
-  
+
   // Calculate map center based on available data
   const mapCenter = useMemo((): [number, number] => {
     // If there are selected coordinates, use those
     if (selectedCoordinates) {
       return [selectedCoordinates.lat, selectedCoordinates.lng];
     }
-    
+
     // If there are valid notifications with coordinates, center on the first one
     if (validNotifications.length > 0) {
       const firstNotification = validNotifications[0];
@@ -281,12 +281,12 @@ export default function MapComponent({
         parseFloat(firstNotification.latitude) : firstNotification.latitude;
       const lng = typeof firstNotification.longitude === 'string' ? 
         parseFloat(firstNotification.longitude) : firstNotification.longitude;
-      
+
       if (!isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0) {
         return [lat, lng];
       }
     }
-    
+
     // Always default to Gooi en Vecht region center (Hilversum area)
     return [52.2213, 5.1756];
   }, [selectedCoordinates, validNotifications]);
@@ -298,7 +298,7 @@ export default function MapComponent({
       // Use html2canvas for map export
       const { default: html2canvas } = await import('html2canvas');
       const mapElement = document.querySelector('.leaflet-container') as HTMLElement;
-      
+
       if (!mapElement) return;
 
       const canvas = await html2canvas(mapElement, {
@@ -356,7 +356,11 @@ export default function MapComponent({
         <MapContainer
           center={mapCenter}
           zoom={selectedCoordinates ? 16 : validNotifications.length > 0 ? 15 : 11}
-          scrollWheelZoom={true}
+          scrollWheelZoom={false}
+          doubleClickZoom={false}
+          touchZoom={false}
+          dragging={false}
+          zoomControl={false}
           className="w-full h-full z-0"
           ref={mapRef}
           data-testid="map-container"
@@ -374,7 +378,7 @@ export default function MapComponent({
             onMarkerAdd={onMarkerAdd}
             onZoomChange={setCurrentZoom}
           />
-          
+
           {/* Line drawer */}
           {enableLineDrawing && (
             <LineDrawer 
@@ -515,7 +519,7 @@ export default function MapComponent({
                 const scaleFactor = Math.max(0.3, Math.min(0.9, (currentZoom - 6) / 12 + 0.3));
                 const scaledSize = Math.max(minSize, Math.min(maxSize, Math.round(baseSize * scaleFactor)));
                 const fontSize = Math.max(8, Math.min(16, Math.round(12 * scaleFactor)));
-                
+
                 return L.divIcon({
                   html: `<div style="
                     width: ${scaledSize}px; 
@@ -616,7 +620,7 @@ export default function MapComponent({
             >
               <i className="fas fa-download text-gray-600"></i>
             </button>
-            
+
           </div>
         </div>
 
@@ -627,7 +631,7 @@ export default function MapComponent({
             Klik om werklocatie aan te passen of sleep het 🚧 icoon
           </div>
         )}
-        
+
         {/* Manual marker placing instructions */}
         {isPlacingMarker && (
           <div className="absolute bottom-2 left-2 text-xs text-gray-600 bg-green-50 px-3 py-2 rounded-lg shadow z-[1000] border border-green-200">
@@ -635,7 +639,7 @@ export default function MapComponent({
             Klik om {MARKER_TYPES[selectedMarkerType as keyof typeof MARKER_TYPES]?.name || 'marker'} te plaatsen
           </div>
         )}
-        
+
         {/* Line drawing instructions */}
         {isDrawingLine && (
           <div className="absolute bottom-2 left-2 text-xs text-gray-600 bg-blue-50 px-3 py-2 rounded-lg shadow z-[1000] border border-blue-200">
