@@ -350,6 +350,7 @@ export default function PublicNotification() {
                     className="w-full h-full"
                     enableLineDrawing={false}
                     enableManualMarkers={false}
+                    enableFullInteractivity={false}
                   />
                 </div>
                 {notification.latitude && notification.longitude && (
@@ -361,7 +362,7 @@ export default function PublicNotification() {
                   </div>
                 )}
               </CardContent>
-            </Card>
+            </Card></div>
 
             {/* WhatsApp Share */}
             <Card className="mt-6">
