@@ -517,98 +517,59 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
     });
   });
 
-  // Google Calendar integration routes
-  app.get('/api/calendar/auth-url', async (req: Request, res: Response) => {
+  // Calendar feed endpoints
+  app.get('/api/calendar/feed/active.ics', async (req: Request, res: Response) => {
     try {
-      const { googleCalendarService } = await import('./googleCalendarService');
-
-      if (!googleCalendarService.isConfigured()) {
-        const authUrl = googleCalendarService.generateAuthUrl();
-        res.json({ authUrl, needsAuth: true });
-      } else {
-        res.json({ needsAuth: false, configured: true });
-      }
+      const { calendarFeedService } = await import('./calendarFeedService');
+      const icsContent = await calendarFeedService.generateActiveFeed();
+      
+      res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
+      res.setHeader('Content-Disposition', 'attachment; filename="wegbeheer-actief.ics"');
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
+      
+      res.send(icsContent);
     } catch (error) {
-      console.error('Error generating calendar auth URL:', error);
-      res.status(500).json({ message: 'Failed to generate auth URL' });
+      console.error('Error generating active calendar feed:', error);
+      res.status(500).json({ message: 'Failed to generate calendar feed' });
     }
   });
 
-  app.post('/api/calendar/auth', async (req: Request, res: Response) => {
+  app.get('/api/calendar/feed/all.ics', async (req: Request, res: Response) => {
     try {
-      const { code } = req.body;
-      if (!code) {
-        return res.status(400).json({ message: 'Authorization code is required' });
-      }
-
-      const { googleCalendarService } = await import('./googleCalendarService');
-      const tokens = await googleCalendarService.getTokens(code);
-
-      res.json({ 
-        success: true, 
-        message: 'Calendar authorization successful',
-        refreshToken: tokens.refresh_token 
-      });
+      const { calendarFeedService } = await import('./calendarFeedService');
+      const icsContent = await calendarFeedService.generateAllFeed();
+      
+      res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
+      res.setHeader('Content-Disposition', 'attachment; filename="wegbeheer-alle.ics"');
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
+      
+      res.send(icsContent);
     } catch (error) {
-      console.error('Error exchanging auth code:', error);
-      res.status(500).json({ message: 'Failed to authorize calendar access' });
+      console.error('Error generating all calendar feed:', error);
+      res.status(500).json({ message: 'Failed to generate calendar feed' });
     }
   });
 
-  app.get('/api/calendar/status', async (req: Request, res: Response) => {
+  app.get('/api/calendar/feed/upcoming.ics', async (req: Request, res: Response) => {
     try {
-      const { googleCalendarService } = await import('./googleCalendarService');
-      const status = googleCalendarService.getConfigurationStatus();
-      res.json(status);
+      const { calendarFeedService } = await import('./calendarFeedService');
+      const days = parseInt(req.query.days as string) || 7;
+      const icsContent = await calendarFeedService.generateUpcomingFeed(days);
+      
+      res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="wegbeheer-komende-${days}-dagen.ics"`);
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
+      
+      res.send(icsContent);
     } catch (error) {
-      console.error('Error getting calendar status:', error);
-      res.status(500).json({ message: 'Failed to get calendar status' });
-    }
-  });
-
-  app.get('/api/calendar/calendars', async (req: Request, res: Response) => {
-    try {
-      const { googleCalendarService } = await import('./googleCalendarService');
-
-      if (!googleCalendarService.isConfigured()) {
-        return res.status(400).json({ message: 'Calendar not configured' });
-      }
-
-      const calendars = await googleCalendarService.listCalendars();
-      res.json(calendars);
-    } catch (error) {
-      console.error('Error listing calendars:', error);
-      res.status(500).json({ message: 'Failed to list calendars' });
-    }
-  });
-
-  app.post('/api/calendar/create-event/:id', async (req: Request, res: Response) => {
-    try {
-      const { id } = req.params;
-      const { calendarId = 'primary' } = req.body;
-
-      const notification = await storage.getNotificationById(id);
-      if (!notification) {
-        return res.status(404).json({ message: 'Notification not found' });
-      }
-
-      const { googleCalendarService } = await import('./googleCalendarService');
-
-      if (!googleCalendarService.isConfigured()) {
-        return res.status(400).json({ message: 'Calendar not configured' });
-      }
-
-      const event = await googleCalendarService.createEvent(notification, calendarId);
-
-      res.json({ 
-        success: true, 
-        event,
-        message: 'Event created successfully',
-        eventUrl: event.htmlLink 
-      });
-    } catch (error) {
-      console.error('Error creating calendar event:', error);
-      res.status(500).json({ message: 'Failed to create calendar event' });
+      console.error('Error generating upcoming calendar feed:', error);
+      res.status(500).json({ message: 'Failed to generate calendar feed' });
     }
   });
 

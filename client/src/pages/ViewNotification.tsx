@@ -12,6 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import MapComponent from "@/components/MapComponent";
 import GeocodingService from "@/lib/geocoding";
+import CalendarFeedManager from "@/components/CalendarFeedManager";
 
 interface ManualMarker {
   id: string;
@@ -447,7 +448,7 @@ export default function ViewNotification() {
                         </span>
                       )}
                     </div>
-                    
+
                   </div>
                 </>
               ) : (
@@ -897,8 +898,6 @@ _Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'De Nood
                 </Button>
               </CardContent>
             </Card>
-
-
 
             {/* Metadata */}
             <Card>

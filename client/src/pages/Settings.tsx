@@ -559,6 +559,52 @@ export default function Settings() {
 
                   <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
                     <div className="flex items-center">
+                      <i className="fas fa-calendar text-blue-500 mr-2"></i>
+                      <span className="text-sm font-medium">Agenda Feed (Actief)</span>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => copyToClipboard(`${window.location.origin}/api/calendar/feed/active.ics`)}
+                      >
+                        <i className="fas fa-copy"></i>
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => window.open('/api/calendar/feed/active.ics', '_blank')}
+                      >
+                        Download
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
+                    <div className="flex items-center">
+                      <i className="fas fa-calendar-alt text-green-500 mr-2"></i>
+                      <span className="text-sm font-medium">Agenda Feed (Alle)</span>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => copyToClipboard(`${window.location.origin}/api/calendar/feed/all.ics`)}
+                      >
+                        <i className="fas fa-copy"></i>
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => window.open('/api/calendar/feed/all.ics', '_blank')}
+                      >
+                        Download
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
+                    <div className="flex items-center">
                       <i className="fas fa-file-code text-blue-500 mr-2"></i>
                       <span className="text-sm font-medium">JSON Feed</span>
                     </div>
