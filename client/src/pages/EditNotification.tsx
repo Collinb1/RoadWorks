@@ -198,6 +198,27 @@ export default function EditNotification() {
           <p className="mt-2 text-gray-600">Pas de gegevens van de wegwerkzaamheden aan</p>
         </div>
 
+        {/* Map Section - Full Width at Top */}
+        <Card className="mb-8">
+          <CardHeader>
+            <CardTitle>Locatie op Kaart</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="h-96 rounded-lg overflow-hidden">
+              <MapComponent
+                onMapClick={handleMapClick}
+                selectedCoordinates={selectedCoordinates}
+                notifications={notification ? [notification] : []}
+                enableManualMarkers={true}
+                enableFullInteractivity={true}
+              />
+            </div>
+            <p className="mt-3 text-sm text-muted-foreground">
+              Klik op de kaart om de locatie aan te passen. Gebruik de knoppen rechts om markers toe te voegen.
+            </p>
+          </CardContent>
+        </Card>
+
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* Form */}
           <Card>
@@ -404,29 +425,8 @@ export default function EditNotification() {
             </CardContent>
           </Card>
 
-          {/* Map and Additional Features */}
+          {/* Additional Features */}
           <div className="space-y-6">
-            {/* Map */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Locatie op Kaart</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="h-64 rounded-lg overflow-hidden">
-                  <MapComponent
-                    onMapClick={handleMapClick}
-                    selectedCoordinates={selectedCoordinates}
-                    notifications={notification ? [notification] : []}
-                    enableManualMarkers={true}
-                    enableFullInteractivity={true}
-                  />
-                </div>
-                <p className="mt-3 text-sm text-muted-foreground">
-                  Klik op de kaart om de locatie aan te passen. Gebruik de knoppen rechts om markers toe te voegen.
-                </p>
-              </CardContent>
-            </Card>
-
             {/* Documents */}
             <Card>
               <CardHeader>
