@@ -362,7 +362,7 @@ export default function PublicNotification() {
                   </div>
                 )}
               </CardContent>
-            </Card></div>
+            </Card>
 
             {/* WhatsApp Share */}
             <Card className="mt-6">
