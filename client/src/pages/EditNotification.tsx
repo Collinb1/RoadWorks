@@ -417,10 +417,12 @@ export default function EditNotification() {
                     onMapClick={handleMapClick}
                     selectedCoordinates={selectedCoordinates}
                     notifications={notification ? [notification] : []}
+                    enableManualMarkers={true}
+                    enableFullInteractivity={true}
                   />
                 </div>
                 <p className="mt-3 text-sm text-muted-foreground">
-                  Klik op de kaart om de locatie aan te passen
+                  Klik op de kaart om de locatie aan te passen. Gebruik de knoppen rechts om markers toe te voegen.
                 </p>
               </CardContent>
             </Card>

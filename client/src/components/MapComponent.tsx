@@ -138,6 +138,7 @@ interface MapComponentProps {
   onMarkerAdd?: (marker: { coordinates: [number, number]; type: string; description?: string }) => void;
   onMarkerRemove?: (markerId: string) => void;
   enableJsonExport?: boolean;
+  enableFullInteractivity?: boolean;
 }
 
 // Component voor map clicks
@@ -228,7 +229,8 @@ export default function MapComponent({
   manualMarkers = [],
   onMarkerAdd,
   onMarkerRemove,
-  enableJsonExport = false
+  enableJsonExport = false,
+  enableFullInteractivity = false
 }: MapComponentProps) {
   const mapRef = useRef<any>(null);
   const [isDrawingLine, setIsDrawingLine] = useState(false);
@@ -356,11 +358,11 @@ export default function MapComponent({
         <MapContainer
           center={mapCenter}
           zoom={selectedCoordinates ? 16 : validNotifications.length > 0 ? 15 : 11}
-          scrollWheelZoom={false}
-          doubleClickZoom={false}
-          touchZoom={false}
-          dragging={false}
-          zoomControl={false}
+          scrollWheelZoom={enableFullInteractivity}
+          doubleClickZoom={enableFullInteractivity}
+          touchZoom={enableFullInteractivity}
+          dragging={enableFullInteractivity}
+          zoomControl={enableFullInteractivity}
           className="w-full h-full z-0"
           ref={mapRef}
           data-testid="map-container"
