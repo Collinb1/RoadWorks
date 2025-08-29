@@ -7,7 +7,7 @@ import { verifyDatabaseConnection, closeDatabaseConnection } from "./db";
 function validateRequiredEnvVars() {
   const requiredVars = ['DATABASE_URL'];
   const missingVars = requiredVars.filter(varName => !process.env[varName]);
-  
+
   if (missingVars.length > 0) {
     console.error('❌ DEPLOYMENT ERROR: Missing required environment variables');
     console.error(`Missing variables: ${missingVars.join(', ')}`);
@@ -35,11 +35,11 @@ function validateOptionalEnvVars() {
   if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
     console.warn('Email credentials not configured. Set EMAIL_USER and EMAIL_PASS environment variables.');
   }
-  
+
   if (!process.env.PRIVATE_OBJECT_DIR) {
     console.warn('PRIVATE_OBJECT_DIR not set. Object storage private files will not be available.');
   }
-  
+
   if (!process.env.PUBLIC_OBJECT_SEARCH_PATHS) {
     console.warn('PUBLIC_OBJECT_SEARCH_PATHS not set. Object storage public files will not be available.');
   }
@@ -123,10 +123,10 @@ async function gracefulShutdown(signal: string): Promise<void> {
     console.log('Shutdown already in progress, forcing exit...');
     process.exit(1);
   }
-  
+
   isShuttingDown = true;
   console.log(`\n${signal} received. Starting graceful shutdown...`);
-  
+
   try {
     // Close server first to stop accepting new requests
     if (serverInstance) {
@@ -143,10 +143,10 @@ async function gracefulShutdown(signal: string): Promise<void> {
         });
       });
     }
-    
+
     // Close database connections
     await closeDatabaseConnection();
-    
+
     console.log('✓ Graceful shutdown completed');
     process.exit(0);
   } catch (error) {
@@ -178,7 +178,7 @@ process.on('unhandledRejection', (reason: unknown, promise: Promise<any>) => {
     console.log('🚀 Starting server initialization...');
     console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
     console.log(`Process ID: ${process.pid}`);
-    
+
     // Step 1: Validate environment variables
     console.log('📋 Validating environment variables...');
     validateRequiredEnvVars();
@@ -191,10 +191,18 @@ process.on('unhandledRejection', (reason: unknown, promise: Promise<any>) => {
     await verifyDatabaseConnection();
     console.log('✓ Database connection verified successfully');
 
-    // Step 3: Initialize Express routes
-    console.log('🛣️ Registering routes...');
+    // Step 3: Register routes
+    console.log("🛣️ Registering routes...");
     await registerRoutes(app);
-    console.log('✓ Routes registered successfully');
+    console.log("✓ Routes registered successfully");
+
+    // Initialize default work type categories
+    try {
+      const { initializeDefaultWorkTypes } = await import("./initializeWorkTypes");
+      await initializeDefaultWorkTypes();
+    } catch (error) {
+      console.error("⚠️ Warning: Could not initialize work type categories:", error);
+    }
 
     // Global error handler
     app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
@@ -205,13 +213,13 @@ process.on('unhandledRejection', (reason: unknown, promise: Promise<any>) => {
       if (status >= 500) {
         console.error('Stack trace:', err.stack);
       }
-      
+
       res.status(status).json({ message });
     });
 
     // Step 4: Start the server first
     const port = parseInt(process.env.PORT || '5000', 10);
-    
+
     // Validate port number
     if (isNaN(port) || port < 1 || port > 65535) {
       throw new Error(`Invalid port number: ${process.env.PORT}. Must be between 1 and 65535.`);
@@ -254,11 +262,11 @@ process.on('unhandledRejection', (reason: unknown, promise: Promise<any>) => {
   } catch (error) {
     console.error('❌ DEPLOYMENT FAILURE: Server initialization failed');
     console.error(`Error: ${error instanceof Error ? error.message : String(error)}`);
-    
+
     if (error instanceof Error && error.stack) {
       console.error('Stack trace:', error.stack);
     }
-    
+
     // Enhanced deployment debugging information
     console.error('');
     console.error('🔍 DEPLOYMENT DEBUGGING INFO:');
@@ -268,7 +276,7 @@ process.on('unhandledRejection', (reason: unknown, promise: Promise<any>) => {
     console.error(`Process ID: ${process.pid}`);
     console.error(`Working directory: ${process.cwd()}`);
     console.error(`Node version: ${process.version}`);
-    
+
     // Check if this is a database-related error
     const errorMessage = error instanceof Error ? error.message : String(error);
     if (errorMessage.includes('DATABASE_URL') || errorMessage.includes('database') || errorMessage.includes('connect')) {
@@ -279,25 +287,25 @@ process.on('unhandledRejection', (reason: unknown, promise: Promise<any>) => {
       console.error('   - Ensure database allows connections from your deployment IP');
       console.error('   - Verify database credentials are correct');
     }
-    
+
     // Attempt graceful cleanup before exit
     try {
       await closeDatabaseConnection();
     } catch (cleanupError) {
       console.error('Error during cleanup:', cleanupError instanceof Error ? cleanupError.message : String(cleanupError));
     }
-    
+
     process.exit(1);
   }
 })().catch(async (error) => {
   console.error('❌ Unhandled error during server initialization:', error);
-  
+
   // Attempt graceful cleanup before exit
   try {
     await closeDatabaseConnection();
   } catch (cleanupError) {
     console.error('Error during cleanup:', cleanupError instanceof Error ? cleanupError.message : String(cleanupError));
   }
-  
+
   process.exit(1);
 });

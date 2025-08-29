@@ -497,6 +497,16 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteWorkTypeCategory(id: string): Promise<void> {
+    // Check if it's a default category
+    const [category] = await getDb()
+      .select()
+      .from(workTypeCategories)
+      .where(eq(workTypeCategories.id, id));
+    
+    if (category?.isDefault) {
+      throw new Error("Standaard categorieën kunnen niet worden verwijderd");
+    }
+    
     await getDb().delete(workTypeCategories).where(eq(workTypeCategories.id, id));
   }
 }
