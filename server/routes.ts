@@ -728,6 +728,18 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
     }
   });
 
+  // Get documents for a notification
+  app.get('/api/notifications/:id/documents', async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const documents = await storage.getDocumentsByNotificationId(id);
+      res.json(documents);
+    } catch (error) {
+      console.error(`Error fetching documents for notification ${id}:`, error);
+      res.status(500).json({ message: 'Failed to fetch documents' });
+    }
+  });
+
   // Attach uploaded document to notification
   app.post('/api/notifications/:id/documents', async (req: Request, res: Response) => {
     try {
@@ -762,6 +774,29 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
     } catch (error) {
       console.error('Error attaching document to notification:', error);
       res.status(500).json({ message: 'Failed to attach document' });
+    }
+  });
+
+  // Document download endpoint
+  app.get('/d/:id', async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      
+      const document = await storage.getDocumentById(id);
+      if (!document) {
+        return res.status(404).json({ message: 'Document not found' });
+      }
+
+      const objectStorageService = new ObjectStorageService();
+      const objectFile = await objectStorageService.getObjectEntityFile(document.objectPath);
+      
+      // Set download filename
+      res.setHeader('Content-Disposition', `attachment; filename="${document.originalName || document.name}"`);
+      
+      await objectStorageService.downloadObject(objectFile, res);
+    } catch (error) {
+      console.error('Error downloading document:', error);
+      res.status(500).json({ message: 'Failed to download document' });
     }
   });
 
