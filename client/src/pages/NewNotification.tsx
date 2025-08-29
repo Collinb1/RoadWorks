@@ -17,6 +17,14 @@ import MapComponent from "@/components/MapComponent";
 import { ObjectUploader } from "@/components/ObjectUploader";
 import GeocodingService from "@/lib/geocoding";
 import type { WorkTypeCategory } from "@shared/schema";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
 const notificationSchema = z.object({
   title: z.string().min(1, "Titel is verplicht"),
@@ -38,6 +46,23 @@ export default function NewNotification() {
   const [selectedCoordinates, setSelectedCoordinates] = useState<{ lat: number; lng: number } | null>(null);
   const [addressSearch, setAddressSearch] = useState("");
   const [isGeocoding, setIsGeocoding] = useState(false);
+  const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
+
+  // Category form
+  const categorySchema = z.object({
+    name: z.string().min(1, "Naam is verplicht"),
+    value: z.string().min(1, "Waarde is verplicht"),
+    description: z.string().optional(),
+  });
+
+  const categoryForm = useForm<z.infer<typeof categorySchema>>({
+    resolver: zodResolver(categorySchema),
+    defaultValues: {
+      name: "",
+      value: "",
+      description: "",
+    },
+  });
 
   const form = useForm<z.infer<typeof notificationSchema>>({
     resolver: zodResolver(notificationSchema),
@@ -140,6 +165,38 @@ export default function NewNotification() {
     queryKey: ["/api/work-type-categories"],
   });
 
+  const createCategoryMutation = useMutation({
+    mutationFn: async (data: z.infer<typeof categorySchema>) => {
+      const response = await apiRequest("POST", "/api/work-type-categories", data);
+      return response.json();
+    },
+    onSuccess: (newCategory) => {
+      toast({
+        title: "Categorie toegevoegd",
+        description: "De nieuwe werktype categorie is succesvol toegevoegd",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/work-type-categories"] });
+      categoryForm.reset();
+      setCategoryDialogOpen(false);
+      // Automatically select the new category
+      form.setValue("workType", newCategory.value);
+    },
+    onError: (error) => {
+      toast({
+        title: "Fout",
+        description: "Kon categorie niet toevoegen: " + error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const onCategorySubmit = (data: z.infer<typeof categorySchema>) => {
+    createCategoryMutation.mutate({
+      ...data,
+      value: data.value.toLowerCase().replace(/\s+/g, '_'),
+    });
+  };
+
   return (
     <Layout>
       <div className="max-w-4xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
@@ -191,28 +248,112 @@ export default function NewNotification() {
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Soort Werkzaamheden *</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                          <FormControl>
-                            <SelectTrigger data-testid="select-work-type">
-                              <SelectValue placeholder="Selecteer soort werkzaamheden" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {workTypes.map((type: WorkTypeCategory) => (
-                              <SelectItem key={type.value} value={type.value}>
-                                {type.name}
-                              </SelectItem>
-                            ))}
-                            <div className="border-t p-2">
-                              <Button 
-                                type="button" 
-                                variant="ghost" 
-                                size="sm" 
-                                className="w-full text-left justify-start"
-                                onClick={() => window.open('/work-type-categories', '_blank')}
-                              >
-                                <i className="fas fa-plus mr-2"></i>
-                                Nieuwe categorie toevoegen
+                        <div className="flex gap-2">
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger data-testid="select-work-type">
+                                <SelectValue placeholder="Selecteer soort werkzaamheden" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {workTypes.map((type: WorkTypeCategory) => (
+                                <SelectItem key={type.value} value={type.value}>
+                                  {type.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <Dialog open={categoryDialogOpen} onOpenChange={setCategoryDialogOpen}>
+                            <DialogTrigger asChild>
+                              <Button type="button" variant="outline" size="icon">
+                                <i className="fas fa-plus"></i>
+                              </Button>
+                            </DialogTrigger>
+                            <DialogContent>
+                              <DialogHeader>
+                                <DialogTitle>Nieuwe Categorie Toevoegen</DialogTitle>
+                                <DialogDescription>
+                                  Voeg een nieuwe werktype categorie toe
+                                </DialogDescription>
+                              </DialogHeader>
+                              <Form {...categoryForm}>
+                                <form onSubmit={categoryForm.handleSubmit(onCategorySubmit)} className="space-y-4">
+                                  <FormField
+                                    control={categoryForm.control}
+                                    name="name"
+                                    render={({ field }) => (
+                                      <FormItem>
+                                        <FormLabel>Naam *</FormLabel>
+                                        <FormControl>
+                                          <Input placeholder="Bijv. Verkeersregelaars" {...field} />
+                                        </FormControl>
+                                        <FormMessage />
+                                      </FormItem>
+                                    )}
+                                  />
+
+                                  <FormField
+                                    control={categoryForm.control}
+                                    name="value"
+                                    render={({ field }) => (
+                                      <FormItem>
+                                        <FormLabel>Waarde *</FormLabel>
+                                        <FormControl>
+                                          <Input 
+                                            placeholder="bijv. verkeersregelaars" 
+                                            {...field}
+                                            onChange={(e) => {
+                                              const value = e.target.value.toLowerCase().replace(/\s+/g, '_');
+                                              field.onChange(value);
+                                            }}
+                                          />
+                                        </FormControl>
+                                        <FormMessage />
+                                      </FormItem>
+                                    )}
+                                  />
+
+                                  <FormField
+                                    control={categoryForm.control}
+                                    name="description"
+                                    render={({ field }) => (
+                                      <FormItem>
+                                        <FormLabel>Beschrijving</FormLabel>
+                                        <FormControl>
+                                          <Textarea
+                                            placeholder="Korte beschrijving van deze categorie..."
+                                            rows={3}
+                                            {...field}
+                                          />
+                                        </FormControl>
+                                        <FormMessage />
+                                      </FormItem>
+                                    )}
+                                  />
+
+                                  <div className="flex justify-end space-x-2">
+                                    <Button 
+                                      type="button" 
+                                      variant="outline" 
+                                      onClick={() => {
+                                        setCategoryDialogOpen(false);
+                                        categoryForm.reset();
+                                      }}
+                                    >
+                                      Annuleren
+                                    </Button>
+                                    <Button 
+                                      type="submit" 
+                                      disabled={createCategoryMutation.isPending}
+                                    >
+                                      Toevoegen
+                                    </Button>
+                                  </div>
+                                </form>
+                              </Form>
+                            </DialogContent>
+                          </Dialog>
+                        </div>en
                               </Button>
                             </div>
                           </SelectContent>

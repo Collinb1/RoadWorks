@@ -19,6 +19,14 @@ import GeocodingService from "@/lib/geocoding";
 import { ObjectUploader } from "@/components/ObjectUploader";
 import GoogleCalendarManager from "@/components/GoogleCalendarManager";
 import type { Notification, Document, WorkTypeCategory } from "@shared/schema";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+
 
 const notificationSchema = z.object({
   title: z.string().min(1, "Titel is verplicht"),
@@ -41,6 +49,25 @@ export default function EditNotification() {
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
   const [selectedCoordinates, setSelectedCoordinates] = useState<{ lat: number; lng: number } | null>(null);
+  const [addressSearch, setAddressSearch] = useState("");
+  const [isGeocoding, setIsGeocoding] = useState(false);
+  const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
+
+  // Category form
+  const categorySchema = z.object({
+    name: z.string().min(1, "Naam is verplicht"),
+    value: z.string().min(1, "Waarde is verplicht"),
+    description: z.string().optional(),
+  });
+
+  const categoryForm = useForm<z.infer<typeof categorySchema>>({
+    resolver: zodResolver(categorySchema),
+    defaultValues: {
+      name: "",
+      value: "",
+      description: "",
+    },
+  });
 
   const { data: notification, isLoading, error } = useQuery<Notification>({
     queryKey: [`/api/notifications/${id}`],
@@ -124,8 +151,36 @@ export default function EditNotification() {
     },
   });
 
+  const createCategoryMutation = useMutation({
+    mutationFn: async (data: z.infer<typeof categorySchema>) => {
+      const response = await apiRequest("POST", "/api/work-type-categories", data);
+      return response.json();
+    },
+    onSuccess: (newCategory) => {
+      toast({
+        title: "Categorie toegevoegd",
+        description: `Categorie ${newCategory.name} is succesvol toegevoegd`,
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/work-type-categories"] });
+      form.setValue("workType", newCategory.value); // Set the new category as selected
+      setCategoryDialogOpen(false); // Close the dialog
+      categoryForm.reset(); // Reset the category form
+    },
+    onError: (error) => {
+      toast({
+        title: "Fout",
+        description: "Kon categorie niet toevoegen: " + error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   const onSubmit = (data: z.infer<typeof notificationSchema>) => {
     updateNotificationMutation.mutate(data);
+  };
+
+  const onCategoryFormSubmit = (data: z.infer<typeof categorySchema>) => {
+    createCategoryMutation.mutate(data);
   };
 
   const handleMapClick = (coordinates: { lat: number; lng: number }) => {
@@ -267,16 +322,80 @@ export default function EditNotification() {
                               </SelectItem>
                             ))}
                             <div className="border-t p-2">
-                              <Button 
-                                type="button" 
-                                variant="ghost" 
-                                size="sm" 
-                                className="w-full text-left justify-start"
-                                onClick={() => window.open('/work-type-categories', '_blank')}
-                              >
-                                <i className="fas fa-plus mr-2"></i>
-                                Nieuwe categorie toevoegen
-                              </Button>
+                              <Dialog open={categoryDialogOpen} onOpenChange={setCategoryDialogOpen}>
+                                <DialogTrigger asChild>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    className="w-full text-left justify-start"
+                                  >
+                                    <i className="fas fa-plus mr-2"></i>
+                                    Nieuwe categorie toevoegen
+                                  </Button>
+                                </DialogTrigger>
+                                <DialogContent className="sm:max-w-[425px]">
+                                  <DialogHeader>
+                                    <DialogTitle>Nieuwe Categorie Toevoegen</DialogTitle>
+                                  </DialogHeader>
+                                  <Form {...categoryForm}>
+                                    <form onSubmit={categoryForm.handleSubmit(onCategoryFormSubmit)} className="space-y-4">
+                                      <FormField
+                                        control={categoryForm.control}
+                                        name="name"
+                                        render={({ field }) => (
+                                          <FormItem>
+                                            <FormLabel>Naam *</FormLabel>
+                                            <FormControl>
+                                              <Input placeholder="Bijv. Asfalteren" {...field} />
+                                            </FormControl>
+                                            <FormMessage />
+                                          </FormItem>
+                                        )}
+                                      />
+                                      <FormField
+                                        control={categoryForm.control}
+                                        name="value"
+                                        render={({ field }) => (
+                                          <FormItem>
+                                            <FormLabel>Waarde *</FormLabel>
+                                            <FormControl>
+                                              <Input placeholder="Bijv. asfalteren" {...field} />
+                                            </FormControl>
+                                            <FormMessage />
+                                          </FormItem>
+                                        )}
+                                      />
+                                      <FormField
+                                        control={categoryForm.control}
+                                        name="description"
+                                        render={({ field }) => (
+                                          <FormItem>
+                                            <FormLabel>Beschrijving</FormLabel>
+                                            <FormControl>
+                                              <Textarea
+                                                placeholder="Korte beschrijving van de werkzaamheden..."
+                                                className="resize-none"
+                                                rows={3}
+                                                {...field}
+                                              />
+                                            </FormControl>
+                                            <FormMessage />
+                                          </FormItem>
+                                        )}
+                                      />
+                                      <div className="flex justify-end space-x-2">
+                                        <Button variant="outline" onClick={() => setCategoryDialogOpen(false)}>
+                                          Annuleren
+                                        </Button>
+                                        <Button type="submit" disabled={createCategoryMutation.isPending}>
+                                          {createCategoryMutation.isPending ? "Opslaan..." : "Opslaan"}
+                                        </Button>
+                                      </div>
+                                    </form>
+                                  </Form>
+                                </DialogContent>
+                              </Dialog>
                             </div>
                           </SelectContent>
                         </Select>
@@ -470,7 +589,7 @@ export default function EditNotification() {
                 <CardTitle>Google Agenda</CardTitle>
               </CardHeader>
               <CardContent>
-                <GoogleCalendarManager 
+                <GoogleCalendarManager
                   notificationId={id!}
                   notificationTitle={form.watch('title') || 'Wegwerkzaamheden'}
                 />
