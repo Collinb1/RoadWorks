@@ -340,30 +340,7 @@ export default function PublicNotification() {
               </CardContent>
             </Card>
 
-            {/* WhatsApp Share */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-sm flex items-center text-green-600">
-                  <i className="fab fa-whatsapp mr-2"></i>
-                  WhatsApp Delen
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Button 
-                  className="w-full bg-green-600 hover:bg-green-700 text-white"
-                  onClick={() => {
-                    const whatsappUrl = `${window.location.protocol}//${window.location.host}/public/whatsapp/${notification.id}`;
-                    window.open(whatsappUrl, '_blank');
-                  }}
-                >
-                  <i className="fab fa-whatsapp mr-2"></i>
-                  WhatsApp Bericht Bekijken
-                </Button>
-                <p className="text-xs text-gray-500 mt-2 text-center">
-                  Bekijk het kant-en-klare WhatsApp bericht
-                </p>
-              </CardContent>
-            </Card>
+            
 
             {/* Quick Info */}
             <Card>
