@@ -120,7 +120,7 @@ export default function PublicNotification() {
           <div className="flex items-center justify-center">
             <div className="flex items-center space-x-6">
               <img 
-                src="/rav-fl-gv-logo.png" 
+                src="/IMG_0009_1756028454690.png" 
                 alt="RAV FL&GV Logo" 
                 className="h-16 w-auto"
               />
