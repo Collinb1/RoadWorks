@@ -425,19 +425,11 @@ export default function ViewNotification() {
                       manualMarkers={manualMarkers}
                       enableManualMarkers={false}
                       className="w-full h-full rounded-lg"
-                      onMapClick={(coords) => {
-                        setGeocodedCoordinates(coords);
-                        updateLocationMutation.mutate({
-                          id: id!,
-                          latitude: coords.lat.toString(),
-                          longitude: coords.lng.toString()
-                        });
-                      }}
                     />
                   </div>
                   <div className="mt-3 text-sm text-muted-foreground">
                     <div className="flex justify-between items-center">
-                      <span>Klik om werklocatie handmatig aan te passen</span>
+                      <span>Locatie op kaart</span>
                       {manualMarkers.length > 0 && (
                         <span className="text-blue-600 font-medium">
                           {manualMarkers.length} handmatige marker(s)
