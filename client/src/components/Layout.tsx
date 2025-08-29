@@ -151,11 +151,7 @@ export default function Layout({ children }: LayoutProps) {
                   <span className="hidden xl:inline">Email</span>
                   <span className="xl:hidden">Mail</span>
                 </button>
-                <a href="/work-type-categories" className="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-md">
-                <i className="fas fa-tags mr-3"></i>
-                Werktype Categorieën
-              </a>
-              <a href="/settings" className="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-md">
+                <a href="/settings" className="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-md">
                 <i className="fas fa-cog mr-3"></i>
                 Instellingen
               </a>
