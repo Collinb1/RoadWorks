@@ -326,7 +326,7 @@ export default function PublicNotification() {
                     className="w-full h-full"
                     enableLineDrawing={false}
                     enableManualMarkers={false}
-                    enableFullInteractivity={false}
+                    enableFullInteractivity={true}
                   />
                 </div>
                 {notification.latitude && notification.longitude && (
