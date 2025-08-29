@@ -18,7 +18,7 @@ import MapComponent from "@/components/MapComponent";
 import GeocodingService from "@/lib/geocoding";
 import { ObjectUploader } from "@/components/ObjectUploader";
 import GoogleCalendarManager from "@/components/GoogleCalendarManager";
-import type { Notification, Document } from "@shared/schema";
+import type { Notification, Document, WorkTypeCategory } from "@shared/schema";
 
 const notificationSchema = z.object({
   title: z.string().min(1, "Titel is verplicht"),
@@ -165,7 +165,7 @@ export default function EditNotification() {
     );
   }
 
-  const { data: workTypes = [] } = useQuery({
+  const { data: workTypes = [] } = useQuery<WorkTypeCategory[]>({
     queryKey: ["/api/work-type-categories"],
   });
 
@@ -261,11 +261,23 @@ export default function EditNotification() {
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            {workTypes.map((type) => (
+                            {workTypes.map((type: WorkTypeCategory) => (
                               <SelectItem key={type.value} value={type.value}>
                                 {type.name}
                               </SelectItem>
                             ))}
+                            <div className="border-t p-2">
+                              <Button 
+                                type="button" 
+                                variant="ghost" 
+                                size="sm" 
+                                className="w-full text-left justify-start"
+                                onClick={() => window.open('/work-type-categories', '_blank')}
+                              >
+                                <i className="fas fa-plus mr-2"></i>
+                                Nieuwe categorie toevoegen
+                              </Button>
+                            </div>
                           </SelectContent>
                         </Select>
                         <FormMessage />
