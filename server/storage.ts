@@ -340,31 +340,12 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getDocumentsByNotificationId(notificationId: string): Promise<Document[]> {
-    const result = await this.db
+    const result = await getDb()
       .select()
       .from(documents)
       .where(eq(documents.notificationId, notificationId));
 
     return result;
-  }
-
-  // Create a new document
-  async createDocument(documentData: {
-    id: string;
-    notificationId: string;
-    name: string;
-    originalName: string;
-    size?: string | null;
-    uploadPath: string;
-    createdAt: Date;
-    createdById: string | null;
-  }): Promise<Document> {
-    const [newDocument] = await this.db
-      .insert(documents)
-      .values(documentData)
-      .returning();
-
-    return newDocument;
   }
 
   async getDocumentById(id: string): Promise<Document | undefined> {

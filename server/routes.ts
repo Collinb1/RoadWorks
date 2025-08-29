@@ -746,14 +746,12 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
       // Create document record
       const document = await storage.createDocument({
-        id: randomUUID(),
         notificationId: id,
         name: fileName,
         originalName: fileName,
         size: fileSize?.toString() || null,
-        uploadPath: uploadURL,
-        createdAt: new Date(),
-        createdById: null
+        objectPath: uploadURL,
+        uploadedById: null
       });
 
       res.status(201).json(document);
