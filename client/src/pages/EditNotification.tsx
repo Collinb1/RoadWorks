@@ -580,13 +580,22 @@ export default function EditNotification() {
                       title: "Documenten geüpload",
                       description: `${result.successful.length} bestand(en) succesvol geüpload`,
                     });
+                    // Refresh the page to show updated documents
+                    queryClient.invalidateQueries({ queryKey: [`/api/notifications/${id}`] });
                   }}
+                  buttonClassName="w-full"
                 >
                   <div className="flex items-center gap-2">
                     <i className="fas fa-cloud-upload-alt"></i>
                     <span>Documenten Uploaden</span>
                   </div>
                 </ObjectUploader>
+                
+                <div className="mt-4 text-sm text-muted-foreground">
+                  <p>• Maximum 5 bestanden per keer</p>
+                  <p>• Maximum bestandsgrootte: 10MB per bestand</p>
+                  <p>• Toegestane formaten: PDF, Word, Excel, PowerPoint, afbeeldingen</p>
+                </div>
               </CardContent>
             </Card>
 

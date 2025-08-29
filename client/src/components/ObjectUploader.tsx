@@ -64,38 +64,65 @@ export function ObjectUploader({
 
     setSelectedFiles(files);
     setIsUploading(true);
+    
     try {
-      const file = files[0];
-      if (file.size > maxFileSize) {
-        alert(`Bestand is te groot. Maximum grootte is ${Math.round(maxFileSize / 1024 / 1024)}MB`);
-        setSelectedFiles(null);
-        return;
-      }
+      const filesToUpload = Array.from(files).slice(0, maxNumberOfFiles);
+      const successful = [];
+      const failed = [];
 
-      const { url } = await onGetUploadParameters();
-      
-      const response = await fetch(url, {
-        method: 'PUT',
-        body: file,
-        headers: {
-          'Content-Type': file.type,
-        },
-      });
+      for (const file of filesToUpload) {
+        try {
+          if (file.size > maxFileSize) {
+            failed.push({
+              fileName: file.name,
+              error: `Bestand te groot (max ${Math.round(maxFileSize / 1024 / 1024)}MB)`
+            });
+            continue;
+          }
 
-      if (response.ok) {
-        onComplete?.({
-          successful: [{ 
-            uploadURL: url.split('?')[0],
+          const { url } = await onGetUploadParameters();
+          
+          const response = await fetch(url, {
+            method: 'PUT',
+            body: file,
+            headers: {
+              'Content-Type': file.type,
+            },
+          });
+
+          if (response.ok) {
+            successful.push({ 
+              uploadURL: url.split('?')[0],
+              fileName: file.name,
+              fileSize: file.size
+            });
+          } else {
+            failed.push({
+              fileName: file.name,
+              error: `Upload failed: ${response.status} ${response.statusText}`
+            });
+          }
+        } catch (fileError) {
+          console.error(`Upload error for ${file.name}:`, fileError);
+          failed.push({
             fileName: file.name,
-            fileSize: file.size
-          }]
-        });
-      } else {
-        throw new Error('Upload failed');
+            error: fileError instanceof Error ? fileError.message : 'Unknown error'
+          });
+        }
       }
+
+      if (successful.length > 0) {
+        onComplete?.({ successful });
+      }
+
+      if (failed.length > 0) {
+        console.warn('Some files failed to upload:', failed);
+        alert(`${failed.length} bestand(en) konden niet worden geüpload. Controleer de console voor details.`);
+      }
+
     } catch (error) {
       console.error('Upload error:', error);
-      alert('Upload mislukt');
+      alert('Upload mislukt: ' + (error instanceof Error ? error.message : 'Onbekende fout'));
     } finally {
       setIsUploading(false);
       setSelectedFiles(null);
