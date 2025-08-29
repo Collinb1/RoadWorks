@@ -353,11 +353,7 @@ export default function NewNotification() {
                               </Form>
                             </DialogContent>
                           </Dialog>
-                        </div>en
-                              </Button>
-                            </div>
-                          </SelectContent>
-                        </Select>
+                        </div>
                         <FormMessage />
                       </FormItem>
                     )}
