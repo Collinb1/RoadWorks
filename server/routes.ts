@@ -3,6 +3,7 @@ import { storage } from "./storage";
 import { insertNotificationSchema } from "@shared/schema";
 import { z } from "zod";
 import { ObjectStorageService } from "./objectStorage";
+import { randomUUID } from "crypto";
 
 export async function registerRoutes(app: Express) {
   // API Endpoint to get all notifications
@@ -724,6 +725,41 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
         error: 'Failed to generate upload URL',
         message: error instanceof Error ? error.message : 'Unknown error'
       });
+    }
+  });
+
+  // Attach uploaded document to notification
+  app.post('/api/notifications/:id/documents', async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const { uploadURL, fileName, fileSize } = req.body;
+
+      if (!uploadURL || !fileName) {
+        return res.status(400).json({ message: 'Upload URL and file name are required' });
+      }
+
+      // Check if notification exists
+      const notification = await storage.getNotificationById(id);
+      if (!notification) {
+        return res.status(404).json({ message: 'Notification not found' });
+      }
+
+      // Create document record
+      const document = await storage.createDocument({
+        id: randomUUID(),
+        notificationId: id,
+        name: fileName,
+        originalName: fileName,
+        size: fileSize?.toString() || null,
+        uploadPath: uploadURL,
+        createdAt: new Date(),
+        createdById: null
+      });
+
+      res.status(201).json(document);
+    } catch (error) {
+      console.error('Error attaching document to notification:', error);
+      res.status(500).json({ message: 'Failed to attach document' });
     }
   });
 

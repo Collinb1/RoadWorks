@@ -340,10 +340,31 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getDocumentsByNotificationId(notificationId: string): Promise<Document[]> {
-    return await getDb()
+    const result = await this.db
       .select()
       .from(documents)
       .where(eq(documents.notificationId, notificationId));
+
+    return result;
+  }
+
+  // Create a new document
+  async createDocument(documentData: {
+    id: string;
+    notificationId: string;
+    name: string;
+    originalName: string;
+    size?: string | null;
+    uploadPath: string;
+    createdAt: Date;
+    createdById: string | null;
+  }): Promise<Document> {
+    const [newDocument] = await this.db
+      .insert(documents)
+      .values(documentData)
+      .returning();
+
+    return newDocument;
   }
 
   async getDocumentById(id: string): Promise<Document | undefined> {
@@ -502,11 +523,11 @@ export class DatabaseStorage implements IStorage {
       .select()
       .from(workTypeCategories)
       .where(eq(workTypeCategories.id, id));
-    
+
     if (category?.isDefault) {
       throw new Error("Standaard categorieën kunnen niet worden verwijderd");
     }
-    
+
     await getDb().delete(workTypeCategories).where(eq(workTypeCategories.id, id));
   }
 }

@@ -574,14 +574,29 @@ export default function EditNotification() {
                       url: data.uploadURL,
                     };
                   }}
-                  onComplete={(result) => {
+                  onComplete={async (result) => {
                     console.log("Files uploaded:", result);
+                    
+                    // Attach each uploaded file to the notification
+                    for (const file of result.successful) {
+                      try {
+                        await apiRequest("POST", `/api/notifications/${id}/documents`, {
+                          uploadURL: file.uploadURL,
+                          fileName: file.fileName,
+                          fileSize: file.fileSize
+                        });
+                      } catch (error) {
+                        console.error("Error attaching document:", error);
+                      }
+                    }
+                    
                     toast({
                       title: "Documenten geüpload",
-                      description: `${result.successful.length} bestand(en) succesvol geüpload`,
+                      description: `${result.successful.length} bestand(en) succesvol geüpload en gekoppeld`,
                     });
                     // Refresh the page to show updated documents
                     queryClient.invalidateQueries({ queryKey: [`/api/notifications/${id}`] });
+                    queryClient.invalidateQueries({ queryKey: [`/api/notifications/${id}/documents`] });
                   }}
                   buttonClassName="w-full"
                 >
