@@ -105,7 +105,7 @@ export default function PublicWhatsApp() {
           <div className="flex items-center justify-center">
             <div className="flex items-center space-x-6">
               <img 
-                src="/rav-logo-new.png" 
+                src="/rav-fl-gv-logo.png" 
                 alt="RAV FL&GV Logo" 
                 className="h-16 w-auto"
               />

@@ -1,3 +1,4 @@
+
 import { useParams } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -5,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import MapComponent from "@/components/MapComponent";
 import { useMemo } from "react";
+
 export default function PublicNotification() {
   const { id } = useParams();
 
@@ -79,7 +81,6 @@ export default function PublicNotification() {
     );
   }
 
-
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'active': return 'bg-red-500';
@@ -106,8 +107,14 @@ export default function PublicNotification() {
     return filename.toLowerCase().endsWith('.pdf');
   };
 
+  const isImage = (filename: string) => {
+    const imageExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.webp'];
+    return imageExtensions.some(ext => filename.toLowerCase().endsWith(ext));
+  };
+
   return (
     <div className="min-h-screen bg-white">
+      {/* Header */}
       <div className="bg-white border-b-2 border-blue-600 py-6">
         <div className="container mx-auto px-4">
           <div className="flex items-center justify-center">
@@ -231,20 +238,12 @@ export default function PublicNotification() {
                         <div className="flex items-center space-x-4">
                           <div className={`p-3 rounded-lg ${
                             isPdf(doc.originalName || doc.name) ? 'bg-red-100 text-red-600' :
-                            (doc.originalName?.toLowerCase().endsWith('.jpg') || 
-                             doc.originalName?.toLowerCase().endsWith('.jpeg') || 
-                             doc.originalName?.toLowerCase().endsWith('.png') || 
-                             doc.originalName?.toLowerCase().endsWith('.gif') || 
-                             doc.originalName?.toLowerCase().endsWith('.webp')) ? 'bg-green-100 text-green-600' :
+                            isImage(doc.originalName || doc.name) ? 'bg-green-100 text-green-600' :
                             'bg-purple-100 text-purple-600'
                           }`}>
                             <i className={`fas ${
                               isPdf(doc.originalName || doc.name) ? 'fa-file-pdf' :
-                              (doc.originalName?.toLowerCase().endsWith('.jpg') || 
-                               doc.originalName?.toLowerCase().endsWith('.jpeg') || 
-                               doc.originalName?.toLowerCase().endsWith('.png') || 
-                               doc.originalName?.toLowerCase().endsWith('.gif') || 
-                               doc.originalName?.toLowerCase().endsWith('.webp')) ? 'fa-image' :
+                              isImage(doc.originalName || doc.name) ? 'fa-image' :
                               doc.originalName?.toLowerCase().endsWith('.doc') || doc.originalName?.toLowerCase().endsWith('.docx') ? 'fa-file-word' :
                               doc.originalName?.toLowerCase().endsWith('.xls') || doc.originalName?.toLowerCase().endsWith('.xlsx') ? 'fa-file-excel' :
                               doc.originalName?.toLowerCase().endsWith('.ppt') || doc.originalName?.toLowerCase().endsWith('.pptx') ? 'fa-file-powerpoint' :
@@ -258,23 +257,14 @@ export default function PublicNotification() {
                                 <span>Bestand: {doc.name} • </span>
                               )}
                               {isPdf(doc.originalName || doc.name) ? 'PDF Document' :
-                               (doc.originalName?.toLowerCase().endsWith('.jpg') || 
-                                doc.originalName?.toLowerCase().endsWith('.jpeg') || 
-                                doc.originalName?.toLowerCase().endsWith('.png') || 
-                                doc.originalName?.toLowerCase().endsWith('.gif') || 
-                                doc.originalName?.toLowerCase().endsWith('.webp')) ? 'Afbeelding' :
+                               isImage(doc.originalName || doc.name) ? 'Afbeelding' :
                                doc.originalName?.split('.').pop()?.toUpperCase() + ' Document' || 'Document'}
                               {doc.size && ` • ${Math.round(parseInt(doc.size) / 1024)} KB`}
                             </p>
                           </div>
                         </div>
                         <div className="flex items-center space-x-2">
-                          {(isPdf(doc.originalName || doc.name) || 
-                            doc.originalName?.toLowerCase().endsWith('.jpg') || 
-                            doc.originalName?.toLowerCase().endsWith('.jpeg') || 
-                            doc.originalName?.toLowerCase().endsWith('.png') || 
-                            doc.originalName?.toLowerCase().endsWith('.gif') || 
-                            doc.originalName?.toLowerCase().endsWith('.webp')) && (
+                          {(isPdf(doc.originalName || doc.name) || isImage(doc.originalName || doc.name)) && (
                             <Button
                               variant="outline"
                               size="sm"
@@ -289,12 +279,7 @@ export default function PublicNotification() {
                             variant="default"
                             size="sm"
                             onClick={() => {
-                              if (isPdf(doc.originalName || doc.name) || 
-                                  doc.originalName?.toLowerCase().endsWith('.jpg') || 
-                                  doc.originalName?.toLowerCase().endsWith('.jpeg') || 
-                                  doc.originalName?.toLowerCase().endsWith('.png') || 
-                                  doc.originalName?.toLowerCase().endsWith('.gif') || 
-                                  doc.originalName?.toLowerCase().endsWith('.webp')) {
+                              if (isPdf(doc.originalName || doc.name) || isImage(doc.originalName || doc.name)) {
                                 window.open(`/d/${doc.id}`, '_blank');
                               } else {
                                 const link = document.createElement('a');
@@ -306,20 +291,10 @@ export default function PublicNotification() {
                             className="flex items-center space-x-2 bg-blue-600 hover:bg-blue-700"
                           >
                             <i className={`fas ${
-                              isPdf(doc.originalName || doc.name) || 
-                              doc.originalName?.toLowerCase().endsWith('.jpg') || 
-                              doc.originalName?.toLowerCase().endsWith('.jpeg') || 
-                              doc.originalName?.toLowerCase().endsWith('.png') || 
-                              doc.originalName?.toLowerCase().endsWith('.gif') || 
-                              doc.originalName?.toLowerCase().endsWith('.webp') ? 'fa-eye' : 'fa-download'
+                              isPdf(doc.originalName || doc.name) || isImage(doc.originalName || doc.name) ? 'fa-eye' : 'fa-download'
                             }`}></i>
                             <span>{
-                              isPdf(doc.originalName || doc.name) || 
-                              doc.originalName?.toLowerCase().endsWith('.jpg') || 
-                              doc.originalName?.toLowerCase().endsWith('.jpeg') || 
-                              doc.originalName?.toLowerCase().endsWith('.png') || 
-                              doc.originalName?.toLowerCase().endsWith('.gif') || 
-                              doc.originalName?.toLowerCase().endsWith('.webp') ? 'Bekijken' : 'Download'
+                              isPdf(doc.originalName || doc.name) || isImage(doc.originalName || doc.name) ? 'Bekijken' : 'Download'
                             }</span>
                           </Button>
                         </div>
@@ -331,8 +306,9 @@ export default function PublicNotification() {
             )}
           </div>
 
-          {/* Sidebar with Larger Map */}
-          <div>
+          {/* Sidebar with Map and Actions */}
+          <div className="space-y-6">
+            {/* Map */}
             <Card className="sticky top-6">
               <CardHeader>
                 <CardTitle>Locatie op kaart</CardTitle>
@@ -365,7 +341,7 @@ export default function PublicNotification() {
             </Card>
 
             {/* WhatsApp Share */}
-            <Card className="mt-6">
+            <Card>
               <CardHeader>
                 <CardTitle className="text-sm flex items-center text-green-600">
                   <i className="fab fa-whatsapp mr-2"></i>
@@ -390,7 +366,7 @@ export default function PublicNotification() {
             </Card>
 
             {/* Quick Info */}
-            <Card className="mt-6">
+            <Card>
               <CardHeader>
                 <CardTitle className="text-sm">Melding informatie</CardTitle>
               </CardHeader>

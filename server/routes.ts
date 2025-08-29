@@ -108,8 +108,8 @@ export async function registerRoutes(app: Express) {
     }
   });
 
-  // Public endpoint to serve notification details
-  app.get('/public/notification/:id', async (req: Request, res: Response) => {
+  // Public API endpoint to get notification details
+  app.get('/api/public/notifications/:id', async (req: Request, res: Response) => {
     const id = req.params.id;
     try {
       const notification = await storage.getNotificationById(id);
@@ -118,41 +118,62 @@ export async function registerRoutes(app: Express) {
         return res.status(404).json({ message: 'Notification not found' });
       }
 
-      // Generate a simplified HTML response
-      const html = `
-        <!DOCTYPE html>
-        <html>
-        <head>
-          <title>${notification.title || 'Notification'}</title>
-          <meta name="viewport" content="width=device-width, initial-scale=1.0">
-          <style>
-            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; padding: 20px; line-height: 1.6; }
-            h1 { color: #333; }
-            p { color: #555; }
-            .details { margin-top: 20px; padding: 15px; background-color: #f9f9f9; border-radius: 8px; }
-            .label { font-weight: bold; color: #444; }
-          </style>
-        </head>
-        <body>
-          <h1>${notification.title || 'No Title'}</h1>
-          <p>${notification.description || 'No description available.'}</p>
-          <div class="details">
-            <p><span class="label">Location:</span> ${notification.location || 'N/A'}</p>
-            <p><span class="label">Start Date:</span> ${notification.startDate ? new Date(notification.startDate).toLocaleString() : 'N/A'}</p>
-            <p><span class="label">End Date:</span> ${notification.endDate ? new Date(notification.endDate).toLocaleString() : 'N/A'}</p>
-            <p><span class="label">Work Type:</span> ${notification.workType || 'N/A'}</p>
-            <p><span class="label">Status:</span> ${notification.status || 'N/A'}</p>
-            <p><span class="label">Emergency Services Access:</span> ${notification.emergencyServicesAccess || 'N/A'}</p>
-            ${notification.alternativeRoute ? `<p><span class="label">Alternative Route:</span> ${notification.alternativeRoute}</p>` : ''}
-            ${notification.specialNotes ? `<p><span class="label">Special Notes:</span> ${notification.specialNotes}</p>` : ''}
-          </div>
-        </body>
-        </html>
-      `;
-      res.send(html);
+      res.json(notification);
     } catch (error) {
-      console.error(`Error serving public notification with id ${id}:`, error);
-      res.status(500).json({ message: 'Failed to serve notification' });
+      console.error(`Error fetching public notification with id ${id}:`, error);
+      res.status(500).json({ message: 'Failed to fetch notification' });
+    }
+  });
+
+  // Public API endpoint to get notification documents
+  app.get('/api/public/notifications/:id/documents', async (req: Request, res: Response) => {
+    const id = req.params.id;
+    try {
+      const documents = await storage.getDocumentsByNotificationId(id);
+      res.json(documents);
+    } catch (error) {
+      console.error(`Error fetching documents for notification ${id}:`, error);
+      res.status(500).json({ message: 'Failed to fetch documents' });
+    }
+  });
+
+  // Public API endpoint to get WhatsApp message data
+  app.get('/api/public/notifications/:id/whatsapp', async (req: Request, res: Response) => {
+    const id = req.params.id;
+    try {
+      const notification = await storage.getNotificationById(id);
+
+      if (!notification) {
+        return res.status(404).json({ message: 'Notification not found' });
+      }
+
+      const documents = await storage.getDocumentsByNotificationId(id);
+      const baseUrl = `${req.protocol}://${req.get('host')}`;
+
+      const message = `🚨 ${notification.title || 'Urgent Notification'} 🚨
+
+Details: ${notification.description || 'See details via the app.'}
+Locatie: ${notification.location || 'N/A'}
+${notification.startDate ? `Start: ${new Date(notification.startDate).toLocaleDateString('nl-NL')}\n` : ''}
+${notification.endDate ? `Eind: ${new Date(notification.endDate).toLocaleDateString('nl-NL')}\n` : ''}
+Type werkzaamheden: ${notification.workType || 'N/A'}
+Status: ${notification.status || 'N/A'}
+Hulpdiensten: ${notification.emergencyServicesAccess || 'N/A'}
+
+Meer info: ${baseUrl}/public/notification/${notification.id}
+${documents.length > 0 ? `\nDocumenten (${documents.length}): ${documents.map(doc => `${baseUrl}/d/${doc.id}`).join('\n')}\n` : ''}
+      `;
+
+      res.json({
+        notification,
+        documents,
+        message,
+        whatsappUrl: `whatsapp://send?text=${encodeURIComponent(message)}`,
+        publicUrl: `${baseUrl}/public/notification/${notification.id}`
+      });
+    } catch (error) {
+      console.error(`Error generating WhatsApp message for id ${id}:`, error);
+      res.status(500).json({ message: 'Failed to generate WhatsApp message' });
     }
   });
 
