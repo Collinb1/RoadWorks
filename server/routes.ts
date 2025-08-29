@@ -744,13 +744,17 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
         return res.status(404).json({ message: 'Notification not found' });
       }
 
+      // Normalize the object path from the upload URL
+      const objectStorageService = new ObjectStorageService();
+      const normalizedPath = objectStorageService.normalizeObjectEntityPath(uploadURL);
+
       // Create document record
       const document = await storage.createDocument({
         notificationId: id,
         name: fileName,
         originalName: fileName,
         size: fileSize?.toString() || null,
-        objectPath: uploadURL,
+        objectPath: normalizedPath,
         uploadedById: null
       });
 

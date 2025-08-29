@@ -331,12 +331,28 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async createDocument(document: InsertDocument): Promise<Document> {
-    const [created] = await getDb()
+  // Create a new document
+  async createDocument(documentData: {
+    notificationId: string;
+    name: string;
+    originalName: string;
+    size?: string | null;
+    objectPath: string;
+    uploadedById: string | null;
+  }): Promise<Document> {
+    const [newDocument] = await getDb()
       .insert(documents)
-      .values(document)
+      .values({
+        notificationId: documentData.notificationId,
+        name: documentData.name,
+        originalName: documentData.originalName,
+        size: documentData.size,
+        objectPath: documentData.objectPath,
+        uploadedById: documentData.uploadedById,
+      })
       .returning();
-    return created;
+
+    return newDocument;
   }
 
   async getDocumentsByNotificationId(notificationId: string): Promise<Document[]> {
@@ -433,7 +449,7 @@ export class DatabaseStorage implements IStorage {
     return created;
   }
 
-  async getMarkersByNotificationId(notificationId: string): Promise<Marker[]> {
+  async getMarkersByNotificationId(notificationId: string): Promise<Marker[]>{
     return await getDb()
       .select()
       .from(markers)

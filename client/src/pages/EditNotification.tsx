@@ -84,6 +84,11 @@ export default function EditNotification() {
     queryKey: ["/api/work-type-categories"],
   });
 
+  const { data: documents = [] } = useQuery({
+    queryKey: [`/api/notifications/${id}/documents`],
+    enabled: !!id,
+  });
+
   if (isLoading) {
     return (
       <Layout>
@@ -578,22 +583,39 @@ export default function EditNotification() {
                     console.log("Files uploaded:", result);
                     
                     // Attach each uploaded file to the notification
+                    const attachResults = [];
                     for (const file of result.successful) {
                       try {
-                        await apiRequest("POST", `/api/notifications/${id}/documents`, {
+                        const response = await apiRequest("POST", `/api/notifications/${id}/documents`, {
                           uploadURL: file.uploadURL,
                           fileName: file.fileName,
                           fileSize: file.fileSize
                         });
+                        attachResults.push({ success: true, fileName: file.fileName });
                       } catch (error) {
                         console.error("Error attaching document:", error);
+                        attachResults.push({ success: false, fileName: file.fileName, error });
                       }
                     }
                     
-                    toast({
-                      title: "Documenten geüpload",
-                      description: `${result.successful.length} bestand(en) succesvol geüpload en gekoppeld`,
-                    });
+                    const successCount = attachResults.filter(r => r.success).length;
+                    const failureCount = attachResults.filter(r => !r.success).length;
+                    
+                    if (successCount > 0) {
+                      toast({
+                        title: "Documenten geüpload",
+                        description: `${successCount} bestand(en) succesvol geüpload en gekoppeld`,
+                      });
+                    }
+                    
+                    if (failureCount > 0) {
+                      toast({
+                        title: "Fout bij koppelen",
+                        description: `${failureCount} bestand(en) geüpload maar niet gekoppeld`,
+                        variant: "destructive",
+                      });
+                    }
+                    
                     // Refresh the page to show updated documents
                     queryClient.invalidateQueries({ queryKey: [`/api/notifications/${id}`] });
                     queryClient.invalidateQueries({ queryKey: [`/api/notifications/${id}/documents`] });
@@ -611,6 +633,25 @@ export default function EditNotification() {
                   <p>• Maximum bestandsgrootte: 10MB per bestand</p>
                   <p>• Toegestane formaten: PDF, Word, Excel, PowerPoint, afbeeldingen</p>
                 </div>
+                
+                {documents && documents.length > 0 && (
+                  <div className="mt-4">
+                    <h4 className="font-medium mb-2">Gekoppelde documenten:</h4>
+                    <div className="space-y-2">
+                      {documents.map((doc: any) => (
+                        <div key={doc.id} className="flex items-center justify-between p-2 bg-muted/50 rounded">
+                          <div className="flex items-center space-x-2">
+                            <i className="fas fa-file-alt text-muted-foreground"></i>
+                            <span className="text-sm">{doc.originalName || doc.name}</span>
+                          </div>
+                          <div className="text-xs text-muted-foreground">
+                            {doc.size && `${Math.round(parseInt(doc.size) / 1024)} KB`}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </CardContent>
             </Card>
 
