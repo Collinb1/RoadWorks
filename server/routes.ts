@@ -2,6 +2,7 @@ import type { Express, Request, Response } from "express";
 import { storage } from "./storage";
 import { insertNotificationSchema } from "@shared/schema";
 import { z } from "zod";
+import { ObjectStorageService } from "./objectStorage";
 
 export async function registerRoutes(app: Express) {
   // API Endpoint to get all notifications
@@ -704,6 +705,25 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
     } catch (error) {
       console.error('Error updating expired notifications:', error);
       res.status(500).json({ message: 'Failed to update expired notifications' });
+    }
+  });
+
+  // Object storage upload endpoint
+  app.post('/api/objects/upload', async (req: Request, res: Response) => {
+    try {
+      const objectStorageService = new ObjectStorageService();
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      
+      res.json({
+        uploadURL,
+        method: 'PUT'
+      });
+    } catch (error) {
+      console.error('Error generating upload URL:', error);
+      res.status(500).json({ 
+        error: 'Failed to generate upload URL',
+        message: error instanceof Error ? error.message : 'Unknown error'
+      });
     }
   });
 

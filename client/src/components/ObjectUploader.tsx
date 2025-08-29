@@ -1,7 +1,7 @@
-import { useState, useRef } from "react";
+
+import { useState, useRef, useCallback } from "react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { Upload } from "lucide-react";
 
 interface ObjectUploaderProps {
   maxNumberOfFiles?: number;
@@ -15,34 +15,6 @@ interface ObjectUploaderProps {
   children: ReactNode;
 }
 
-/**
- * A file upload component that renders as a button and provides a modal interface for
- * file management.
- * 
- * Features:
- * - Renders as a customizable button that opens a file upload modal
- * - Provides a modal interface for:
- *   - File selection
- *   - File preview
- *   - Upload progress tracking
- *   - Upload status display
- * 
- * The component uses Uppy under the hood to handle all file upload functionality.
- * All file management features are automatically handled by the Uppy dashboard modal.
- * 
- * @param props - Component props
- * @param props.maxNumberOfFiles - Maximum number of files allowed to be uploaded
- *   (default: 1)
- * @param props.maxFileSize - Maximum file size in bytes (default: 10MB)
- * @param props.onGetUploadParameters - Function to get upload parameters (method and URL).
- *   Typically used to fetch a presigned URL from the backend server for direct-to-S3
- *   uploads.
- * @param props.onComplete - Callback function called when upload is complete. Typically
- *   used to make post-upload API calls to update server state and set object ACL
- *   policies.
- * @param props.buttonClassName - Optional CSS class name for the button
- * @param props.children - Content to be rendered inside the button
- */
 export function ObjectUploader({
   maxNumberOfFiles = 1,
   maxFileSize = 10485760, // 10MB default
@@ -53,25 +25,32 @@ export function ObjectUploader({
 }: ObjectUploaderProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
-  const [selectedFiles, setSelectedFiles] = useState<FileList | null>(null);
+  const [uploadStatus, setUploadStatus] = useState<string>("");
 
-  const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const resetInput = useCallback(() => {
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  }, []);
+
+  const handleFileSelect = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = event.target.files;
     if (!files || files.length === 0) {
-      setSelectedFiles(null);
+      setUploadStatus("");
       return;
     }
 
-    setSelectedFiles(files);
     setIsUploading(true);
+    setUploadStatus("Uploading...");
     
     try {
       const filesToUpload = Array.from(files).slice(0, maxNumberOfFiles);
-      const successful = [];
-      const failed = [];
+      const successful: Array<{ uploadURL: string; fileName: string; fileSize: number }> = [];
+      const failed: Array<{ fileName: string; error: string }> = [];
 
       for (const file of filesToUpload) {
         try {
+          // Validate file size
           if (file.size > maxFileSize) {
             failed.push({
               fileName: file.name,
@@ -80,13 +59,15 @@ export function ObjectUploader({
             continue;
           }
 
+          // Get upload URL
           const { url } = await onGetUploadParameters();
           
+          // Upload file
           const response = await fetch(url, {
             method: 'PUT',
             body: file,
             headers: {
-              'Content-Type': file.type,
+              'Content-Type': file.type || 'application/octet-stream',
             },
           });
 
@@ -97,43 +78,66 @@ export function ObjectUploader({
               fileSize: file.size
             });
           } else {
+            const errorText = await response.text().catch(() => 'Unknown error');
             failed.push({
               fileName: file.name,
-              error: `Upload failed: ${response.status} ${response.statusText}`
+              error: `Upload failed: ${response.status} ${response.statusText} - ${errorText}`
             });
           }
         } catch (fileError) {
           console.error(`Upload error for ${file.name}:`, fileError);
           failed.push({
             fileName: file.name,
-            error: fileError instanceof Error ? fileError.message : 'Unknown error'
+            error: fileError instanceof Error ? fileError.message : 'Unknown upload error'
           });
         }
       }
 
+      // Report results
       if (successful.length > 0) {
         onComplete?.({ successful });
+        setUploadStatus(`${successful.length} bestand(en) succesvol geüpload`);
       }
 
       if (failed.length > 0) {
-        console.warn('Some files failed to upload:', failed);
-        alert(`${failed.length} bestand(en) konden niet worden geüpload. Controleer de console voor details.`);
+        console.warn('Upload failures:', failed);
+        const errorMessage = `${failed.length} bestand(en) niet geüpload: ${failed.map(f => f.error).join(', ')}`;
+        setUploadStatus(errorMessage);
+        
+        // Show alert for failed uploads
+        setTimeout(() => {
+          alert(`Sommige bestanden konden niet worden geüpload:\n${failed.map(f => `${f.fileName}: ${f.error}`).join('\n')}`);
+        }, 100);
+      }
+
+      if (successful.length === 0 && failed.length === 0) {
+        setUploadStatus("Geen bestanden geselecteerd");
       }
 
     } catch (error) {
-      console.error('Upload error:', error);
-      alert('Upload mislukt: ' + (error instanceof Error ? error.message : 'Onbekende fout'));
+      console.error('Upload process error:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Onbekende fout bij uploaden';
+      setUploadStatus(`Upload mislukt: ${errorMessage}`);
+      alert(`Upload mislukt: ${errorMessage}`);
     } finally {
       setIsUploading(false);
-      setSelectedFiles(null);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
+      resetInput();
+      
+      // Clear status after 5 seconds
+      setTimeout(() => {
+        setUploadStatus("");
+      }, 5000);
     }
-  };
+  }, [maxNumberOfFiles, maxFileSize, onGetUploadParameters, onComplete, resetInput]);
+
+  const handleButtonClick = useCallback(() => {
+    if (!isUploading && fileInputRef.current) {
+      fileInputRef.current.click();
+    }
+  }, [isUploading]);
 
   return (
-    <div>
+    <div className="space-y-2">
       <input
         type="file"
         ref={fileInputRef}
@@ -142,23 +146,27 @@ export function ObjectUploader({
         accept="*/*"
         multiple={maxNumberOfFiles > 1}
       />
+      
       <Button 
-        onClick={() => fileInputRef.current?.click()} 
+        onClick={handleButtonClick}
         className={buttonClassName}
         disabled={isUploading}
         data-testid="button-upload"
       >
         {isUploading ? (
-          <>Uploading...</>
+          <div className="flex items-center">
+            <i className="fas fa-spinner fa-spin mr-2"></i>
+            Uploading...
+          </div>
         ) : (
           <>{children}</>
         )}
       </Button>
       
-      {selectedFiles && selectedFiles.length > 0 && (
-        <div className="mt-2 text-sm text-muted-foreground">
-          <i className="fas fa-file mr-1"></i>
-          Geselecteerd: {Array.from(selectedFiles).map(file => file.name).join(', ')}
+      {uploadStatus && (
+        <div className={`text-sm ${uploadStatus.includes('succesvol') ? 'text-green-600' : 'text-red-600'}`}>
+          <i className={`fas ${uploadStatus.includes('succesvol') ? 'fa-check-circle' : 'fa-exclamation-circle'} mr-1`}></i>
+          {uploadStatus}
         </div>
       )}
     </div>
