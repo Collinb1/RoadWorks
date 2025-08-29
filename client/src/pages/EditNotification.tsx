@@ -69,9 +69,51 @@ export default function EditNotification() {
     },
   });
 
-  const { data: notification, isLoading, error } = useQuery<Notification>({
+  const { data: notification, isLoading, error } = useQuery({
     queryKey: [`/api/notifications/${id}`],
+    queryFn: async () => {
+      const response = await fetch(`/api/notifications/${id}`);
+      if (!response.ok) {
+        throw new Error('Notification not found');
+      }
+      return response.json();
+    },
   });
+
+  const { data: workTypes = [] } = useQuery<WorkTypeCategory[]>({
+    queryKey: ["/api/work-type-categories"],
+  });
+
+  if (isLoading) {
+    return (
+      <Layout>
+        <div className="max-w-4xl mx-auto py-6 px-4">
+          <div className="text-center">Melding laden...</div>
+        </div>
+      </Layout>
+    );
+  }
+
+  if (error || !notification) {
+    return (
+      <Layout>
+        <div className="max-w-4xl mx-auto py-6 px-4">
+          <Card>
+            <CardContent className="py-8 text-center">
+              <i className="fas fa-exclamation-triangle text-4xl text-yellow-500 mb-4"></i>
+              <h2 className="text-xl font-semibold mb-2">Melding niet gevonden</h2>
+              <p className="text-gray-600 mb-4">
+                De melding die u zoekt bestaat niet of is mogelijk verwijderd.
+              </p>
+              <Button onClick={() => setLocation('/notifications')}>
+                Terug naar overzicht
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      </Layout>
+    );
+  }
 
   const form = useForm<z.infer<typeof notificationSchema>>({
     resolver: zodResolver(notificationSchema),
@@ -188,41 +230,6 @@ export default function EditNotification() {
     form.setValue("latitude", coordinates.lat.toString());
     form.setValue("longitude", coordinates.lng.toString());
   };
-
-  if (isLoading) {
-    return (
-      <Layout>
-        <div className="max-w-4xl mx-auto py-6 px-4">
-          <div className="text-center">Melding laden...</div>
-        </div>
-      </Layout>
-    );
-  }
-
-  if (error || !notification) {
-    return (
-      <Layout>
-        <div className="max-w-4xl mx-auto py-6 px-4">
-          <Card>
-            <CardContent className="py-8 text-center">
-              <i className="fas fa-exclamation-triangle text-4xl text-yellow-500 mb-4"></i>
-              <h2 className="text-xl font-semibold mb-2">Melding niet gevonden</h2>
-              <p className="text-gray-600 mb-4">
-                De melding die u zoekt bestaat niet of is mogelijk verwijderd.
-              </p>
-              <Button onClick={() => setLocation('/notifications')}>
-                Terug naar overzicht
-              </Button>
-            </CardContent>
-          </Card>
-        </div>
-      </Layout>
-    );
-  }
-
-  const { data: workTypes = [] } = useQuery<WorkTypeCategory[]>({
-    queryKey: ["/api/work-type-categories"],
-  });
 
   const statusOptions = [
     { value: "active", label: "Actief" },
