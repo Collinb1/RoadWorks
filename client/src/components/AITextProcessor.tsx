@@ -18,6 +18,78 @@ export default function AITextProcessor() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  const previewFileMutation = useMutation({
+    mutationFn: async (file: File) => {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const response = await fetch('/api/ai/preview-file', {
+        method: 'POST',
+        body: formData,
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ message: 'Unknown error' }));
+        throw new Error(errorData.message || `HTTP ${response.status}: Failed to preview file`);
+      }
+
+      const data = await response.json();
+
+      if (data.skipped === true || data.success === false) {
+        throw new Error(data.message || "Bestand bevat geen informatie over wegwerkzaamheden");
+      }
+
+      if (data.success && data.data) {
+        return data;
+      }
+
+      throw new Error(data.message || "Onverwachte response van server");
+    },
+    onSuccess: (data) => {
+      setPreviewData(data.data);
+      setOriginalText(data.extractedText || "Tekst geëxtraheerd uit bestand");
+      setPreviewMode(true);
+    },
+    onError: (error) => {
+      console.error("File preview error:", error);
+
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Niet geautoriseerd",
+          description: "Je bent uitgelogd. Opnieuw inloggen...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+
+      const errorMessage = error instanceof Error ? error.message : String(error);
+
+      if (errorMessage.includes('quota') || errorMessage.includes('429')) {
+        toast({
+          title: "AI Quota Overschreden",
+          description: "OpenAI quota is overschreden. Stel een geldige API key in via Secrets of probeer later opnieuw.",
+          variant: "destructive",
+        });
+      } else if (errorMessage.includes('skipped') || errorMessage.includes('geen informatie') || errorMessage.includes('niet relevant')) {
+        toast({
+          title: "Bestand niet relevant",
+          description: "Het bestand bevat geen informatie over wegwerkzaamheden met wegafsluitingen.",
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Fout bij preview",
+          description: "Kon bestand niet preview met AI: " + errorMessage,
+          variant: "destructive",
+        });
+      }
+    },
+  });
+
   const previewTextMutation = useMutation({
     mutationFn: async (text: string) => {
       const response = await apiRequest("POST", "/api/ai/preview-text", { text });
@@ -255,13 +327,15 @@ export default function AITextProcessor() {
       }
       previewTextMutation.mutate(inputText.trim());
     } else {
-      // For file mode, we don't have a separate preview for files yet
-      // Show a message that file preview is not available
-      toast({
-        title: "Preview niet beschikbaar",
-        description: "Preview functie is alleen beschikbaar voor tekst. Bestanden worden direct verwerkt.",
-        variant: "default",
-      });
+      if (!selectedFile) {
+        toast({
+          title: "Geen bestand",
+          description: "Selecteer eerst een bestand om te previewen",
+          variant: "destructive",
+        });
+        return;
+      }
+      previewFileMutation.mutate(selectedFile);
     }
   };
 
@@ -366,11 +440,12 @@ export default function AITextProcessor() {
     setSelectedFile(file);
   };
 
-  const isProcessing = processTextMutation.isPending || processFileMutation.isPending || previewTextMutation.isPending || saveNotificationMutation.isPending;
+  const isProcessing = processTextMutation.isPending || processFileMutation.isPending || previewTextMutation.isPending || previewFileMutation.isPending || saveNotificationMutation.isPending;
   const canProcess = processingMode === 'text'
     ? inputText.trim().length > 10 && !isProcessing
     : selectedFile && !isProcessing;
-  const canPreview = processingMode === 'text' && inputText.trim().length > 10 && !isProcessing;
+  const canPreview = (processingMode === 'text' && inputText.trim().length > 10 && !isProcessing) || 
+                    (processingMode === 'file' && selectedFile && !isProcessing);
 
   const formatDateTime = (date: Date | string | null | undefined) => {
     if (!date) {
@@ -650,7 +725,7 @@ export default function AITextProcessor() {
               className="flex-1 bg-blue-500 hover:bg-blue-600 text-white"
               data-testid="button-preview-ai"
             >
-              {previewTextMutation.isPending ? (
+              {(previewTextMutation.isPending || previewFileMutation.isPending) ? (
                 <>
                   <i className="fas fa-spinner fa-spin mr-2"></i>
                   AI analyseert...
@@ -658,7 +733,7 @@ export default function AITextProcessor() {
               ) : (
                 <>
                   <i className="fas fa-eye mr-2"></i>
-                  {processingMode === 'text' ? 'Preview met AI' : 'Preview (alleen tekst)'}
+                  Preview met AI
                 </>
               )}
             </Button>

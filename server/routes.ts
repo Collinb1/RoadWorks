@@ -423,6 +423,64 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
     }
   });
 
+  // AI file preview endpoint
+  app.post('/api/ai/preview-file', upload.single('file'), async (req: Request & { file?: any }, res: Response) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({
+          success: false,
+          message: 'Bestand is vereist'
+        });
+      }
+
+      const aiService = await import('./aiService');
+
+      // Extract text from file
+      const extractedText = await aiService.default.extractTextFromFile(req.file.path, req.file.originalname);
+
+      // Process the extracted text for preview (don't save)
+      const result = await aiService.default.previewText(extractedText);
+
+      if (!result) {
+        return res.json({
+          success: false,
+          skipped: true,
+          message: 'Bestand bevat geen informatie over wegwerkzaamheden met wegafsluitingen'
+        });
+      }
+
+      res.json({
+        success: true,
+        data: result,
+        extractedText: extractedText.substring(0, 500) + (extractedText.length > 500 ? '...' : '')
+      });
+    } catch (error) {
+      console.error('AI preview file error:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Onbekende fout';
+
+      if (errorMessage.includes('quota') || errorMessage.includes('429')) {
+        return res.status(429).json({
+          success: false,
+          message: 'OpenAI quota overschreden'
+        });
+      }
+
+      res.status(500).json({
+        success: false,
+        message: errorMessage
+      });
+    } finally {
+      // Always clean up temporary file
+      if (req.file?.path) {
+        try {
+          await fs.promises.unlink(req.file.path);
+        } catch (unlinkError) {
+          console.error('Failed to delete temporary file in preview finally:', unlinkError);
+        }
+      }
+    }
+  });
+
   // AI file processing endpoint  
   app.post('/api/ai/process-file', upload.single('file'), async (req: Request & { file?: any }, res: Response) => {
     try {
