@@ -5,6 +5,36 @@ import { z } from "zod";
 import { ObjectStorageService } from "./objectStorage";
 import { randomUUID } from "crypto";
 import * as fs from 'fs'; // Import the fs module
+import multer from 'multer';
+
+// Configure multer for file uploads
+const upload = multer({
+  dest: 'uploads/', // Temporary directory for uploaded files
+  limits: {
+    fileSize: 10 * 1024 * 1024, // 10MB limit
+  },
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = [
+      'application/pdf',
+      'text/plain',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'application/msword',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'application/vnd.ms-excel',
+      'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      'application/vnd.ms-powerpoint'
+    ];
+
+    const fileExtension = file.originalname.toLowerCase().split('.').pop();
+    const allowedExtensions = ['pdf', 'txt', 'docx', 'doc', 'xlsx', 'xls', 'pptx', 'ppt'];
+
+    if (allowedTypes.includes(file.mimetype) || allowedExtensions.includes(fileExtension || '')) {
+      cb(null, true);
+    } else {
+      cb(new Error(`Bestandstype '${fileExtension}' wordt niet ondersteund`));
+    }
+  }
+});
 
 export async function registerRoutes(app: Express) {
   // API Endpoint to get all notifications
@@ -392,7 +422,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
   });
 
   // AI file processing endpoint  
-  app.post('/api/ai/process-file', async (req: Request & { file?: any }, res: Response) => {
+  app.post('/api/ai/process-file', upload.single('file'), async (req: Request & { file?: any }, res: Response) => {
     try {
       if (!req.file) {
         return res.status(400).json({
