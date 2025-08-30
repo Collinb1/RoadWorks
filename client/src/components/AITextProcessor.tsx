@@ -320,7 +320,7 @@ export default function AITextProcessor() {
       if (!inputText.trim()) {
         toast({
           title: "Geen tekst",
-          description: "Voer eerst tekst in om te verwerken",
+          description: "Voer eerst tekst in voor preview",
           variant: "destructive",
         });
         return;
@@ -330,7 +330,7 @@ export default function AITextProcessor() {
       if (!selectedFile) {
         toast({
           title: "Geen bestand",
-          description: "Selecteer eerst een bestand om te previewen",
+          description: "Selecteer eerst een bestand voor preview",
           variant: "destructive",
         });
         return;
