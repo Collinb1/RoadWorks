@@ -513,7 +513,7 @@ export default function AITextProcessor() {
               </div>
               <div>
                 <label className="text-sm font-medium text-muted-foreground">Startdatum</label>
-                <p className="mt-1">
+                <p className="mt-1 font-bold">
                   {previewData.startDate && previewData.startDate !== 'null' && typeof previewData.startDate === 'string' ? (
                     (() => {
                       const dateObj = new Date(previewData.startDate);
