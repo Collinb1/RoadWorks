@@ -6,7 +6,7 @@ import { createRequire } from "module";
 // Geocoding service for address resolution
 class GeocodingService {
   private static readonly BASE_URL = 'https://nominatim.openstreetmap.org';
-  
+
   static async geocodeAddress(address: string, countryCode: string = 'NL'): Promise<{lat: number; lng: number} | null> {
     try {
       const params = new URLSearchParams({
@@ -28,7 +28,7 @@ class GeocodingService {
       }
 
       const results = await response.json();
-      
+
       if (!results || results.length === 0) {
         return null;
       }
@@ -162,10 +162,10 @@ Geef alleen het JSON object terug zonder extra tekst.`;
 
       // Clean and parse the response
       let cleanedContent = content.replace(/```json\n?|\n?```/g, '').trim();
-      
+
       // Remove any markdown formatting that might be present
       cleanedContent = cleanedContent.replace(/^```\w*\n?|\n?```$/g, '').trim();
-      
+
       let parsedData;
       try {
         parsedData = JSON.parse(cleanedContent);
@@ -173,7 +173,7 @@ Geef alleen het JSON object terug zonder extra tekst.`;
       } catch (parseError) {
         console.error('JSON parsing failed. Raw content:', cleanedContent);
         console.error('Parse error:', parseError);
-        
+
         // Try to extract JSON from the content using regex
         const jsonMatch = cleanedContent.match(/\{[\s\S]*\}/);
         if (jsonMatch) {
@@ -216,7 +216,7 @@ Geef alleen het JSON object terug zonder extra tekst.`;
           // If only date is provided, create date at noon to avoid timezone issues
           startDate = new Date(dateStr + 'T12:00:00');
         }
-        
+
         if (parsedData.startTime) {
           const [hours, minutes] = parsedData.startTime.split(':').map(Number);
           if (!isNaN(hours) && !isNaN(minutes)) {
@@ -239,7 +239,7 @@ Geef alleen het JSON object terug zonder extra tekst.`;
           // If only date is provided, create date at noon to avoid timezone issues
           endDate = new Date(dateStr + 'T12:00:00');
         }
-        
+
         if (parsedData.endTime) {
           const [hours, minutes] = parsedData.endTime.split(':').map(Number);
           if (!isNaN(hours) && !isNaN(minutes)) {
@@ -319,23 +319,23 @@ ${text}
       }
 
       let cleanedContent = content.replace(/```json\n?|\n?```/g, '').trim();
-      
+
       // Remove any markdown formatting
       cleanedContent = cleanedContent.replace(/^```\w*\n?|\n?```$/g, '').trim();
-      
+
       try {
         const result = JSON.parse(cleanedContent);
-        
+
         // Als er wegafsluitingen zijn, accepteren we het ongeacht de reden
         if (result.hasRoadClosure) {
           result.isRoadWorkRelated = true;
         }
-        
+
         return result;
       } catch (parseError) {
         console.error('Validation JSON parsing failed. Raw content:', cleanedContent);
         console.error('Parse error:', parseError);
-        
+
         // Try to extract JSON from the content
         const jsonMatch = cleanedContent.match(/\{[\s\S]*\}/);
         if (jsonMatch) {
@@ -349,7 +349,7 @@ ${text}
             console.error('Extraction parsing also failed:', extractError);
           }
         }
-        
+
         // Return default validation if parsing fails
         return {
           isRoadWorkRelated: true,
@@ -421,7 +421,11 @@ ${text}
     };
   }
 
-  // ... rest of the methods for email processing etc would go here
+  async previewText(text: string): Promise<Omit<InsertNotification, 'createdById'> | null> {
+    // Use the same logic as processText but don't save - just return the structured data
+    console.log('previewText called with text length:', text.length);
+    return this.processEmailText(text);
+  }
 }
 
 export default new AIService();

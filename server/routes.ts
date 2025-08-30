@@ -439,7 +439,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
       const extractedText = await aiService.default.extractTextFromFile(req.file.path, req.file.originalname);
 
       // Process the extracted text for preview (don't save)
-      const result = await aiService.default.previewText(extractedText);
+      const result = await aiService.default.processText(extractedText);
 
       if (!result) {
         return res.json({
@@ -462,6 +462,13 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
         return res.status(429).json({
           success: false,
           message: 'OpenAI quota overschreden'
+        });
+      }
+
+      if (errorMessage.includes('not a function')) {
+        return res.status(500).json({
+          success: false,
+          message: 'AI service configuration error - probeer het opnieuw'
         });
       }
 
