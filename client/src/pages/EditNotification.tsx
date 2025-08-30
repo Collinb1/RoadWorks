@@ -158,6 +158,11 @@ export default function EditNotification() {
         status: notification.status || "active",
       });
 
+      // Explicitly set the workType after reset to ensure it's selected
+      if (notification.workType) {
+        form.setValue("workType", notification.workType);
+      }
+
       if (notification.latitude && notification.longitude) {
         setSelectedCoordinates({
           lat: parseFloat(notification.latitude),
@@ -165,7 +170,7 @@ export default function EditNotification() {
         });
       }
     }
-  }, [notification, form]);
+  }, [notification, form, workTypes]);
 
   const updateNotificationMutation = useMutation({
     mutationFn: async (data: z.infer<typeof notificationSchema>) => {
