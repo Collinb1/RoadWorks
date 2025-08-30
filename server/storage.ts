@@ -160,6 +160,36 @@ export class DatabaseStorage implements IStorage {
     await getDb().delete(notifications).where(eq(notifications.id, id));
   }
 
+  async getNotificationsByStatus(status: string): Promise<Notification[]> {
+    return await getDb()
+      .select()
+      .from(notifications)
+      .where(eq(notifications.status, status))
+      .orderBy(desc(notifications.createdAt));
+  }
+
+  async getCompletedNotificationsInRange(startDate: Date, endDate: Date): Promise<Notification[]> {
+    return await getDb()
+      .select()
+      .from(notifications)
+      .where(
+        and(
+          eq(notifications.status, 'completed'),
+          gte(notifications.updatedAt, startDate),
+          lt(notifications.updatedAt, endDate)
+        )
+      )
+      .orderBy(desc(notifications.updatedAt));
+  }
+
+  async getTotalDocumentsCount(): Promise<number> {
+    const result = await getDb()
+      .select({ count: count() })
+      .from(documents);
+    
+    return result[0]?.count || 0;
+  }
+
   async getNotificationStats(userId?: string): Promise<{
     activeWorks: number;
     pendingReview: number;
