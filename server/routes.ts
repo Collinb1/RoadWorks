@@ -339,11 +339,13 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
         });
       }
 
-      // Ensure dates are proper Date objects, not strings
+      // Ensure dates are proper Date objects and coordinates are strings
       const processedResult = {
         ...result,
         startDate: result.startDate instanceof Date ? result.startDate : new Date(result.startDate),
         endDate: result.endDate instanceof Date ? result.endDate : new Date(result.endDate),
+        latitude: result.latitude ? String(result.latitude) : null,
+        longitude: result.longitude ? String(result.longitude) : null,
         createdById: null // Use null as creator for AI generated notifications
       };
 
@@ -447,11 +449,15 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
         });
       }
 
-      // Save the notification directly
-      const validatedData = insertNotificationSchema.parse({
+      // Save the notification directly - ensure coordinates are strings if present
+      const processedResult = {
         ...result,
+        latitude: result.latitude ? String(result.latitude) : null,
+        longitude: result.longitude ? String(result.longitude) : null,
         createdById: 'system'
-      });
+      };
+
+      const validatedData = insertNotificationSchema.parse(processedResult);
 
       const newNotification = await storage.createNotification(validatedData);
 
