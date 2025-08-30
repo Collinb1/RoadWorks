@@ -484,11 +484,6 @@ export default function AITextProcessor() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
-          <div className="bg-muted/30 p-4 rounded-lg">
-            <h3 className="text-sm font-medium mb-2">Originele tekst:</h3>
-            <p className="text-xs text-muted-foreground max-h-20 overflow-y-auto">{originalText}</p>
-          </div>
-
           <div className="grid gap-4">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <div>
