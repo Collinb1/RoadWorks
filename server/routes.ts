@@ -807,7 +807,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
       const documents = await storage.getDocumentsByNotificationId(id);
       res.json(documents);
     } catch (error) {
-      console.error(`Error fetching documents for notification ${id}:`, error);
+      console.error(`Error fetching documents for notification ${req.params.id}:`, error);
       res.status(500).json({ message: 'Failed to fetch documents' });
     }
   });

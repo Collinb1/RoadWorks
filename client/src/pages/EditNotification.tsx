@@ -17,7 +17,7 @@ import { apiRequest } from "@/lib/queryClient";
 import MapComponent from "@/components/MapComponent";
 import GeocodingService from "@/lib/geocoding";
 import { ObjectUploader } from "@/components/ObjectUploader";
-import GoogleCalendarManager from "@/components/GoogleCalendarManager";
+// import GoogleCalendarManager from "@/components/GoogleCalendarManager"; // Component not available
 import type { Notification, Document, WorkTypeCategory } from "@shared/schema";
 import {
   Dialog,
@@ -69,6 +69,25 @@ export default function EditNotification() {
     },
   });
 
+  // Main form - moved before queries to ensure hook order consistency
+  const form = useForm<z.infer<typeof notificationSchema>>({
+    resolver: zodResolver(notificationSchema),
+    defaultValues: {
+      title: "",
+      description: "",
+      location: "",
+      startDate: "",
+      endDate: "",
+      workType: "",
+      alternativeRoute: "",
+      specialNotes: "",
+      emergencyServicesAccess: "",
+      latitude: "",
+      longitude: "",
+      status: "active",
+    },
+  });
+
   const { data: notification, isLoading, error } = useQuery({
     queryKey: [`/api/notifications/${id}`],
     queryFn: async () => {
@@ -84,7 +103,7 @@ export default function EditNotification() {
     queryKey: ["/api/work-type-categories"],
   });
 
-  const { data: documents = [] } = useQuery({
+  const { data: documents = [] } = useQuery<Document[]>({
     queryKey: [`/api/notifications/${id}/documents`],
     enabled: !!id,
   });
@@ -119,24 +138,6 @@ export default function EditNotification() {
       </Layout>
     );
   }
-
-  const form = useForm<z.infer<typeof notificationSchema>>({
-    resolver: zodResolver(notificationSchema),
-    defaultValues: {
-      title: "",
-      description: "",
-      location: "",
-      startDate: "",
-      endDate: "",
-      workType: "",
-      alternativeRoute: "",
-      specialNotes: "",
-      emergencyServicesAccess: "",
-      latitude: "",
-      longitude: "",
-      status: "active",
-    },
-  });
 
   useEffect(() => {
     if (notification) {
@@ -643,7 +644,7 @@ export default function EditNotification() {
                   <div className="mt-4">
                     <h4 className="font-medium mb-2">Gekoppelde documenten:</h4>
                     <div className="space-y-2">
-                      {documents.map((doc: any) => (
+                      {documents.map((doc: Document) => (
                         <div key={doc.id} className="flex items-center justify-between p-2 bg-muted/50 rounded">
                           <div className="flex items-center space-x-2">
                             <i className="fas fa-file-alt text-muted-foreground"></i>
@@ -660,7 +661,8 @@ export default function EditNotification() {
               </CardContent>
             </Card>
 
-            {/* Google Calendar */}
+            {/* Google Calendar - Component not available */}
+            {/*
             <Card>
               <CardHeader>
                 <CardTitle>Google Agenda</CardTitle>
@@ -672,6 +674,7 @@ export default function EditNotification() {
                 />
               </CardContent>
             </Card>
+            */}
           </div>
         </div>
       </div>

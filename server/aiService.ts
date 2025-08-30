@@ -182,7 +182,7 @@ Geef alleen het JSON object terug zonder extra tekst.`;
             console.log('Successfully parsed JSON from extracted match:', parsedData);
           } catch (extractError) {
             console.error('Extraction parsing also failed:', extractError);
-            throw new Error(`AI response parsing failed: ${parseError.message}`);
+            throw new Error(`AI response parsing failed: ${(parseError as Error).message}`);
           }
         } else {
           throw new Error(`No valid JSON found in AI response: ${cleanedContent.substring(0, 200)}...`);
@@ -261,8 +261,8 @@ Geef alleen het JSON object terug zonder extra tekst.`;
         alternativeRoute: parsedData.alternativeRoute && parsedData.alternativeRoute !== 'null' ? parsedData.alternativeRoute : null,
         specialNotes: parsedData.specialNotes && parsedData.specialNotes !== 'null' ? parsedData.specialNotes : null,
         emergencyServicesAccess: parsedData.emergencyServicesAccess && parsedData.emergencyServicesAccess !== 'null' ? parsedData.emergencyServicesAccess : null,
-        latitude: coordinates?.lat || null,
-        longitude: coordinates?.lng || null,
+        latitude: coordinates?.lat?.toString() || null,
+        longitude: coordinates?.lng?.toString() || null,
       };
     } catch (error) {
       console.error('Error processing email text with AI:', error);
@@ -356,7 +356,7 @@ ${text}
           hasRoadClosure: true,
           hasSpecificPeriod: false,
           confidence: 50,
-          reason: `JSON parsing failed: ${parseError.message}`
+          reason: `JSON parsing failed: ${(parseError as Error).message}`
         };
       }
     } catch (error) {
