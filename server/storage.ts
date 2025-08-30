@@ -24,7 +24,7 @@ import {
   type InsertWorkTypeCategory,
   type WorkTypeCategory,
 } from "@shared/schema";
-import { eq, desc, and, or, gte, lt, ne, count } from "drizzle-orm";
+import { eq, desc, and, or, gte, lt, ne, count, sql } from "drizzle-orm";
 
 // Import database connection
 import { db } from "./db";

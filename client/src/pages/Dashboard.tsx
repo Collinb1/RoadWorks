@@ -38,6 +38,9 @@ export default function Dashboard() {
     },
   });
 
+  // Debug logging to check stats data
+  console.log('Dashboard stats:', stats);
+
   // Fetch recent notifications
   const { data: notifications = [], isLoading: notificationsLoading, error: notificationsError } = useQuery<Notification[]>({
     queryKey: ["/api/notifications"],

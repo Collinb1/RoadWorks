@@ -522,13 +522,13 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
     try {
       const { calendarFeedService } = await import('./calendarFeedService');
       const icsContent = await calendarFeedService.generateActiveFeed();
-      
+
       res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
       res.setHeader('Content-Disposition', 'attachment; filename="wegbeheer-actief.ics"');
       res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
       res.setHeader('Pragma', 'no-cache');
       res.setHeader('Expires', '0');
-      
+
       res.send(icsContent);
     } catch (error) {
       console.error('Error generating active calendar feed:', error);
@@ -540,13 +540,13 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
     try {
       const { calendarFeedService } = await import('./calendarFeedService');
       const icsContent = await calendarFeedService.generateAllFeed();
-      
+
       res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
       res.setHeader('Content-Disposition', 'attachment; filename="wegbeheer-alle.ics"');
       res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
       res.setHeader('Pragma', 'no-cache');
       res.setHeader('Expires', '0');
-      
+
       res.send(icsContent);
     } catch (error) {
       console.error('Error generating all calendar feed:', error);
@@ -559,13 +559,13 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
       const { calendarFeedService } = await import('./calendarFeedService');
       const days = parseInt(req.query.days as string) || 7;
       const icsContent = await calendarFeedService.generateUpcomingFeed(days);
-      
+
       res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
       res.setHeader('Content-Disposition', `attachment; filename="wegbeheer-komende-${days}-dagen.ics"`);
       res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
       res.setHeader('Pragma', 'no-cache');
       res.setHeader('Expires', '0');
-      
+
       res.send(icsContent);
     } catch (error) {
       console.error('Error generating upcoming calendar feed:', error);
@@ -675,7 +675,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
     try {
       const objectStorageService = new ObjectStorageService();
       const uploadURL = await objectStorageService.getObjectEntityUploadURL();
-      
+
       res.json({
         uploadURL,
         method: 'PUT'
@@ -742,7 +742,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
   app.get('/d/:id', async (req: Request, res: Response) => {
     try {
       const { id } = req.params;
-      
+
       const document = await storage.getDocumentById(id);
       if (!document) {
         return res.status(404).json({ message: 'Document not found' });
@@ -750,10 +750,10 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
       const objectStorageService = new ObjectStorageService();
       const objectFile = await objectStorageService.getObjectEntityFile(document.objectPath);
-      
+
       // Set download filename
       res.setHeader('Content-Disposition', `attachment; filename="${document.originalName || document.name}"`);
-      
+
       await objectStorageService.downloadObject(objectFile, res);
     } catch (error) {
       console.error('Error downloading document:', error);
@@ -876,6 +876,36 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
   // Test endpoint
   app.get("/api/test", (req, res) => {
     res.json({ message: "API is working!" });
+  });
+
+  // Dashboard stats endpoint
+  app.get('/api/dashboard/stats', async (req: Request, res: Response) => {
+    try {
+      const activeWorks = await storage.getNotificationsByStatus('active');
+      const reviewing = await storage.getNotificationsByStatus('reviewing');
+
+      // Get completed notifications from this week
+      const now = new Date();
+      const startOfWeek = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay());
+      const endOfWeek = new Date(startOfWeek);
+      endOfWeek.setDate(startOfWeek.getDate() + 7);
+
+      const completedThisWeek = await storage.getCompletedNotificationsInRange(startOfWeek, endOfWeek);
+      const totalDocuments = await storage.getTotalDocumentsCount();
+
+      const stats = {
+        activeWorks: activeWorks.length,
+        reviewing: reviewing.length,
+        completedThisWeek: completedThisWeek.length,
+        totalDocuments: totalDocuments
+      };
+
+      console.log('Dashboard stats calculated:', stats);
+      res.json(stats);
+    } catch (error) {
+      console.error('Error fetching dashboard stats:', error);
+      res.status(500).json({ message: 'Failed to fetch dashboard statistics' });
+    }
   });
 
   return app;
