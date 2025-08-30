@@ -454,7 +454,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
         ...result,
         latitude: result.latitude ? String(result.latitude) : null,
         longitude: result.longitude ? String(result.longitude) : null,
-        createdById: 'system'
+        createdById: 'default-user'
       };
 
       const validatedData = insertNotificationSchema.parse(processedResult);
