@@ -255,15 +255,13 @@ export default function AITextProcessor() {
       }
       previewTextMutation.mutate(inputText.trim());
     } else {
-      if (!selectedFile) {
-        toast({
-          title: "Geen bestand",
-          description: "Selecteer eerst een bestand om te verwerken",
-          variant: "destructive",
-        });
-        return;
-      }
-      processFileMutation.mutate(selectedFile);
+      // For file mode, we don't have a separate preview for files yet
+      // Show a message that file preview is not available
+      toast({
+        title: "Preview niet beschikbaar",
+        description: "Preview functie is alleen beschikbaar voor tekst. Bestanden worden direct verwerkt.",
+        variant: "default",
+      });
     }
   };
 
@@ -372,6 +370,7 @@ export default function AITextProcessor() {
   const canProcess = processingMode === 'text'
     ? inputText.trim().length > 10 && !isProcessing
     : selectedFile && !isProcessing;
+  const canPreview = processingMode === 'text' && inputText.trim().length > 10 && !isProcessing;
 
   const formatDateTime = (date: Date | string | null | undefined) => {
     if (!date) {
@@ -647,7 +646,7 @@ export default function AITextProcessor() {
           <div className="flex flex-col sm:flex-row gap-2">
             <Button
               onClick={handlePreview}
-              disabled={!canProcess}
+              disabled={!canPreview}
               className="flex-1 bg-blue-500 hover:bg-blue-600 text-white"
               data-testid="button-preview-ai"
             >
@@ -659,7 +658,7 @@ export default function AITextProcessor() {
               ) : (
                 <>
                   <i className="fas fa-eye mr-2"></i>
-                  Preview met AI
+                  {processingMode === 'text' ? 'Preview met AI' : 'Preview (alleen tekst)'}
                 </>
               )}
             </Button>
@@ -671,15 +670,15 @@ export default function AITextProcessor() {
               className="flex-1"
               data-testid="button-process-ai"
             >
-              {processTextMutation.isPending ? (
+              {(processTextMutation.isPending || processFileMutation.isPending) ? (
                 <>
                   <i className="fas fa-spinner fa-spin mr-2"></i>
-                  Direct opslaan...
+                  {processingMode === 'text' ? 'Direct opslaan...' : 'Bestand verwerken...'}
                 </>
               ) : (
                 <>
                   <i className="fas fa-magic mr-2"></i>
-                  Direct Opslaan
+                  {processingMode === 'text' ? 'Direct Opslaan' : 'Bestand verwerken'}
                 </>
               )}
             </Button>
