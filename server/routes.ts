@@ -4,6 +4,7 @@ import { insertNotificationSchema } from "@shared/schema";
 import { z } from "zod";
 import { ObjectStorageService } from "./objectStorage";
 import { randomUUID } from "crypto";
+import * as fs from 'fs'; // Import the fs module
 
 export async function registerRoutes(app: Express) {
   // API Endpoint to get all notifications
@@ -445,6 +446,15 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
         success: false,
         message: errorMessage
       });
+    } finally {
+      // Always clean up temporary file
+      if (req.file?.path) {
+        try {
+          await fs.promises.unlink(req.file.path);
+        } catch (unlinkError) {
+          console.error('Failed to delete temporary file in finally:', unlinkError);
+        }
+      }
     }
   });
 
