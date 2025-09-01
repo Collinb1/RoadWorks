@@ -2,6 +2,9 @@ import { Pool, neonConfig } from '@neondatabase/serverless';
 import { drizzle } from 'drizzle-orm/neon-serverless';
 import ws from "ws";
 import * as schema from "@shared/schema";
+import { notificationsTable } from "@shared/schema";
+import { randomUUID } from "crypto";
+import { boolean, integer, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 
 // Configure WebSocket for serverless environments
 neonConfig.webSocketConstructor = ws;
@@ -37,7 +40,7 @@ try {
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 2000,
   });
-  
+
   db = drizzle({ client: pool, schema });
 } catch (error) {
   console.error('Failed to initialize database connection:', error);
@@ -48,23 +51,23 @@ try {
 export async function verifyDatabaseConnection(): Promise<void> {
   const maxRetries = 3;
   const retryDelay = 2000; // 2 seconds
-  
+
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     try {
       console.log(`Verifying database connection (attempt ${attempt}/${maxRetries})...`);
-      
+
       // Test connection with a simple query
       const result = await pool.query('SELECT 1 as test');
-      
+
       if (result.rows && result.rows.length > 0) {
         console.log('✓ Database connection verified successfully');
         return;
       }
-      
+
       throw new Error('Database query returned no results');
     } catch (error) {
       console.error(`Database connection attempt ${attempt} failed:`, error instanceof Error ? error.message : String(error));
-      
+
       if (attempt === maxRetries) {
         const deploymentError = new Error(
           `DEPLOYMENT FAILURE: Database connection failed after ${maxRetries} attempts.\n` +
@@ -80,7 +83,7 @@ export async function verifyDatabaseConnection(): Promise<void> {
         console.error('❌', deploymentError.message);
         throw deploymentError;
       }
-      
+
       if (attempt < maxRetries) {
         console.log(`Retrying in ${retryDelay}ms...`);
         await new Promise(resolve => setTimeout(resolve, retryDelay));

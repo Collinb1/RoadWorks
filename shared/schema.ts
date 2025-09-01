@@ -60,6 +60,25 @@ export const notifications = pgTable("notifications", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Todo Item Schema
+export const todoItemSchema = z.object({
+  id: z.string(),
+  notificationId: z.string(),
+  text: z.string().min(1, "Todo tekst is vereist"),
+  description: z.string().optional(),
+  completed: z.boolean().default(false),
+  completedAt: z.date().optional(),
+  priority: z.enum(['low', 'medium', 'high']).default('medium'),
+  createdAt: z.date(),
+  updatedAt: z.date()
+});
+
+export const insertTodoItemSchema = todoItemSchema.omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true
+});
+
 // Documents related to notifications
 export const documents = pgTable("documents", {
   id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -246,3 +265,5 @@ export type InsertWorkTypeCategory = z.infer<typeof insertWorkTypeCategorySchema
 export type WorkTypeCategory = typeof workTypeCategories.$inferSelect;
 export type InsertShortUrl = z.infer<typeof insertShortUrlSchema>;
 export type ShortUrl = typeof shortUrls.$inferSelect;
+export type TodoItem = z.infer<typeof todoItemSchema>;
+export type InsertTodoItem = z.infer<typeof insertTodoItemSchema>;
