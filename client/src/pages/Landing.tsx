@@ -33,14 +33,9 @@ export default function Landing() {
                 </ul>
               </div>
               
-              <Button 
-                onClick={() => window.location.href = '/api/login'}
-                className="w-full"
-                data-testid="button-login"
-              >
-                <i className="fas fa-sign-in-alt mr-2"></i>
-                Inloggen
-              </Button>
+              <div className="text-center text-sm text-gray-500">
+                Gebruik het inlogformulier hierboven om toegang te krijgen tot de applicatie.
+              </div>
             </div>
           </CardContent>
         </Card>

@@ -120,14 +120,7 @@ export function useAuth() {
     removeToken();
     queryClient.setQueryData(['/api/auth/me'], null);
     queryClient.clear();
-    
-    // If using Replit auth, also call the logout endpoint
-    const user = queryClient.getQueryData(['/api/auth/me']) as User | null;
-    if (user?.authProvider === 'replit') {
-      window.location.href = '/api/logout';
-    } else {
-      window.location.href = '/';
-    }
+    window.location.reload();
   };
 
   return {

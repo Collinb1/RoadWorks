@@ -25,7 +25,10 @@ export default function Layout({ children }: LayoutProps) {
   const [location, setLocation] = useLocation();
 
   const handleLogout = () => {
-    window.location.href = '/api/logout';
+    // Clear the JWT token from localStorage
+    localStorage.removeItem('authToken');
+    // Reload the page to show login form
+    window.location.reload();
   };
 
   const navigationItems = [
