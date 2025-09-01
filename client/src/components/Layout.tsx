@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,7 +13,6 @@ import {
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useLocation } from "wouter";
 import logoImage from "@assets/IMG_0009_1756028454690.png";
-import { useCallback } from "react";
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -21,7 +21,7 @@ interface LayoutProps {
 export default function Layout({ children }: LayoutProps) {
   const { user, isLoading, isAuthenticated } = useAuth();
   const isMobile = useIsMobile();
-  const [, setLocation] = useLocation();
+  const [location, setLocation] = useLocation();
 
   const handleLogin = () => {
     window.location.href = '/api/login';
@@ -29,6 +29,24 @@ export default function Layout({ children }: LayoutProps) {
 
   const handleLogout = () => {
     window.location.href = '/api/logout';
+  };
+
+  const navigationItems = [
+    { path: "/", label: "Dashboard", icon: "fas fa-tachometer-alt" },
+    { path: "/new", label: "Nieuwe Melding", icon: "fas fa-plus" },
+    { path: "/map", label: "Kaart", icon: "fas fa-map" },
+    { path: "/documents", label: "Documenten", icon: "fas fa-file-alt" },
+    { path: "/ndw-import", label: "NDW Import", icon: "fas fa-cloud-download-alt" },
+  ];
+
+  const isActivePath = (path: string) => {
+    if (path === "/" && location === "/") return true;
+    if (path !== "/" && location.startsWith(path)) return true;
+    return false;
+  };
+
+  const handleNavigation = (path: string) => {
+    setLocation(path);
   };
 
   if (isLoading) {
@@ -67,85 +85,6 @@ export default function Layout({ children }: LayoutProps) {
       </div>
     );
   }
-
-  return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white shadow-sm border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            {/* Logo and Title */}
-            <div className="flex items-center space-x-4">
-              <img 
-                src={logoImage} 
-                alt="RAV Logo" 
-                className="h-10 w-auto"
-              />
-              <div>
-                <h1 className="text-xl font-bold text-gray-900">Wegbeheer</h1>
-                <p className="text-sm text-gray-600">Meldingen Systeem</p>
-              </div>
-            </div>
-
-            {/* User Menu */}
-            <div className="flex items-center space-x-4">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="relative h-8 w-8 rounded-full">
-                    <Avatar className="h-8 w-8">
-                      <AvatarImage src={user?.profileImageUrl} alt={user?.firstName} />
-                      <AvatarFallback>
-                        {user?.firstName?.[0]}{user?.lastName?.[0]}
-                      </AvatarFallback>
-                    </Avatar>
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-56" align="end" forceMount>
-                  <div className="flex flex-col space-y-1 p-2">
-                    <p className="text-sm font-medium leading-none">
-                      {user?.firstName} {user?.lastName}
-                    </p>
-                    <p className="text-xs leading-none text-muted-foreground">
-                      {user?.email}
-                    </p>
-                  </div>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={handleLogout}>
-                    Uitloggen
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          </div>
-        </div>
-      </header>
-
-interface LayoutProps {
-  children: React.ReactNode;
-}
-
-export default function Layout({ children }: LayoutProps) {
-  const { user = null } = useAuth();
-  const isMobile = useIsMobile();
-  const [location, setLocation] = useLocation();
-
-  const navigationItems = [
-    { path: "/", label: "Dashboard", icon: "fas fa-tachometer-alt" },
-    { path: "/new", label: "Nieuwe Melding", icon: "fas fa-plus" },
-    { path: "/map", label: "Kaart", icon: "fas fa-map" },
-    { path: "/documents", label: "Documenten", icon: "fas fa-file-alt" },
-    { path: "/ndw-import", label: "NDW Import", icon: "fas fa-cloud-download-alt" },
-  ];
-
-  const isActivePath = (path: string) => {
-    if (path === "/" && location === "/") return true;
-    if (path !== "/" && location.startsWith(path)) return true;
-    return false;
-  };
-
-  const handleNavigation = (path: string) => {
-    setLocation(path);
-  };
 
   if (isMobile) {
     return (
@@ -257,10 +196,6 @@ export default function Layout({ children }: LayoutProps) {
                   <span className="hidden xl:inline">Email</span>
                   <span className="xl:hidden">Mail</span>
                 </button>
-                <a href="/settings" className="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-md">
-                <i className="fas fa-cog mr-3"></i>
-                Instellingen
-              </a>
               </div>
             </div>
             <div className="flex items-center">
