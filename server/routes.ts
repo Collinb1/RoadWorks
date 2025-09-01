@@ -37,8 +37,8 @@ const upload = multer({
   }
 });
 
-// Simplified authentication middleware using only JWT
-const requireAuth = authenticateToken;
+// Disabled authentication for simple password system
+const requireAuth = (req: Request, res: Response, next: Function) => next();
 
 export async function registerRoutes(app: Express) {
   // API Endpoint to get all notifications

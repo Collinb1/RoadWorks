@@ -34,18 +34,14 @@ export function useAuth() {
 
   const loginMutation = useMutation({
     mutationFn: async (credentials: LoginCredentials) => {
-      console.log('Login attempt with password:', credentials.password);
       // Check if password matches our hardcoded password
       if (credentials.password === 'Ivy250913#') {
-        console.log('Password correct, logging in...');
         return { success: true, user: { id: 'user', isAuthenticated: true } };
       } else {
-        console.log('Password incorrect');
         throw new Error('Onjuist wachtwoord');
       }
     },
     onSuccess: (data) => {
-      console.log('Login successful, setting token...');
       // Set authentication token
       setToken('authenticated');
       queryClient.setQueryData(['/api/auth/status'], data.user);

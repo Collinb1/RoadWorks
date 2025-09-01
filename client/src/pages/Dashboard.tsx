@@ -1,5 +1,4 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import Layout from "@/components/Layout";
 import StatsCard from "@/components/StatsCard";
 import NotificationCard from "@/components/NotificationCard";
 import AITextProcessor from "@/components/AITextProcessor";
@@ -38,8 +37,6 @@ export default function Dashboard() {
     },
   });
 
-  // Debug logging to check stats data
-  console.log('Dashboard stats:', stats);
 
   // Fetch recent notifications
   const { data: notifications = [], isLoading: notificationsLoading, error: notificationsError } = useQuery<Notification[]>({
@@ -124,7 +121,6 @@ export default function Dashboard() {
   };
 
   return (
-    <Layout>
       <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
         {/* Page Header */}
         <div className="mb-8">
@@ -372,6 +368,5 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
-    </Layout>
   );
 }
