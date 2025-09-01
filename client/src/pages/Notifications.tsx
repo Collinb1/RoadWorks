@@ -2,7 +2,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useState, useMemo } from "react";
-import Layout from "@/components/Layout";
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -177,7 +177,6 @@ export default function Notifications() {
   };
 
   return (
-    <Layout>
       <div className="max-w-6xl mx-auto py-6 px-4">
         <div className="flex justify-between items-center mb-6">
           <div>
@@ -437,6 +436,5 @@ export default function Notifications() {
           </Card>
         )}
       </div>
-    </Layout>
   );
 }
