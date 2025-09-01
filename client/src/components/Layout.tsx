@@ -25,9 +25,8 @@ export default function Layout({ children }: LayoutProps) {
   const [location, setLocation] = useLocation();
 
   const handleLogout = () => {
-    // Clear the JWT token from localStorage
+    // Use the logout function from useAuth
     localStorage.removeItem('authToken');
-    // Reload the page to show login form
     window.location.reload();
   };
 
@@ -118,7 +117,7 @@ export default function Layout({ children }: LayoutProps) {
                       Profiel
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => window.location.href = '/api/logout'}>
+                    <DropdownMenuItem onClick={handleLogout}>
                       <i className="fas fa-sign-out-alt mr-2"></i>
                       Uitloggen
                     </DropdownMenuItem>
@@ -244,7 +243,7 @@ export default function Layout({ children }: LayoutProps) {
                         Instellingen
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={() => window.location.href = '/api/logout'}>
+                      <DropdownMenuItem onClick={handleLogout}>
                         <i className="fas fa-sign-out-alt mr-2"></i>
                         Uitloggen
                       </DropdownMenuItem>
