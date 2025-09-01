@@ -4,7 +4,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import Layout from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -153,17 +152,14 @@ export default function WorkTypeCategories() {
 
   if (isLoading) {
     return (
-      <Layout>
-        <div className="max-w-6xl mx-auto py-6 px-4">
+      <div className="max-w-6xl mx-auto py-6 px-4">
           <div className="text-center">Categorieën laden...</div>
         </div>
-      </Layout>
     );
   }
 
   return (
-    <Layout>
-      <div className="max-w-6xl mx-auto py-6 px-4">
+    <div className="max-w-6xl mx-auto py-6 px-4">
         <div className="mb-8">
           <div className="flex items-center justify-between mb-4">
             <div>
@@ -350,6 +346,5 @@ export default function WorkTypeCategories() {
           </Card>
         )}
       </div>
-    </Layout>
   );
 }

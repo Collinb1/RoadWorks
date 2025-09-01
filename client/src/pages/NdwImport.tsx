@@ -1,5 +1,4 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import Layout from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -78,8 +77,7 @@ export default function NdwImport() {
   });
 
   return (
-    <Layout>
-      <div className="max-w-6xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+    <div className="max-w-6xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900" data-testid="text-page-title">NDW Import</h1>
           <p className="mt-2 text-gray-600">
@@ -161,7 +159,6 @@ export default function NdwImport() {
           </CardContent>
         </Card>
       </div>
-    </Layout>
   );
 }
 

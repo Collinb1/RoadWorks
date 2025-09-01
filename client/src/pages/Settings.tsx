@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import Layout from "@/components/Layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -171,8 +170,7 @@ export default function Settings() {
 
 
   return (
-    <Layout>
-      <div className="max-w-4xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+    <div className="max-w-4xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900">Instellingen</h1>
           <p className="mt-2 text-gray-600">Configureer je JSON feeds en andere instellingen</p>
@@ -736,6 +734,5 @@ export default function Settings() {
           </CardContent>
         </Card>
       </div>
-    </Layout>
   );
 }

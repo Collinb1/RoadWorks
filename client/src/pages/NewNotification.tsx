@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import Layout from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -198,8 +197,7 @@ export default function NewNotification() {
   };
 
   return (
-    <Layout>
-      <div className="max-w-4xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+    <div className="max-w-4xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900" data-testid="text-page-title">Nieuwe Melding</h1>
           <p className="mt-2 text-gray-600">Voer een nieuwe wegopbreking of werkzaamheden in</p>
@@ -597,6 +595,5 @@ export default function NewNotification() {
           </div>
         </div>
       </div>
-    </Layout>
   );
 }

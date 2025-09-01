@@ -1,7 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams, useLocation } from "wouter";
 import { useState, useEffect, useCallback } from "react";
-import Layout from "@/components/Layout";
 import type { Notification, Document } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -298,19 +297,16 @@ export default function ViewNotification() {
 
   if (isLoading) {
     return (
-      <Layout>
-        <div className="max-w-4xl mx-auto py-6 px-4">
-          <div className="text-center">Melding laden...</div>
-        </div>
-      </Layout>
+      <div className="max-w-4xl mx-auto py-6 px-4">
+        <div className="text-center">Melding laden...</div>
+      </div>
     );
   }
 
   if (error || !notification) {
     return (
-      <Layout>
-        <div className="max-w-4xl mx-auto py-6 px-4">
-          <Card>
+      <div className="max-w-4xl mx-auto py-6 px-4">
+        <Card>
             <CardContent className="py-8 text-center">
               <i className="fas fa-exclamation-triangle text-4xl text-yellow-500 mb-4"></i>
               <div className="text-lg font-medium mb-2">Melding niet gevonden</div>
@@ -319,9 +315,8 @@ export default function ViewNotification() {
                 Terug naar Dashboard
               </Button>
             </CardContent>
-          </Card>
-        </div>
-      </Layout>
+        </Card>
+      </div>
     );
   }
 
@@ -362,8 +357,7 @@ export default function ViewNotification() {
   } : geocodedCoordinates;
 
   return (
-    <Layout>
-      <div className="max-w-6xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+    <div className="max-w-6xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="mb-6">
           <div className="flex items-center justify-between mb-4">
@@ -923,6 +917,5 @@ _Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'De Nood
           </div>
         </div>
       </div>
-    </Layout>
   );
 }

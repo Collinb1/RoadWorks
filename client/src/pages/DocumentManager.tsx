@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import Layout from "@/components/Layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ObjectUploader } from "@/components/ObjectUploader";
@@ -14,8 +13,7 @@ export default function DocumentManager() {
   });
 
   return (
-    <Layout>
-      <div className="max-w-6xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+    <div className="max-w-6xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900" data-testid="text-page-title">Document Beheer</h1>
           <p className="mt-2 text-gray-600">Beheer documenten gekoppeld aan meldingen</p>
@@ -78,7 +76,6 @@ export default function DocumentManager() {
           )}
         </div>
       </div>
-    </Layout>
   );
 }
 

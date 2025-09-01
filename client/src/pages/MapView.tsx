@@ -1,11 +1,9 @@
-import Layout from "@/components/Layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import MapComponent from "@/components/MapComponent";
 
 export default function MapView() {
   return (
-    <Layout>
-      <div className="py-6 px-4 sm:px-6 lg:px-8">
+    <div className="py-6 px-4 sm:px-6 lg:px-8">
         <div className="mb-8 max-w-7xl mx-auto">
           <h1 className="text-3xl font-bold text-gray-900" data-testid="text-page-title">Kaart Overzicht</h1>
           <p className="mt-2 text-gray-600">Interactieve kaart met alle wegwerkzaamheden en meldingen</p>
@@ -40,6 +38,5 @@ export default function MapView() {
           </CardContent>
         </Card>
       </div>
-    </Layout>
   );
 }

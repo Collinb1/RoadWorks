@@ -4,7 +4,6 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useParams, useLocation } from "wouter";
-import Layout from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -110,32 +109,28 @@ export default function EditNotification() {
 
   if (isLoading) {
     return (
-      <Layout>
-        <div className="max-w-4xl mx-auto py-6 px-4">
-          <div className="text-center">Melding laden...</div>
-        </div>
-      </Layout>
+      <div className="max-w-4xl mx-auto py-6 px-4">
+        <div className="text-center">Melding laden...</div>
+      </div>
     );
   }
 
   if (error || !notification) {
     return (
-      <Layout>
-        <div className="max-w-4xl mx-auto py-6 px-4">
-          <Card>
-            <CardContent className="py-8 text-center">
-              <i className="fas fa-exclamation-triangle text-4xl text-yellow-500 mb-4"></i>
-              <h2 className="text-xl font-semibold mb-2">Melding niet gevonden</h2>
-              <p className="text-gray-600 mb-4">
-                De melding die u zoekt bestaat niet of is mogelijk verwijderd.
-              </p>
-              <Button onClick={() => setLocation('/notifications')}>
-                Terug naar overzicht
-              </Button>
-            </CardContent>
-          </Card>
-        </div>
-      </Layout>
+      <div className="max-w-4xl mx-auto py-6 px-4">
+        <Card>
+          <CardContent className="py-8 text-center">
+            <i className="fas fa-exclamation-triangle text-4xl text-yellow-500 mb-4"></i>
+            <h2 className="text-xl font-semibold mb-2">Melding niet gevonden</h2>
+            <p className="text-gray-600 mb-4">
+              De melding die u zoekt bestaat niet of is mogelijk verwijderd.
+            </p>
+            <Button onClick={() => setLocation('/notifications')}>
+              Terug naar overzicht
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
     );
   }
 
@@ -250,8 +245,7 @@ export default function EditNotification() {
   ];
 
   return (
-    <Layout>
-      <div className="max-w-6xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+    <div className="max-w-6xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
         <div className="mb-8">
           <div className="flex items-center justify-between mb-4">
             <Button variant="ghost" onClick={() => setLocation(`/notifications/${id}`)} className="text-primary">
@@ -678,6 +672,5 @@ export default function EditNotification() {
           </div>
         </div>
       </div>
-    </Layout>
   );
 }
