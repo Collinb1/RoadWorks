@@ -993,6 +993,13 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
     res.json({ message: "API is working!" });
   });
 
+  // Root route handler for SPA
+  app.get("/", (req, res, next) => {
+    // In development, this will be handled by Vite middleware
+    // In production, this will serve the built index.html
+    next();
+  });
+
   // This endpoint is now handled in localAuth.ts
 
   // Dashboard stats endpoint
