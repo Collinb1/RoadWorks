@@ -48,7 +48,7 @@ export default function ViewNotification() {
 
   // Load markers from database into local state
   useEffect(() => {
-    if (markers && Array.isArray(markers)) {
+    if (markers && Array.isArray(markers) && markers.length > 0) {
       const formattedMarkers = markers.map((marker: any) => ({
         id: marker.id,
         coordinates: [parseFloat(marker.latitude), parseFloat(marker.longitude)] as [number, number],
@@ -57,7 +57,7 @@ export default function ViewNotification() {
       }));
       setManualMarkers(formattedMarkers);
     }
-  }, [markers]);
+  }, [markers.length]);
 
   // Geocode the address from notification.location if no coordinates are available
   useEffect(() => {
