@@ -59,7 +59,8 @@ export default function Layout({ children }: LayoutProps) {
     );
   }
 
-  if (!isAuthenticated) {
+  // Show login form if not loading and not authenticated
+  if (!isLoading && !isAuthenticated) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <Card className="w-full max-w-md">
@@ -75,6 +76,25 @@ export default function Layout({ children }: LayoutProps) {
           <CardContent>
             <LoginForm />
           </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  // Show loading state while checking authentication
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <Card className="w-full max-w-md">
+          <CardHeader className="text-center">
+            <img 
+              src={logoImage} 
+              alt="RAV Logo" 
+              className="h-16 w-auto mx-auto mb-4"
+            />
+            <CardTitle>Wegbeheer Meldingen</CardTitle>
+            <p className="text-gray-600">Laden...</p>
+          </CardHeader>
         </Card>
       </div>
     );

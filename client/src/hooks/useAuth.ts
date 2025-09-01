@@ -126,7 +126,7 @@ export function useAuth() {
   return {
     user: user as User | null,
     isLoading,
-    isAuthenticated: !!user && !error,
+    isAuthenticated: !!user,
     login: loginMutation.mutate,
     register: registerMutation.mutate,
     logout,
