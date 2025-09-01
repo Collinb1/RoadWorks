@@ -5,7 +5,7 @@ import { verifyDatabaseConnection, closeDatabaseConnection } from "./db";
 
 // Environment variable validation for deployment
 function validateRequiredEnvVars() {
-  const requiredVars = ['DATABASE_URL'];
+  const requiredVars = ['DATABASE_URL', 'REPL_ID', 'REPLIT_DOMAINS', 'SESSION_SECRET'];
   const missingVars = requiredVars.filter(varName => !process.env[varName]);
 
   if (missingVars.length > 0) {
@@ -18,6 +18,12 @@ function validateRequiredEnvVars() {
         console.error('   - Add DATABASE_URL secret to your deployment configuration');
         console.error('   - Ensure your database is provisioned and accessible');
         console.error('   - Format: postgresql://user:password@host:port/database');
+      } else if (varName === 'REPL_ID') {
+        console.error('   - Add REPL_ID secret (your Replit app ID)');
+      } else if (varName === 'REPLIT_DOMAINS') {
+        console.error('   - Add REPLIT_DOMAINS secret (comma-separated list of allowed domains)');
+      } else if (varName === 'SESSION_SECRET') {
+        console.error('   - Add SESSION_SECRET secret (random string for session security)');
       }
     });
     console.error('');
@@ -191,7 +197,13 @@ process.on('unhandledRejection', (reason: unknown, promise: Promise<any>) => {
     await verifyDatabaseConnection();
     console.log('✓ Database connection verified successfully');
 
-    // Step 3: Register routes
+    // Step 3: Setup authentication
+    console.log("🔐 Setting up authentication...");
+    const { setupAuth } = await import("./replitAuth");
+    await setupAuth(app);
+    console.log("✓ Authentication setup completed");
+
+    // Step 4: Register routes
     console.log("🛣️ Registering routes...");
     await registerRoutes(app);
     console.log("✓ Routes registered successfully");
@@ -217,7 +229,7 @@ process.on('unhandledRejection', (reason: unknown, promise: Promise<any>) => {
       res.status(status).json({ message });
     });
 
-    // Step 4: Start the server first
+    // Step 5: Start the server first
     const port = parseInt(process.env.PORT || '5000', 10);
 
     // Validate port number
@@ -245,7 +257,7 @@ process.on('unhandledRejection', (reason: unknown, promise: Promise<any>) => {
 
     serverInstance = server;
 
-    // Step 5: Setup Vite or static serving after server is started
+    // Step 6: Setup Vite or static serving after server is started
     console.log('⚡ Setting up frontend serving...');
     if (app.get("env") === "development") {
       await setupVite(app, server);
