@@ -106,9 +106,8 @@ export default function Layout({ children }: LayoutProps) {
                   <DropdownMenuTrigger asChild>
                     <Button variant="ghost" size="sm" className="relative h-8 w-8 rounded-full">
                       <Avatar className="h-8 w-8">
-                        <AvatarImage src={user?.profileImageUrl} alt={user?.firstName || "User"} />
                         <AvatarFallback>
-                          {user?.firstName?.[0] || user?.email?.[0]?.toUpperCase() || "U"}
+                          U
                         </AvatarFallback>
                       </Avatar>
                     </Button>
@@ -225,15 +224,12 @@ export default function Layout({ children }: LayoutProps) {
                     <DropdownMenuTrigger asChild>
                       <Button variant="ghost" className="max-w-xs flex items-center text-sm rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary">
                         <Avatar className="h-8 w-8">
-                          <AvatarImage src={user?.profileImageUrl} alt={user?.firstName || "User"} />
                           <AvatarFallback>
-                            {user?.firstName?.[0] || user?.email?.[0]?.toUpperCase() || "U"}
+                            U
                           </AvatarFallback>
                         </Avatar>
                         <span className="ml-2 text-gray-700 text-sm font-medium">
-                          {user?.firstName && user?.lastName
-                            ? `${user.firstName} ${user.lastName}`
-                            : user?.firstName || user?.email || "Gebruiker"}
+                          Gebruiker
                         </span>
                         <i className="fas fa-chevron-down ml-2 text-gray-400"></i>
                       </Button>

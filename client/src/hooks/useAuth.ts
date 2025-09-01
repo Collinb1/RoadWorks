@@ -3,25 +3,11 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
 interface User {
   id: string;
-  email: string;
-  firstName: string;
-  lastName: string;
-  profileImageUrl?: string;
-  authProvider?: string;
-  createdAt: Date;
-  updatedAt: Date;
+  isAuthenticated: boolean;
 }
 
 interface LoginCredentials {
-  email: string;
   password: string;
-}
-
-interface RegisterData {
-  email: string;
-  password: string;
-  firstName: string;
-  lastName: string;
 }
 
 export function useAuth() {
@@ -33,31 +19,13 @@ export function useAuth() {
   const removeToken = () => localStorage.removeItem('authToken');
 
   const { data: user, isLoading, error } = useQuery({
-    queryKey: ['/api/auth/me'],
+    queryKey: ['/api/auth/status'],
     queryFn: async () => {
-      // Try with JWT token (local auth)
+      // Check if we have a valid authentication token
       const token = getToken();
-      if (token) {
-        const response = await fetch('/api/auth/me', {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-          },
-        });
-        
-        if (response.ok) {
-          return response.json();
-        }
-        
-        // Remove invalid token and return null for unauthenticated state
-        if (response.status === 401 || response.status === 403) {
-          removeToken();
-          return null;
-        }
-        
-        throw new Error('Failed to fetch user data');
+      if (token === 'authenticated') {
+        return { id: 'user', isAuthenticated: true };
       }
-
-      // No token, user is not authenticated
       return null;
     },
     retry: false,
@@ -66,59 +34,24 @@ export function useAuth() {
 
   const loginMutation = useMutation({
     mutationFn: async (credentials: LoginCredentials) => {
-      const response = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(credentials),
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Login failed');
+      // Check if password matches our hardcoded password
+      if (credentials.password === 'Ivy250913#') {
+        return { success: true, user: { id: 'user', isAuthenticated: true } };
+      } else {
+        throw new Error('Incorrect password');
       }
-
-      return response.json();
     },
     onSuccess: (data) => {
-      if (data.token) {
-        setToken(data.token);
-      }
-      queryClient.setQueryData(['/api/auth/me'], data.user);
-      queryClient.invalidateQueries({ queryKey: ['/api/auth/me'] });
-    },
-  });
-
-  const registerMutation = useMutation({
-    mutationFn: async (registerData: RegisterData) => {
-      const response = await fetch('/api/auth/register', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(registerData),
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Registration failed');
-      }
-
-      return response.json();
-    },
-    onSuccess: (data) => {
-      if (data.token) {
-        setToken(data.token);
-      }
-      queryClient.setQueryData(['/api/auth/me'], data.user);
-      queryClient.invalidateQueries({ queryKey: ['/api/auth/me'] });
+      // Set authentication token
+      setToken('authenticated');
+      queryClient.setQueryData(['/api/auth/status'], data.user);
+      queryClient.invalidateQueries({ queryKey: ['/api/auth/status'] });
     },
   });
 
   const logout = () => {
     removeToken();
-    queryClient.setQueryData(['/api/auth/me'], null);
+    queryClient.setQueryData(['/api/auth/status'], null);
     queryClient.clear();
     window.location.reload();
   };
@@ -128,11 +61,8 @@ export function useAuth() {
     isLoading,
     isAuthenticated: !!user,
     login: loginMutation.mutate,
-    register: registerMutation.mutate,
     logout,
     isLoginLoading: loginMutation.isPending,
-    isRegisterLoading: registerMutation.isPending,
     loginError: loginMutation.error?.message,
-    registerError: registerMutation.error?.message,
   };
 }

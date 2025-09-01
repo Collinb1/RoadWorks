@@ -2,7 +2,6 @@ import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { verifyDatabaseConnection, closeDatabaseConnection } from "./db";
-import { setupLocalAuth } from "./localAuth";
 
 // Environment variable validation for deployment
 function validateRequiredEnvVars() {
@@ -207,13 +206,8 @@ process.on('unhandledRejection', (reason: unknown, promise: Promise<any>) => {
     await verifyDatabaseConnection();
     console.log('✓ Database connection verified successfully');
 
-    // Step 3: Setup authentication
-    console.log("🔐 Setting up authentication...");
-
-    // Setup local JWT authentication
-    setupLocalAuth(app);
-
-    console.log("✓ Authentication setup completed");
+    // Step 3: Setup authentication (disabled for simple password login)
+    console.log("🔐 Authentication setup skipped (using simple client-side auth)...");
 
     // Step 4: Register routes
     console.log("🛣️ Registering routes...");
