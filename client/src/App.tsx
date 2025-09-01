@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/useAuth";
+import Layout from "@/components/Layout";
 import Dashboard from "@/pages/Dashboard";
 import NewNotification from "@/pages/NewNotification";
 import MapView from "@/pages/MapView";
@@ -12,7 +13,6 @@ import NdwImport from "@/pages/NdwImport";
 import ViewNotification from "@/pages/ViewNotification";
 import Settings from "@/pages/Settings";
 import Email from "./pages/Email";
-import Landing from "@/pages/Landing";
 import NotFound from "@/pages/not-found";
 import EditNotification from "@/pages/EditNotification";
 import Notifications from "@/pages/Notifications";
@@ -22,8 +22,6 @@ import PublicWhatsAppPlain from "@/pages/PublicWhatsAppPlain";
 import WorkTypeCategories from './pages/WorkTypeCategories';
 
 function Router() {
-  const { isAuthenticated, isLoading } = useAuth();
-
   return (
     <Switch>
       {/* Public routes - accessible without authentication */}
@@ -32,29 +30,30 @@ function Router() {
       <Route path="/public/whatsapp/:id/plain" component={PublicWhatsAppPlain} />
       <Route path="/notification/:id" component={PublicNotification} />
 
-      {/* Protected routes - require authentication */}
-      {isLoading || !isAuthenticated ? (
-        <Route path="/" component={Landing} />
-      ) : (
-        <>
-          <Route path="/" component={Dashboard} />
-          <Route path="/dashboard" component={Dashboard} />
-          <Route path="/new" component={NewNotification} />
-          <Route path="/map" component={MapView} />
-          <Route path="/documents" component={DocumentManager} />
-          <Route path="/ndw-import" component={NdwImport} />
-          <Route path="/notifications" component={Notifications} />
-          <Route path="/notifications/:id" component={ViewNotification} />
-          <Route path="/notifications/:id/edit" component={EditNotification} />
-          <Route path="/work-type-categories" component={WorkTypeCategories} />
-          <Route path="/notifications/new" component={NewNotification} />
-          <Route path="/email" component={Email} />
-          <Route path="/settings" component={Settings} />
-        </>
-      )}
-
+      {/* All other routes go through Layout which handles auth */}
       <Route path="/not-found" component={NotFound} />
-      <Route component={NotFound} />
+      <Route>
+        {() => (
+          <Layout>
+            <Switch>
+              <Route path="/" component={Dashboard} />
+              <Route path="/dashboard" component={Dashboard} />
+              <Route path="/new" component={NewNotification} />
+              <Route path="/map" component={MapView} />
+              <Route path="/documents" component={DocumentManager} />
+              <Route path="/ndw-import" component={NdwImport} />
+              <Route path="/notifications" component={Notifications} />
+              <Route path="/notifications/:id" component={ViewNotification} />
+              <Route path="/notifications/:id/edit" component={EditNotification} />
+              <Route path="/work-type-categories" component={WorkTypeCategories} />
+              <Route path="/notifications/new" component={NewNotification} />
+              <Route path="/email" component={Email} />
+              <Route path="/settings" component={Settings} />
+              <Route component={NotFound} />
+            </Switch>
+          </Layout>
+        )}
+      </Route>
     </Switch>
   );
 }
