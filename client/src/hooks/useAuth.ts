@@ -35,7 +35,7 @@ export function useAuth() {
   const { data: user, isLoading, error } = useQuery({
     queryKey: ['/api/auth/me'],
     queryFn: async () => {
-      // First try with JWT token (local auth)
+      // Try with JWT token (local auth)
       const token = getToken();
       if (token) {
         const response = await fetch('/api/auth/me', {
@@ -48,25 +48,17 @@ export function useAuth() {
           return response.json();
         }
         
-        // Remove invalid token
+        // Remove invalid token and return null for unauthenticated state
         if (response.status === 401 || response.status === 403) {
           removeToken();
+          return null;
         }
-      }
-
-      // Fall back to session-based auth (Replit)
-      const response = await fetch('/api/auth/me', {
-        credentials: 'include',
-      });
-      
-      if (!response.ok) {
-        if (response.status === 401) {
-          return null; // Not authenticated
-        }
+        
         throw new Error('Failed to fetch user data');
       }
-      
-      return response.json();
+
+      // No token, user is not authenticated
+      return null;
     },
     retry: false,
     staleTime: 5 * 60 * 1000, // 5 minutes

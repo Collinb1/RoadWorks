@@ -151,19 +151,29 @@ export function setupLocalAuth(app: Express) {
     }
   });
 
-  // Get current user endpoint
-  app.get('/api/auth/me', authenticateToken, async (req: AuthRequest, res: Response) => {
+  // Get current user endpoint - handles both authenticated and unauthenticated requests
+  app.get('/api/auth/me', async (req: Request, res: Response) => {
+    const authHeader = req.headers['authorization'];
+    const token = authHeader && authHeader.split(' ')[1]; // Bearer TOKEN
+
+    // If no token provided, return unauthenticated status
+    if (!token) {
+      return res.status(401).json({ message: 'Not authenticated' });
+    }
+
     try {
-      const user = await storage.getUserById(req.userId!);
+      const decoded = jwt.verify(token, JWT_SECRET) as any;
+      
+      // Verify user still exists
+      const user = await storage.getUserById(decoded.userId);
       if (!user) {
-        return res.status(404).json({ message: 'Gebruiker niet gevonden' });
+        return res.status(401).json({ message: 'User not found' });
       }
 
       const { password: _, ...userWithoutPassword } = user;
       res.json(userWithoutPassword);
     } catch (error) {
-      console.error('Get user error:', error);
-      res.status(500).json({ message: 'Server fout bij ophalen gebruiker' });
+      return res.status(401).json({ message: 'Invalid or expired token' });
     }
   });
 
