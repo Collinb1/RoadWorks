@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { LoginForm } from "./LoginForm";
-import logoImage from "/rav-logo-header.png";
+import logoImage from "/rav-fl-gv-new-logo.png";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -97,7 +97,7 @@ export default function Layout({ children }: LayoutProps) {
           <div className="px-4 sm:px-6">
             <div className="flex justify-between h-16">
               <div className="flex items-center">
-                <img src={logoImage} alt="RAV FL&GV" className="h-8 w-auto mr-3" />
+                <img src={logoImage} alt="RAV FL&GV" className="h-10 w-auto mr-3" />
                 <span className="text-xl font-semibold text-gray-900">Wegbeheer</span>
               </div>
               <div className="flex items-center">
@@ -163,7 +163,7 @@ export default function Layout({ children }: LayoutProps) {
           <div className="flex justify-between h-16">
             <div className="flex items-center">
               <div className="flex-shrink-0 flex items-center">
-                <img src={logoImage} alt="RAV FL&GV" className="h-10 w-auto mr-3" />
+                <img src={logoImage} alt="RAV FL&GV" className="h-12 w-auto mr-4" />
                 <span className="text-xl font-semibold text-gray-900">Wegbeheer Meldingen</span>
               </div>
               <div className="hidden md:ml-6 md:flex md:space-x-1 lg:space-x-2 xl:space-x-4 overflow-hidden">
