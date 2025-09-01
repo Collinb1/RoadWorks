@@ -4,12 +4,14 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useState } from "react";
 
 interface TodoItem {
   id: number;
   text: string;
   completed: boolean;
+  description?: string;
 }
 
 interface Notification {
@@ -30,14 +32,40 @@ interface TodoListProps {
 
 export default function TodoList({ notification }: TodoListProps) {
   const [todos, setTodos] = useState<TodoItem[]>([
-    { id: 1, text: "Verkeersborden plaatsen", completed: false },
-    { id: 2, text: "Omleidingsroute instellen", completed: false },
-    { id: 3, text: "Communicatie naar bewoners versturen", completed: false },
-    { id: 4, text: "Hulpdiensten informeren", completed: false },
-    { id: 5, text: "Afsluiting controleren", completed: false },
+    { 
+      id: 1, 
+      text: "Verkeersborden plaatsen", 
+      completed: false,
+      description: "Plaats alle benodigde verkeersborden zoals omleidingsborden, waarschuwingsborden en snelheidsbeperkingen. Controleer of alle borden goed zichtbaar en leesbaar zijn."
+    },
+    { 
+      id: 2, 
+      text: "Omleidingsroute instellen", 
+      completed: false,
+      description: "Stel een veilige alternatieve route in voor verkeer. Coördineer met verkeersleidingcentrale en zorg voor duidelijke bewegwijzering."
+    },
+    { 
+      id: 3, 
+      text: "Communicatie naar bewoners versturen", 
+      completed: false,
+      description: "Verstuur berichten naar alle betrokken bewoners via post, email of WhatsApp. Informeer over data, tijden en mogelijke overlast."
+    },
+    { 
+      id: 4, 
+      text: "Hulpdiensten informeren", 
+      completed: false,
+      description: "Informeer politie, brandweer en ambulancediensten over de werkzaamheden en mogelijke toegangsbeperkingen in het gebied."
+    },
+    { 
+      id: 5, 
+      text: "Afsluiting controleren", 
+      completed: false,
+      description: "Controleer of alle afsluitingen correct zijn geplaatst en veilig zijn. Zorg voor adequate verlichting bij werkzaamheden in het donker."
+    },
   ]);
   
   const [newTodo, setNewTodo] = useState("");
+  const [expandedItems, setExpandedItems] = useState<Set<number>>(new Set());
 
   const toggleTodo = (id: number) => {
     setTodos(todos.map(todo => 
@@ -51,6 +79,16 @@ export default function TodoList({ notification }: TodoListProps) {
       setTodos([...todos, { id: newId, text: newTodo.trim(), completed: false }]);
       setNewTodo("");
     }
+  };
+
+  const toggleExpanded = (id: number) => {
+    const newExpanded = new Set(expandedItems);
+    if (newExpanded.has(id)) {
+      newExpanded.delete(id);
+    } else {
+      newExpanded.add(id);
+    }
+    setExpandedItems(newExpanded);
   };
 
   const deleteTodo = (id: number) => {
@@ -99,30 +137,53 @@ export default function TodoList({ notification }: TodoListProps) {
 
         <div className="space-y-3">
           {todos.map((todo) => (
-            <div key={todo.id} className="flex items-center space-x-3 p-2 rounded-lg hover:bg-muted/50">
-              <Checkbox
-                checked={todo.completed}
-                onCheckedChange={() => toggleTodo(todo.id)}
-                className="data-[state=checked]:bg-green-500 data-[state=checked]:border-green-500"
-              />
-              <span 
-                className={`flex-1 text-sm ${
-                  todo.completed 
-                    ? 'line-through text-muted-foreground' 
-                    : 'text-foreground'
-                }`}
-              >
-                {todo.text}
-              </span>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => deleteTodo(todo.id)}
-                className="text-red-500 hover:text-red-700 h-6 w-6 p-0"
-              >
-                <i className="fas fa-times text-xs"></i>
-              </Button>
-            </div>
+            <Collapsible key={todo.id} open={expandedItems.has(todo.id)} onOpenChange={() => toggleExpanded(todo.id)}>
+              <div className="border rounded-lg hover:bg-muted/50 transition-colors">
+                <div className="flex items-center space-x-3 p-3">
+                  <Checkbox
+                    checked={todo.completed}
+                    onCheckedChange={() => toggleTodo(todo.id)}
+                    className="data-[state=checked]:bg-green-500 data-[state=checked]:border-green-500"
+                  />
+                  <CollapsibleTrigger className="flex-1 text-left">
+                    <div className="flex items-center justify-between">
+                      <span 
+                        className={`text-sm font-medium ${
+                          todo.completed 
+                            ? 'line-through text-muted-foreground' 
+                            : 'text-foreground'
+                        }`}
+                      >
+                        {todo.text}
+                      </span>
+                      <div className="flex items-center space-x-2">
+                        {todo.description && (
+                          <i className={`fas fa-chevron-${expandedItems.has(todo.id) ? 'up' : 'down'} text-xs text-muted-foreground`}></i>
+                        )}
+                      </div>
+                    </div>
+                  </CollapsibleTrigger>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => deleteTodo(todo.id)}
+                    className="text-red-500 hover:text-red-700 h-6 w-6 p-0"
+                  >
+                    <i className="fas fa-times text-xs"></i>
+                  </Button>
+                </div>
+                {todo.description && (
+                  <CollapsibleContent>
+                    <div className="px-3 pb-3 pl-12">
+                      <div className="bg-muted/30 rounded-md p-3 text-xs text-muted-foreground">
+                        <i className="fas fa-info-circle mr-2 text-blue-500"></i>
+                        {todo.description}
+                      </div>
+                    </div>
+                  </CollapsibleContent>
+                )}
+              </div>
+            </Collapsible>
           ))}
         </div>
 
