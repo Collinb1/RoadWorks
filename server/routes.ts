@@ -7,6 +7,7 @@ import { randomUUID } from "crypto";
 import * as fs from 'fs'; // Import the fs module
 import multer from 'multer';
 import { isAuthenticated } from "./replitAuth";
+import { authenticateToken } from "./localAuth";
 
 // Configure multer for file uploads
 const upload = multer({
@@ -37,9 +38,21 @@ const upload = multer({
   }
 });
 
+// Unified authentication middleware that supports both systems
+const requireAuth = async (req: Request, res: Response, next: NextFunction) => {
+  // Try JWT token first (local auth)
+  const authHeader = req.headers['authorization'];
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    return authenticateToken(req as any, res, next);
+  }
+  
+  // Fall back to Replit Auth
+  return isAuthenticated(req, res, next);
+};
+
 export async function registerRoutes(app: Express) {
   // API Endpoint to get all notifications
-  app.get('/api/notifications', isAuthenticated, async (req: Request, res: Response) => {
+  app.get('/api/notifications', requireAuth, async (req: Request, res: Response) => {
     try {
       const notifications = await storage.getNotifications();
       res.json(notifications);
@@ -66,7 +79,7 @@ export async function registerRoutes(app: Express) {
   });
 
   // API Endpoint to create a new notification
-  app.post('/api/notifications', isAuthenticated, async (req: Request, res: Response) => {
+  app.post('/api/notifications', requireAuth, async (req: Request, res: Response) => {
     try {
       // Process the request body to convert date strings to Date objects
       const processedData = { ...req.body };
@@ -1028,7 +1041,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
   });
 
   // Dashboard stats endpoint
-  app.get('/api/dashboard/stats', isAuthenticated, async (req: Request, res: Response) => {
+  app.get('/api/dashboard/stats', requireAuth, async (req: Request, res: Response) => {
     try {
       const activeWorks = await storage.getNotificationsByStatus('active');
       const reviewing = await storage.getNotificationsByStatus('reviewing');

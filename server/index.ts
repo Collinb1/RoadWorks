@@ -5,13 +5,22 @@ import { verifyDatabaseConnection, closeDatabaseConnection } from "./db";
 
 // Environment variable validation for deployment
 function validateRequiredEnvVars() {
-  const requiredVars = ['DATABASE_URL', 'REPL_ID', 'REPLIT_DOMAINS', 'SESSION_SECRET'];
+  const requiredVars = ['DATABASE_URL'];
+  const optionalReplitVars = ['REPL_ID', 'REPLIT_DOMAINS', 'SESSION_SECRET'];
   const missingVars = requiredVars.filter(varName => !process.env[varName]);
+  const missingReplitVars = optionalReplitVars.filter(varName => !process.env[varName]);
 
   if (missingVars.length > 0) {
     console.error('❌ DEPLOYMENT ERROR: Missing required environment variables');
     console.error(`Missing variables: ${missingVars.join(', ')}`);
     console.error('');
+  }
+
+  if (missingReplitVars.length > 0) {
+    console.warn('⚠️  WARNING: Missing Replit Auth environment variables');
+    console.warn(`Missing variables: ${missingReplitVars.join(', ')}`);
+    console.warn('Replit Auth will be disabled. Only local authentication will work.');
+    console.warn('');
     console.error('💡 DEPLOYMENT FIX REQUIRED:');
     missingVars.forEach(varName => {
       if (varName === 'DATABASE_URL') {
@@ -200,7 +209,9 @@ process.on('unhandledRejection', (reason: unknown, promise: Promise<any>) => {
     // Step 3: Setup authentication
     console.log("🔐 Setting up authentication...");
     const { setupAuth } = await import("./replitAuth");
+    const { setupLocalAuth } = await import("./localAuth");
     await setupAuth(app);
+    setupLocalAuth(app);
     console.log("✓ Authentication setup completed");
 
     // Step 4: Register routes

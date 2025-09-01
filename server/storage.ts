@@ -33,12 +33,24 @@ function getDb() {
   return db;
 }
 
-
+export type User = typeof users.$inferSelect;
+export type UpsertUser = typeof users.$inferInsert;
+export type CreateLocalUser = {
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+};
 
 export interface IStorage {
   // User operations (mandatory for Replit Auth)
   getUser(id: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
+
+  // Local user operations
+  getUserByEmail(email: string): Promise<User | undefined>;
+  createLocalUser(user: CreateLocalUser): Promise<User>;
+  updateUserPassword(id: string, hashedPassword: string): Promise<void>;
 
   // Notification operations
   createNotification(notification: InsertNotification): Promise<Notification>;
@@ -91,23 +103,56 @@ export class DatabaseStorage implements IStorage {
   // For this example, we'll assume 'db' is directly accessible as imported.
 
   async getUser(id: string): Promise<User | undefined> {
-    const [user] = await getDb().select().from(users).where(eq(users.id, id));
-    return user;
+    return this.getUserById(id);
   }
 
-  async upsertUser(userData: UpsertUser): Promise<User> {
-    const [user] = await getDb()
-      .insert(users)
-      .values(userData)
+  async getUserById(id: string): Promise<User | undefined> {
+    const result = await db.select().from(users).where(eq(users.id, id)).limit(1);
+    return result[0];
+  }
+
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const result = await db.select().from(users).where(eq(users.email, email)).limit(1);
+    return result[0];
+  }
+
+  async upsertUser(user: UpsertUser): Promise<User> {
+    const result = await db.insert(users)
+      .values({ ...user, authProvider: 'replit' })
       .onConflictDoUpdate({
         target: users.id,
         set: {
-          ...userData,
+          email: user.email,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          profileImageUrl: user.profileImageUrl,
           updatedAt: new Date(),
         },
       })
       .returning();
-    return user;
+    return result[0];
+  }
+
+  async createLocalUser(user: CreateLocalUser): Promise<User> {
+    const result = await db.insert(users)
+      .values({
+        email: user.email,
+        password: user.password,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        authProvider: 'local'
+      })
+      .returning();
+    return result[0];
+  }
+
+  async updateUserPassword(id: string, hashedPassword: string): Promise<void> {
+    await db.update(users)
+      .set({ 
+        password: hashedPassword,
+        updatedAt: new Date()
+      })
+      .where(eq(users.id, id));
   }
 
   async createNotification(notification: InsertNotification): Promise<Notification> {
@@ -290,16 +335,6 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
-  async getUserById(id: string) {
-    const result = await this.db
-      .select()
-      .from(users)
-      .where(eq(users.id, id))
-      .limit(1);
-
-    return result[0] || null;
-  }
-
   async getAiPrompts(): Promise<{ email: string; text: string; file: string } | null> {
     try {
       // For simplicity, store as JSON in a simple key-value approach
@@ -347,7 +382,7 @@ export class DatabaseStorage implements IStorage {
           lastName: 'User',
           email: 'default@example.com',
         });
-        
+
         // Create new settings record
         await getDb().insert(notifications).values({
           title: '__AI_PROMPTS_SETTINGS__',
