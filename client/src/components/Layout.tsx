@@ -24,10 +24,6 @@ export default function Layout({ children }: LayoutProps) {
   const isMobile = useIsMobile();
   const [location, setLocation] = useLocation();
 
-  const handleLogin = () => {
-    window.location.href = '/api/login';
-  };
-
   const handleLogout = () => {
     window.location.href = '/api/logout';
   };
@@ -74,13 +70,6 @@ export default function Layout({ children }: LayoutProps) {
             <p className="text-gray-600">Log in om door te gaan</p>
           </CardHeader>
           <CardContent>
-            <Button 
-              onClick={handleLogin}
-              className="w-full"
-              size="lg"
-            >
-              Inloggen met Replit
-            </Button>
             <LoginForm />
           </CardContent>
         </Card>

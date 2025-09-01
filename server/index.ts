@@ -208,10 +208,10 @@ process.on('unhandledRejection', (reason: unknown, promise: Promise<any>) => {
 
     // Step 3: Setup authentication
     console.log("🔐 Setting up authentication...");
-    const { setupAuth } = await import("./replitAuth");
-    const { setupLocalAuth } = await import("./localAuth");
-    await setupAuth(app);
+
+    // Setup local JWT authentication
     setupLocalAuth(app);
+
     console.log("✓ Authentication setup completed");
 
     // Step 4: Register routes

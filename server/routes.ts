@@ -6,7 +6,6 @@ import { ObjectStorageService } from "./objectStorage";
 import { randomUUID } from "crypto";
 import * as fs from 'fs'; // Import the fs module
 import multer from 'multer';
-import { isAuthenticated } from "./replitAuth";
 import { authenticateToken } from "./localAuth";
 
 // Configure multer for file uploads
@@ -38,17 +37,8 @@ const upload = multer({
   }
 });
 
-// Unified authentication middleware that supports both systems
-const requireAuth = async (req: Request, res: Response, next: NextFunction) => {
-  // Try JWT token first (local auth)
-  const authHeader = req.headers['authorization'];
-  if (authHeader && authHeader.startsWith('Bearer ')) {
-    return authenticateToken(req as any, res, next);
-  }
-  
-  // Fall back to Replit Auth
-  return isAuthenticated(req, res, next);
-};
+// Simplified authentication middleware using only JWT
+const requireAuth = authenticateToken;
 
 export async function registerRoutes(app: Express) {
   // API Endpoint to get all notifications
@@ -1003,42 +993,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
     res.json({ message: "API is working!" });
   });
 
-  // Current user endpoint
-  app.get("/api/auth/me", async (req, res) => {
-    if (!req.isAuthenticated() || !req.user) {
-      return res.status(401).json({ message: "Not authenticated" });
-    }
-
-    const user = req.user as any;
-    const claims = user.claims;
-
-    if (!claims) {
-      return res.status(401).json({ message: "No user claims available" });
-    }
-
-    try {
-      // Get user from database
-      const dbUser = await storage.getUserById(claims.sub);
-      
-      if (dbUser) {
-        res.json(dbUser);
-      } else {
-        // Return user info from claims if not in database
-        res.json({
-          id: claims.sub,
-          email: claims.email,
-          firstName: claims.first_name,
-          lastName: claims.last_name,
-          profileImageUrl: claims.profile_image_url,
-          createdAt: new Date(),
-          updatedAt: new Date()
-        });
-      }
-    } catch (error) {
-      console.error('Error fetching user:', error);
-      res.status(500).json({ message: "Failed to fetch user data" });
-    }
-  });
+  // This endpoint is now handled in localAuth.ts
 
   // Dashboard stats endpoint
   app.get('/api/dashboard/stats', requireAuth, async (req: Request, res: Response) => {
