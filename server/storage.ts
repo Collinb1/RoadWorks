@@ -186,7 +186,7 @@ export class DatabaseStorage implements IStorage {
     const result = await getDb()
       .select({ count: count() })
       .from(documents);
-    
+
     return result[0]?.count || 0;
   }
 
@@ -268,26 +268,36 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
-  async updateExpiredNotifications(): Promise<{ message: string; updated: number }> {
+  async updateExpiredNotifications() {
     const now = new Date();
-    const result = await getDb().update(notifications)
+    const result = await this.db
+      .update(notifications)
       .set({ 
         status: 'completed',
-        updatedAt: now
+        updatedAt: now 
       })
       .where(
         and(
           eq(notifications.status, 'active'),
           lt(notifications.endDate, now)
         )
-      );
-
-    const affectedRows = (result as any).changes || 0;
+      )
+      .returning();
 
     return {
-      message: `${affectedRows} verlopen melding(en) bijgewerkt naar 'voltooid' status`,
-      updated: affectedRows
+      updated: result.length,
+      notifications: result
     };
+  }
+
+  async getUserById(id: string) {
+    const result = await this.db
+      .select()
+      .from(users)
+      .where(eq(users.id, id))
+      .limit(1);
+
+    return result[0] || null;
   }
 
   async getAiPrompts(): Promise<{ email: string; text: string; file: string } | null> {
@@ -331,16 +341,13 @@ export class DatabaseStorage implements IStorage {
       } else {
         // Create a default user if not exists for system operations
         const defaultUserId = 'default-user';
-        let user = await this.getUser(defaultUserId);
-        if (!user) {
-          user = await this.upsertUser({
-            id: defaultUserId,
-            firstName: 'Default',
-            lastName: 'User',
-            email: 'default@example.com',
-          });
-        }
-
+        let user = await this.upsertUser({
+          id: defaultUserId,
+          firstName: 'Default',
+          lastName: 'User',
+          email: 'default@example.com',
+        });
+        
         // Create new settings record
         await getDb().insert(notifications).values({
           title: '__AI_PROMPTS_SETTINGS__',
@@ -420,7 +427,7 @@ export class DatabaseStorage implements IStorage {
     return created;
   }
 
-  async getPendingNdwImports(): Promise<NdwImport[]> {
+  async getPendingNdwImports(): Promise<NdwImport[]>{
     return await getDb()
       .select()
       .from(ndwImports)

@@ -1,20 +1,40 @@
+
 import { useQuery } from "@tanstack/react-query";
 
+interface User {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  profileImageUrl?: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 export function useAuth() {
-  // Temporarily return mock user for development
-  const mockUser = {
-    id: 'test-user',
-    email: 'test@example.com',
-    firstName: 'Test',
-    lastName: 'User',
-    profileImageUrl: undefined,
-    createdAt: new Date(),
-    updatedAt: new Date()
-  };
+  const { data: user, isLoading, error } = useQuery({
+    queryKey: ['/api/auth/me'],
+    queryFn: async () => {
+      const response = await fetch('/api/auth/me', {
+        credentials: 'include',
+      });
+      
+      if (!response.ok) {
+        if (response.status === 401) {
+          return null; // Not authenticated
+        }
+        throw new Error('Failed to fetch user data');
+      }
+      
+      return response.json();
+    },
+    retry: false,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
 
   return {
-    user: mockUser,
-    isLoading: false,
-    isAuthenticated: true,
+    user: user as User | null,
+    isLoading,
+    isAuthenticated: !!user && !error,
   };
 }

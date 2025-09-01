@@ -6,6 +6,7 @@ import { ObjectStorageService } from "./objectStorage";
 import { randomUUID } from "crypto";
 import * as fs from 'fs'; // Import the fs module
 import multer from 'multer';
+import { isAuthenticated } from "./replitAuth";
 
 // Configure multer for file uploads
 const upload = multer({
@@ -38,7 +39,7 @@ const upload = multer({
 
 export async function registerRoutes(app: Express) {
   // API Endpoint to get all notifications
-  app.get('/api/notifications', async (req: Request, res: Response) => {
+  app.get('/api/notifications', isAuthenticated, async (req: Request, res: Response) => {
     try {
       const notifications = await storage.getNotifications();
       res.json(notifications);
@@ -65,7 +66,7 @@ export async function registerRoutes(app: Express) {
   });
 
   // API Endpoint to create a new notification
-  app.post('/api/notifications', async (req: Request, res: Response) => {
+  app.post('/api/notifications', isAuthenticated, async (req: Request, res: Response) => {
     try {
       // Process the request body to convert date strings to Date objects
       const processedData = { ...req.body };
@@ -989,8 +990,45 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
     res.json({ message: "API is working!" });
   });
 
+  // Current user endpoint
+  app.get("/api/auth/me", async (req, res) => {
+    if (!req.isAuthenticated() || !req.user) {
+      return res.status(401).json({ message: "Not authenticated" });
+    }
+
+    const user = req.user as any;
+    const claims = user.claims;
+
+    if (!claims) {
+      return res.status(401).json({ message: "No user claims available" });
+    }
+
+    try {
+      // Get user from database
+      const dbUser = await storage.getUserById(claims.sub);
+      
+      if (dbUser) {
+        res.json(dbUser);
+      } else {
+        // Return user info from claims if not in database
+        res.json({
+          id: claims.sub,
+          email: claims.email,
+          firstName: claims.first_name,
+          lastName: claims.last_name,
+          profileImageUrl: claims.profile_image_url,
+          createdAt: new Date(),
+          updatedAt: new Date()
+        });
+      }
+    } catch (error) {
+      console.error('Error fetching user:', error);
+      res.status(500).json({ message: "Failed to fetch user data" });
+    }
+  });
+
   // Dashboard stats endpoint
-  app.get('/api/dashboard/stats', async (req: Request, res: Response) => {
+  app.get('/api/dashboard/stats', isAuthenticated, async (req: Request, res: Response) => {
     try {
       const activeWorks = await storage.getNotificationsByStatus('active');
       const reviewing = await storage.getNotificationsByStatus('reviewing');
