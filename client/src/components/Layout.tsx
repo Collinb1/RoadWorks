@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { LoginForm } from "./LoginForm";
 import logoImage from "/rav-fl-gv-new-logo.png";
@@ -24,29 +24,29 @@ export default function Layout({ children }: LayoutProps) {
   const isMobile = useIsMobile();
   const [location, setLocation] = useLocation();
 
-  const handleLogout = () => {
+  const handleLogout = useCallback(() => {
     // Use the logout function from useAuth
     localStorage.removeItem('authToken');
     window.location.reload();
-  };
+  }, []);
 
-  const navigationItems = [
+  const navigationItems = useMemo(() => [
     { path: "/", label: "Dashboard", icon: "fas fa-tachometer-alt" },
     { path: "/new", label: "Nieuwe Melding", icon: "fas fa-plus" },
     { path: "/map", label: "Kaart", icon: "fas fa-map" },
     { path: "/documents", label: "Documenten", icon: "fas fa-file-alt" },
     { path: "/ndw-import", label: "NDW Import", icon: "fas fa-cloud-download-alt" },
-  ];
+  ], []);
 
-  const isActivePath = (path: string) => {
+  const isActivePath = useCallback((path: string) => {
     if (path === "/" && location === "/") return true;
     if (path !== "/" && location.startsWith(path)) return true;
     return false;
-  };
+  }, [location]);
 
-  const handleNavigation = (path: string) => {
+  const handleNavigation = useCallback((path: string) => {
     setLocation(path);
-  };
+  }, [setLocation]);
 
   // Show loading state while checking authentication
   if (isLoading) {
