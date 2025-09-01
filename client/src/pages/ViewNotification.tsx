@@ -10,7 +10,6 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import MapComponent from "@/components/MapComponent";
-import NotificationTodoList from "@/components/NotificationTodoList";
 import GeocodingService from "@/lib/geocoding";
 
 interface ManualMarker {

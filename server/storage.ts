@@ -7,7 +7,6 @@ import {
   markers,
   shortUrls,
   workTypeCategories,
-  todoItems, // Import todoItems table
   type User,
   type UpsertUser,
   type Notification,
@@ -24,8 +23,6 @@ import {
   type InsertShortUrl,
   type InsertWorkTypeCategory,
   type WorkTypeCategory,
-  type TodoItem, // Import TodoItem type
-  type InsertTodoItem, // Import InsertTodoItem type
 } from "@shared/schema";
 import { eq, desc, and, or, gte, lt, ne, count, sql } from "drizzle-orm";
 
@@ -96,13 +93,6 @@ export interface IStorage {
   getWorkTypeCategories(): Promise<WorkTypeCategory[]>;
   updateWorkTypeCategory(id: string, category: Partial<InsertWorkTypeCategory>): Promise<WorkTypeCategory>;
   deleteWorkTypeCategory(id: string): Promise<void>;
-
-  // Todo Item operations
-  getTodoItemsByNotificationId(notificationId: string): Promise<TodoItem[]>;
-  createTodoItem(data: InsertTodoItem): Promise<TodoItem>;
-  updateTodoItem(id: string, data: Partial<InsertTodoItem>): Promise<TodoItem | null>;
-  deleteTodoItem(id: string): Promise<void>;
-  getAllTodoItems(): Promise<(TodoItem & { notificationTitle: string, notificationLocation: string })[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -595,78 +585,16 @@ export class DatabaseStorage implements IStorage {
 
   async deleteWorkTypeCategory(id: string): Promise<void> {
     // Check if it's a default category
-    const category = await db.select().from(workTypeCategories).where(eq(workTypeCategories.id, id)).limit(1);
+    const [category] = await getDb()
+      .select()
+      .from(workTypeCategories)
+      .where(eq(workTypeCategories.id, id));
 
-    if (category.length === 0) {
-      throw new Error('Categorie niet gevonden');
+    if (category?.isDefault) {
+      throw new Error("Standaard categorieën kunnen niet worden verwijderd");
     }
 
-    if (category[0].isDefault) {
-      throw new Error('Standaard categorieën kunnen niet worden verwijderd');
-    }
-
-    await db.delete(workTypeCategories).where(eq(workTypeCategories.id, id));
-  }
-
-  // Todo Items Methods
-  async getTodoItemsByNotificationId(notificationId: string): Promise<TodoItem[]> {
-    const items = await db.select().from(todoItems)
-      .where(eq(todoItems.notificationId, notificationId))
-      .orderBy(todoItems.createdAt);
-
-    return items;
-  }
-
-  async createTodoItem(data: InsertTodoItem): Promise<TodoItem> {
-    const [newItem] = await db.insert(todoItems)
-      .values(data)
-      .returning();
-
-    return newItem;
-  }
-
-  async updateTodoItem(id: string, data: Partial<InsertTodoItem>): Promise<TodoItem | null> {
-    const updateData = {
-      ...data,
-      ...(data.completed === true ? { completedAt: new Date() } : {}),
-      ...(data.completed === false ? { completedAt: null } : {})
-    };
-
-    const [updatedItem] = await db.update(todoItems)
-      .set(updateData)
-      .where(eq(todoItems.id, id))
-      .returning();
-
-    return updatedItem || null;
-  }
-
-  async deleteTodoItem(id: string): Promise<void> {
-    await db.delete(todoItems).where(eq(todoItems.id, id));
-  }
-
-  async getAllTodoItems(): Promise<(TodoItem & { notificationTitle: string, notificationLocation: string })[]> {
-    const items = await db.select({
-      id: todoItems.id,
-      notificationId: todoItems.notificationId,
-      text: todoItems.text,
-      description: todoItems.description,
-      completed: todoItems.completed,
-      completedAt: todoItems.completedAt,
-      priority: todoItems.priority,
-      createdAt: todoItems.createdAt,
-      updatedAt: todoItems.updatedAt,
-      notificationTitle: notifications.title,
-      notificationLocation: notifications.location
-    })
-    .from(todoItems)
-    .leftJoin(notifications, eq(todoItems.notificationId, notifications.id))
-    .orderBy(todoItems.createdAt);
-
-    return items.map(item => ({
-      ...item,
-      notificationTitle: item.notificationTitle || 'Onbekende melding',
-      notificationLocation: item.notificationLocation || 'Onbekende locatie'
-    }));
+    await getDb().delete(workTypeCategories).where(eq(workTypeCategories.id, id));
   }
 }
 

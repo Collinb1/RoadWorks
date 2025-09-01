@@ -3,7 +3,6 @@ import StatsCard from "@/components/StatsCard";
 import NotificationCard from "@/components/NotificationCard";
 import AITextProcessor from "@/components/AITextProcessor";
 import CommunicationTemplate from "@/components/CommunicationTemplate";
-import DashboardTodoOverview from "@/components/DashboardTodoOverview";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/hooks/useAuth";
@@ -315,9 +314,6 @@ export default function Dashboard() {
                 </div>
               </CardContent>
             </Card>
-
-            {/* Todo Overview */}
-            <DashboardTodoOverview />
 
             {/* Communication Template Preview */}
             <CommunicationTemplate />
