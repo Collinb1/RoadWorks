@@ -32,9 +32,6 @@ import { db } from "./db";
 function getDb() {
   return db;
 }
-
-export type User = typeof users.$inferSelect;
-export type UpsertUser = typeof users.$inferInsert;
 export type CreateLocalUser = {
   email: string;
   password: string;
@@ -315,7 +312,7 @@ export class DatabaseStorage implements IStorage {
 
   async updateExpiredNotifications() {
     const now = new Date();
-    const result = await this.db
+    const result = await getDb()
       .update(notifications)
       .set({ 
         status: 'completed',
