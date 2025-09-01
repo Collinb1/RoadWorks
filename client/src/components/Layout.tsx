@@ -111,7 +111,7 @@ export default function Layout({ children }: LayoutProps) {
                       </Avatar>
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
+                  <DropdownMenuContent align="end" className="w-48">
                     <DropdownMenuItem>
                       <i className="fas fa-user mr-2"></i>
                       Profiel
@@ -233,7 +233,7 @@ export default function Layout({ children }: LayoutProps) {
                         <i className="fas fa-chevron-down ml-2 text-gray-400"></i>
                       </Button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
+                    <DropdownMenuContent align="end" className="w-48">
                       <DropdownMenuItem>
                         <i className="fas fa-user mr-2"></i>
                         Profiel
