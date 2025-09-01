@@ -22,6 +22,10 @@ export default function NotificationTodoList({ notificationId }: NotificationTod
   const [newDescription, setNewDescription] = useState("");
   const [newPriority, setNewPriority] = useState("medium");
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
+  const [editingItems, setEditingItems] = useState<Set<string>>(new Set());
+  const [editText, setEditText] = useState<{ [key: string]: string }>({});
+  const [editDescription, setEditDescription] = useState<{ [key: string]: string }>({});
+  const [editPriority, setEditPriority] = useState<{ [key: string]: string }>({});
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -110,6 +114,61 @@ export default function NotificationTodoList({ notificationId }: NotificationTod
       newExpanded.add(id);
     }
     setExpandedItems(newExpanded);
+  };
+
+  const startEditing = (todo: TodoItem) => {
+    const newEditingItems = new Set(editingItems);
+    newEditingItems.add(todo.id);
+    setEditingItems(newEditingItems);
+    setEditText({ ...editText, [todo.id]: todo.text });
+    setEditDescription({ ...editDescription, [todo.id]: todo.description || "" });
+    setEditPriority({ ...editPriority, [todo.id]: todo.priority });
+    
+    // Auto-expand when editing
+    const newExpanded = new Set(expandedItems);
+    newExpanded.add(todo.id);
+    setExpandedItems(newExpanded);
+  };
+
+  const cancelEditing = (id: string) => {
+    const newEditingItems = new Set(editingItems);
+    newEditingItems.delete(id);
+    setEditingItems(newEditingItems);
+    
+    // Clean up edit state
+    const newEditText = { ...editText };
+    const newEditDescription = { ...editDescription };
+    const newEditPriority = { ...editPriority };
+    delete newEditText[id];
+    delete newEditDescription[id];
+    delete newEditPriority[id];
+    setEditText(newEditText);
+    setEditDescription(newEditDescription);
+    setEditPriority(newEditPriority);
+  };
+
+  const saveEdit = (id: string) => {
+    const text = editText[id]?.trim();
+    const description = editDescription[id]?.trim();
+    const priority = editPriority[id];
+    
+    if (!text) {
+      toast({
+        title: "Fout",
+        description: "Taak tekst mag niet leeg zijn",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    updateTodoMutation.mutate({
+      id,
+      text,
+      description: description || undefined,
+      priority
+    });
+
+    cancelEditing(id);
   };
 
   const addTodo = () => {
@@ -205,8 +264,21 @@ export default function NotificationTodoList({ notificationId }: NotificationTod
                         </Badge>
                       </div>
                       <div className="flex items-center space-x-2">
-                        {todo.description && (
+                        {(todo.description || editingItems.has(todo.id)) && (
                           <i className={`fas fa-chevron-${expandedItems.has(todo.id) ? 'up' : 'down'} text-xs text-muted-foreground`}></i>
+                        )}
+                        {!editingItems.has(todo.id) && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              startEditing(todo);
+                            }}
+                            className="h-6 w-6 p-0 text-blue-500 hover:text-blue-700"
+                          >
+                            <i className="fas fa-edit text-xs"></i>
+                          </Button>
                         )}
                       </div>
                     </div>
@@ -220,13 +292,75 @@ export default function NotificationTodoList({ notificationId }: NotificationTod
                     <i className="fas fa-times text-xs"></i>
                   </Button>
                 </div>
-                {todo.description && (
+                {(todo.description || editingItems.has(todo.id)) && (
                   <CollapsibleContent>
                     <div className="px-3 pb-3 pl-12">
-                      <div className="bg-muted/30 rounded-md p-3 text-xs text-muted-foreground">
-                        <i className="fas fa-info-circle mr-2 text-blue-500"></i>
-                        {todo.description}
-                      </div>
+                      {editingItems.has(todo.id) ? (
+                        <div className="space-y-3">
+                          <div>
+                            <label className="text-xs font-medium text-muted-foreground mb-1 block">Taak</label>
+                            <Input
+                              value={editText[todo.id] || ""}
+                              onChange={(e) => setEditText({ ...editText, [todo.id]: e.target.value })}
+                              placeholder="Taak tekst..."
+                              className="text-sm"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-xs font-medium text-muted-foreground mb-1 block">Beschrijving (optioneel)</label>
+                            <Textarea
+                              value={editDescription[todo.id] || ""}
+                              onChange={(e) => setEditDescription({ ...editDescription, [todo.id]: e.target.value })}
+                              placeholder="Extra tekst en details..."
+                              rows={3}
+                              className="text-sm"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-xs font-medium text-muted-foreground mb-1 block">Prioriteit</label>
+                            <Select 
+                              value={editPriority[todo.id] || "medium"} 
+                              onValueChange={(value) => setEditPriority({ ...editPriority, [todo.id]: value })}
+                            >
+                              <SelectTrigger className="w-32 text-sm">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="low">Laag</SelectItem>
+                                <SelectItem value="medium">Gemiddeld</SelectItem>
+                                <SelectItem value="high">Hoog</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div className="flex space-x-2">
+                            <Button
+                              size="sm"
+                              onClick={() => saveEdit(todo.id)}
+                              disabled={updateTodoMutation.isPending}
+                              className="flex-1"
+                            >
+                              <i className="fas fa-save mr-1"></i>
+                              Opslaan
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => cancelEditing(todo.id)}
+                              className="flex-1"
+                            >
+                              <i className="fas fa-times mr-1"></i>
+                              Annuleren
+                            </Button>
+                          </div>
+                        </div>
+                      ) : (
+                        todo.description && (
+                          <div className="bg-muted/30 rounded-md p-3 text-xs text-muted-foreground">
+                            <i className="fas fa-info-circle mr-2 text-blue-500"></i>
+                            {todo.description}
+                          </div>
+                        )
+                      )}
                     </div>
                   </CollapsibleContent>
                 )}
