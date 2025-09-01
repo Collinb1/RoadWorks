@@ -60,6 +60,19 @@ export const notifications = pgTable("notifications", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Todo Items database table
+export const todoItems = pgTable("todo_items", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  notificationId: uuid("notification_id").notNull().references(() => notifications.id, { onDelete: 'cascade' }),
+  text: varchar("text", { length: 500 }).notNull(),
+  description: text("description"),
+  completed: boolean("completed").notNull().default(false),
+  completedAt: timestamp("completed_at"),
+  priority: varchar("priority", { length: 10 }).notNull().default('medium'), // low, medium, high
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
 // Todo Item Schema
 export const todoItemSchema = z.object({
   id: z.string(),
@@ -209,6 +222,13 @@ export const workTypeCategoriesRelations = relations(workTypeCategories, ({ one 
   }),
 }));
 
+export const todoItemsRelations = relations(todoItems, ({ one }) => ({
+  notification: one(notifications, {
+    fields: [todoItems.notificationId],
+    references: [notifications.id],
+  }),
+}));
+
 // Insert schemas
 export const insertNotificationSchema = createInsertSchema(notifications).omit({
   id: true,
@@ -244,6 +264,12 @@ export const insertWorkTypeCategorySchema = createInsertSchema(workTypeCategorie
   updatedAt: true,
 });
 
+export const insertTodoItemsSchema = createInsertSchema(todoItems).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Insert schemas for short URLs
 export const insertShortUrlSchema = createInsertSchema(shortUrls);
 export const selectShortUrlSchema = createSelectSchema(shortUrls);
@@ -265,5 +291,5 @@ export type InsertWorkTypeCategory = z.infer<typeof insertWorkTypeCategorySchema
 export type WorkTypeCategory = typeof workTypeCategories.$inferSelect;
 export type InsertShortUrl = z.infer<typeof insertShortUrlSchema>;
 export type ShortUrl = typeof shortUrls.$inferSelect;
-export type TodoItem = z.infer<typeof todoItemSchema>;
-export type InsertTodoItem = z.infer<typeof insertTodoItemSchema>;
+export type TodoItem = typeof todoItems.$inferSelect;
+export type InsertTodoItem = z.infer<typeof insertTodoItemsSchema>;

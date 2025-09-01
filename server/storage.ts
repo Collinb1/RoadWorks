@@ -614,35 +614,20 @@ export class DatabaseStorage implements IStorage {
       .where(eq(todoItems.notificationId, notificationId))
       .orderBy(todoItems.createdAt);
 
-    return items.map(item => ({
-      ...item,
-      createdAt: new Date(item.createdAt),
-      updatedAt: new Date(item.updatedAt),
-      completedAt: item.completedAt ? new Date(item.completedAt) : undefined
-    }));
+    return items;
   }
 
   async createTodoItem(data: InsertTodoItem): Promise<TodoItem> {
     const [newItem] = await db.insert(todoItems)
-      .values({
-        ...data,
-        createdAt: new Date(),
-        updatedAt: new Date()
-      })
+      .values(data)
       .returning();
 
-    return {
-      ...newItem,
-      createdAt: new Date(newItem.createdAt),
-      updatedAt: new Date(newItem.updatedAt),
-      completedAt: newItem.completedAt ? new Date(newItem.completedAt) : undefined
-    };
+    return newItem;
   }
 
   async updateTodoItem(id: string, data: Partial<InsertTodoItem>): Promise<TodoItem | null> {
     const updateData = {
       ...data,
-      updatedAt: new Date(),
       ...(data.completed === true ? { completedAt: new Date() } : {}),
       ...(data.completed === false ? { completedAt: null } : {})
     };
@@ -652,14 +637,7 @@ export class DatabaseStorage implements IStorage {
       .where(eq(todoItems.id, id))
       .returning();
 
-    if (!updatedItem) return null;
-
-    return {
-      ...updatedItem,
-      createdAt: new Date(updatedItem.createdAt),
-      updatedAt: new Date(updatedItem.updatedAt),
-      completedAt: updatedItem.completedAt ? new Date(updatedItem.completedAt) : undefined
-    };
+    return updatedItem || null;
   }
 
   async deleteTodoItem(id: string): Promise<void> {
@@ -687,10 +665,7 @@ export class DatabaseStorage implements IStorage {
     return items.map(item => ({
       ...item,
       notificationTitle: item.notificationTitle || 'Onbekende melding',
-      notificationLocation: item.notificationLocation || 'Onbekende locatie',
-      createdAt: new Date(item.createdAt),
-      updatedAt: new Date(item.updatedAt),
-      completedAt: item.completedAt ? new Date(item.completedAt) : undefined
+      notificationLocation: item.notificationLocation || 'Onbekende locatie'
     }));
   }
 }
