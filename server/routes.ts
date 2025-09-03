@@ -530,10 +530,44 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
       const newNotification = await storage.createNotification(validatedData);
 
+      // Upload the original file to object storage and save as document
+      let documentUploaded = false;
+      try {
+        const fileBuffer = await fs.promises.readFile(req.file.path);
+        const objectStorageService = new ObjectStorageService();
+        
+        // Upload file to object storage
+        const uploadResult = await objectStorageService.uploadBuffer({
+          buffer: fileBuffer,
+          originalName: req.file.originalname,
+          mimeType: req.file.mimetype || 'application/octet-stream',
+          size: req.file.size,
+          userId: 'ai-processor',
+        });
+
+        // Create document record linked to the notification
+        await storage.createDocument({
+          notificationId: newNotification.id,
+          name: req.file.originalname,
+          originalName: req.file.originalname,
+          mimeType: req.file.mimetype,
+          size: req.file.size.toString(),
+          objectPath: uploadResult.objectPath,
+          uploadedById: null,
+        });
+
+        documentUploaded = true;
+        console.log(`Successfully uploaded and linked document: ${req.file.originalname}`);
+      } catch (documentError) {
+        console.error('Error uploading document:', documentError);
+        // Don't fail the whole request if document upload fails
+      }
+
       res.json({
         success: true,
         data: result,
         notification: newNotification,
+        documentUploaded: documentUploaded,
         extractedText: extractedText.substring(0, 500) + (extractedText.length > 500 ? '...' : '')
       });
     } catch (error) {
