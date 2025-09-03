@@ -384,7 +384,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
   // AI save notification endpoint (from preview)
   app.post('/api/ai/save-notification', async (req: Request, res: Response) => {
     try {
-      const { data } = req.body;
+      const { data, fileInfo } = req.body;
       if (!data) {
         return res.status(400).json({ 
           success: false, 
@@ -405,9 +405,45 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
       const validatedData = insertNotificationSchema.parse(processedData);
       const newNotification = await storage.createNotification(validatedData);
 
+      // Upload and save document if fileInfo is provided
+      let documentUploaded = false;
+      if (fileInfo && fileInfo.bufferBase64) {
+        try {
+          const fileBuffer = Buffer.from(fileInfo.bufferBase64, 'base64');
+          const objectStorageService = new ObjectStorageService();
+          
+          // Upload file to object storage
+          const uploadResult = await objectStorageService.uploadBuffer({
+            buffer: fileBuffer,
+            originalName: fileInfo.originalName,
+            mimeType: fileInfo.mimeType || 'application/octet-stream',
+            size: fileInfo.size,
+            userId: 'ai-processor',
+          });
+
+          // Create document record linked to the notification
+          const documentRecord = await storage.createDocument({
+            notificationId: newNotification.id,
+            name: fileInfo.originalName,
+            originalName: fileInfo.originalName,
+            mimeType: fileInfo.mimeType,
+            size: fileInfo.size.toString(),
+            objectPath: uploadResult.objectPath,
+            uploadedById: null,
+          });
+
+          documentUploaded = true;
+          console.log(`Successfully uploaded and linked document from preview: ${fileInfo.originalName} (Document ID: ${documentRecord.id})`);
+        } catch (documentError) {
+          console.error('Error uploading document from preview:', documentError);
+          // Don't fail the whole request if document upload fails
+        }
+      }
+
       res.json({
         success: true,
-        notification: newNotification
+        notification: newNotification,
+        documentUploaded: documentUploaded
       });
     } catch (error) {
       console.error('AI save notification error:', error);
@@ -453,10 +489,20 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
         });
       }
 
+      // Store file temporarily for later upload if user saves
+      const fileBuffer = await fs.promises.readFile(req.file.path);
+      const tempFileInfo = {
+        originalName: req.file.originalname,
+        mimeType: req.file.mimetype,
+        size: req.file.size,
+        bufferBase64: fileBuffer.toString('base64')
+      };
+
       res.json({
         success: true,
         data: result,
-        extractedText: extractedText.substring(0, 500) + (extractedText.length > 500 ? '...' : '')
+        extractedText: extractedText.substring(0, 500) + (extractedText.length > 500 ? '...' : ''),
+        fileInfo: tempFileInfo
       });
     } catch (error) {
       console.error('AI preview file error:', error);

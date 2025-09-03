@@ -14,6 +14,7 @@ export default function AITextProcessor() {
   const [previewMode, setPreviewMode] = useState(false);
   const [previewData, setPreviewData] = useState<any>(null);
   const [originalText, setOriginalText] = useState("");
+  const [fileInfo, setFileInfo] = useState<any>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -49,6 +50,7 @@ export default function AITextProcessor() {
     onSuccess: (data) => {
       setPreviewData(data.data);
       setOriginalText(data.extractedText || "Tekst geëxtraheerd uit bestand");
+      setFileInfo(data.fileInfo || null);
       setPreviewMode(true);
     },
     onError: (error) => {
@@ -152,7 +154,10 @@ export default function AITextProcessor() {
 
   const saveNotificationMutation = useMutation({
     mutationFn: async (data: any) => {
-      const response = await apiRequest("POST", "/api/ai/save-notification", { data });
+      const response = await apiRequest("POST", "/api/ai/save-notification", { 
+        data, 
+        fileInfo: fileInfo 
+      });
       return await response.json();
     },
     onSuccess: (data) => {
@@ -381,6 +386,7 @@ export default function AITextProcessor() {
     setPreviewMode(false);
     setPreviewData(null);
     setOriginalText("");
+    setFileInfo(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
