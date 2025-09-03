@@ -407,9 +407,10 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
       // Upload and save document if fileInfo is provided
       let documentUploaded = false;
-      if (fileInfo && fileInfo.bufferBase64) {
+      if (fileInfo && fileInfo.tempFilePath) {
         try {
-          const fileBuffer = Buffer.from(fileInfo.bufferBase64, 'base64');
+          // Read file from temporary location
+          const fileBuffer = await fs.promises.readFile(fileInfo.tempFilePath);
           const objectStorageService = new ObjectStorageService();
           
           // Upload file to object storage
@@ -434,9 +435,21 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
           documentUploaded = true;
           console.log(`Successfully uploaded and linked document from preview: ${fileInfo.originalName} (Document ID: ${documentRecord.id})`);
+          
+          // Clean up temporary file
+          try {
+            await fs.promises.unlink(fileInfo.tempFilePath);
+          } catch (cleanupError) {
+            console.error('Error cleaning up temp file:', cleanupError);
+          }
         } catch (documentError) {
           console.error('Error uploading document from preview:', documentError);
-          // Don't fail the whole request if document upload fails
+          // Clean up temp file even if upload failed
+          try {
+            await fs.promises.unlink(fileInfo.tempFilePath);
+          } catch (cleanupError) {
+            console.error('Error cleaning up temp file after upload failure:', cleanupError);
+          }
         }
       }
 
@@ -490,12 +503,18 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
       }
 
       // Store file temporarily for later upload if user saves
+      const tempFileName = `temp_${Date.now()}_${req.file.originalname}`;
+      const tempFilePath = `/tmp/${tempFileName}`;
+      
+      // Copy file to temp location (don't delete the original yet)
       const fileBuffer = await fs.promises.readFile(req.file.path);
+      await fs.promises.writeFile(tempFilePath, fileBuffer);
+      
       const tempFileInfo = {
         originalName: req.file.originalname,
         mimeType: req.file.mimetype,
         size: req.file.size,
-        bufferBase64: fileBuffer.toString('base64')
+        tempFilePath: tempFilePath
       };
 
       res.json({
