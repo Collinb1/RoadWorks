@@ -145,6 +145,26 @@ export async function registerRoutes(app: Express) {
     }
   });
 
+  // Public API endpoint to get all active notifications
+  app.get('/api/public/notifications/active', async (req: Request, res: Response) => {
+    try {
+      const notifications = await storage.getNotifications();
+      
+      // Filter for active notifications that haven't ended yet
+      const now = new Date();
+      const activeNotifications = notifications.filter(notification => 
+        notification.status === 'active' && 
+        notification.endDate && 
+        new Date(notification.endDate) >= now
+      );
+
+      res.json(activeNotifications);
+    } catch (error) {
+      console.error('Error fetching active public notifications:', error);
+      res.status(500).json({ message: 'Failed to fetch active notifications' });
+    }
+  });
+
   // Public API endpoint to get notification details
   app.get('/api/public/notifications/:id', async (req: Request, res: Response) => {
     const id = req.params.id;

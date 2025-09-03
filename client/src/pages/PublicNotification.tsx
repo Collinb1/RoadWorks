@@ -308,6 +308,23 @@ export default function PublicNotification() {
 
           {/* Sidebar with Map and Actions */}
           <div className="space-y-6">
+            {/* Quick Actions */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-sm">Meer informatie</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Button
+                  onClick={() => window.open('/public/overview', '_blank')}
+                  variant="outline"
+                  className="w-full"
+                >
+                  <i className="fas fa-list mr-2"></i>
+                  Alle actieve wegwerkzaamheden
+                </Button>
+              </CardContent>
+            </Card>
+
             {/* Map */}
             <Card className="sticky top-6">
               <CardHeader>
