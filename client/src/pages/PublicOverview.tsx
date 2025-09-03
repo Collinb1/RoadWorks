@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import MapComponent from "@/components/MapComponent";
 
 export default function PublicOverview() {
   const { data: notifications = [], isLoading, error } = useQuery({
@@ -91,6 +92,32 @@ export default function PublicOverview() {
             Overzicht van alle lopende wegwerkzaamheden in de regio ({notifications.length} actieve melding{notifications.length !== 1 ? 'en' : ''})
           </p>
         </div>
+
+        {/* Map Overview */}
+        {notifications.length > 0 && (
+          <Card className="mb-8">
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <i className="fas fa-map-marked-alt mr-2 text-blue-600"></i>
+                Kaart overzicht
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="h-96 rounded-md overflow-hidden">
+                <MapComponent 
+                  notifications={notifications}
+                  className="w-full h-full"
+                  enableLineDrawing={false}
+                  enableManualMarkers={false}
+                  enableFullInteractivity={true}
+                />
+              </div>
+              <div className="mt-4 text-sm text-gray-600">
+                <p>🚧 = Actieve wegwerkzaamheden | Klik op een marker voor meer informatie</p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {notifications.length > 0 ? (
           <div className="grid gap-6">
