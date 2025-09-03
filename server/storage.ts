@@ -405,6 +405,7 @@ export class DatabaseStorage implements IStorage {
     notificationId: string;
     name: string;
     originalName: string;
+    mimeType?: string | null;
     size?: string | null;
     objectPath: string;
     uploadedById: string | null;
@@ -415,6 +416,7 @@ export class DatabaseStorage implements IStorage {
         notificationId: documentData.notificationId,
         name: documentData.name,
         originalName: documentData.originalName,
+        mimeType: documentData.mimeType,
         size: documentData.size,
         objectPath: documentData.objectPath,
         uploadedById: documentData.uploadedById,

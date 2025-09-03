@@ -523,7 +523,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
         ...result,
         latitude: result.latitude ? String(result.latitude) : null,
         longitude: result.longitude ? String(result.longitude) : null,
-        createdById: 'default-user'
+        createdById: null
       };
 
       const validatedData = insertNotificationSchema.parse(processedResult);
@@ -546,7 +546,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
         });
 
         // Create document record linked to the notification
-        await storage.createDocument({
+        const documentRecord = await storage.createDocument({
           notificationId: newNotification.id,
           name: req.file.originalname,
           originalName: req.file.originalname,
@@ -557,7 +557,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
         });
 
         documentUploaded = true;
-        console.log(`Successfully uploaded and linked document: ${req.file.originalname}`);
+        console.log(`Successfully uploaded and linked document: ${req.file.originalname} (Document ID: ${documentRecord.id})`);
       } catch (documentError) {
         console.error('Error uploading document:', documentError);
         // Don't fail the whole request if document upload fails
