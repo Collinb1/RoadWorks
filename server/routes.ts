@@ -825,18 +825,18 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
       console.log(`Server timezone: ${Intl.DateTimeFormat().resolvedOptions().timeZone}`);
       console.log(`Current server time: ${now.toISOString()}`);
 
-      // Debug: Log all planned notifications with their start dates
-      const plannedNotifications = notifications.filter(n => n.status === 'planned');
-      console.log(`All planned notifications (${plannedNotifications.length}):`);
+      // Debug: Log all planned and active notifications with their start dates
+      const plannedNotifications = notifications.filter(n => n.status === 'planned' || n.status === 'active');
+      console.log(`All planned and active notifications (${plannedNotifications.length}):`);
       plannedNotifications.forEach(n => {
         console.log(`- ID: ${n.id}, Title: ${n.title}, StartDate: ${n.startDate?.toISOString()}, Status: ${n.status}`);
       });
 
-      // Filter for PLANNED notifications that START tomorrow
+      // Filter for PLANNED and ACTIVE notifications that START tomorrow
       const tomorrowNotifications = notifications.filter(notification => {
-        if (!notification.startDate || notification.status !== 'planned') {
+        if (!notification.startDate || (notification.status !== 'planned' && notification.status !== 'active')) {
           if (!notification.startDate) console.log(`Skipping ${notification.id}: no start date`);
-          if (notification.status !== 'planned') console.log(`Skipping ${notification.id}: status is ${notification.status}, not planned`);
+          if (notification.status !== 'planned' && notification.status !== 'active') console.log(`Skipping ${notification.id}: status is ${notification.status}, not planned or active`);
           return false;
         }
 
