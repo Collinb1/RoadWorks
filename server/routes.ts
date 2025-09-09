@@ -839,12 +839,17 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
         const startDate = new Date(notification.startDate);
         
+        // Get date strings in YYYY-MM-DD format for comparison (ignore time/timezone)
+        const startDateStr = startDate.toISOString().split('T')[0];
+        const tomorrowDateStr = tomorrow.toISOString().split('T')[0];
+        
         console.log(`Checking ${notification.id}: title="${notification.title}"`);
         console.log(`- Start date: ${startDate.toISOString()}`);
-        console.log(`- Tomorrow range: ${tomorrow.toISOString()} - ${dayAfterTomorrow.toISOString()}`);
+        console.log(`- Start date string: ${startDateStr}`);
+        console.log(`- Tomorrow date string: ${tomorrowDateStr}`);
 
-        // Check if notification starts within tomorrow's day (from 00:00 to 23:59:59)
-        const startsTomorrow = startDate >= tomorrow && startDate < dayAfterTomorrow;
+        // Simple string comparison of date parts (YYYY-MM-DD)
+        const startsTomorrow = startDateStr === tomorrowDateStr;
         console.log(`- Starts tomorrow? ${startsTomorrow}`);
 
         return startsTomorrow;
