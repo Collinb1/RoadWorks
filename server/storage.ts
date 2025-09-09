@@ -323,20 +323,22 @@ export class DatabaseStorage implements IStorage {
     }
 
     const now = new Date();
-    console.log(`Checking for expired notifications. Current time: ${now.toISOString()}`);
+    // Only expire notifications that ended at least 1 day ago
+    const oneDayAgo = new Date(now.getTime() - (24 * 60 * 60 * 1000));
+    console.log(`Checking for expired notifications. Current time: ${now.toISOString()}, cutoff: ${oneDayAgo.toISOString()}`);
     
-    // First, get the notifications that should be expired
+    // First, get the notifications that should be expired (ended more than 1 day ago)
     const expiredNotifications = await getDb()
       .select()
       .from(notifications)
       .where(
         and(
           eq(notifications.status, 'active'),
-          lt(notifications.endDate, now)
+          lt(notifications.endDate, oneDayAgo)
         )
       );
 
-    console.log(`Found ${expiredNotifications.length} notifications that should be expired`);
+    console.log(`Found ${expiredNotifications.length} notifications that should be expired (ended before ${oneDayAgo.toISOString()})`);
     
     if (expiredNotifications.length === 0) {
       return {
@@ -356,7 +358,7 @@ export class DatabaseStorage implements IStorage {
       .where(
         and(
           eq(notifications.status, 'active'),
-          lt(notifications.endDate, now)
+          lt(notifications.endDate, oneDayAgo)
         )
       )
       .returning();
