@@ -812,17 +812,19 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
     try {
       const now = new Date();
       
-      // Get tomorrow's date in local timezone 
+      // Get tomorrow's date and normalize to start of day in local timezone
       const tomorrow = new Date();
       tomorrow.setDate(tomorrow.getDate() + 1);
+      tomorrow.setHours(0, 0, 0, 0); // Start of tomorrow
       
-      // Create date strings in YYYY-MM-DD format for comparison
-      const tomorrowDateStr = tomorrow.toISOString().split('T')[0];
+      const dayAfterTomorrow = new Date(tomorrow);
+      dayAfterTomorrow.setDate(tomorrow.getDate() + 1);
+      dayAfterTomorrow.setHours(0, 0, 0, 0); // Start of day after tomorrow
 
       console.log(`=== TOMORROW FEED (PLANNED STARTING TOMORROW) ===`);
       console.log(`Server time: ${now.toISOString()}`);
-      console.log(`Tomorrow date (local): ${tomorrow.toDateString()}`);
-      console.log(`Tomorrow date string: ${tomorrowDateStr}`);
+      console.log(`Tomorrow start: ${tomorrow.toISOString()}`);
+      console.log(`Day after tomorrow start: ${dayAfterTomorrow.toISOString()}`);
 
       const notifications = await storage.getNotifications();
       console.log(`Total notifications in database: ${notifications.length}`);
@@ -837,16 +839,12 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
         const startDate = new Date(notification.startDate);
         
-        // Create date string from notification start date (use ISO format for consistency)
-        const startDateStr = startDate.toISOString().split('T')[0];
-        
         console.log(`Checking ${notification.id}: title="${notification.title}"`);
         console.log(`- Start date: ${startDate.toISOString()}`);
-        console.log(`- Start date string: ${startDateStr}`);
-        console.log(`- Tomorrow string: ${tomorrowDateStr}`);
+        console.log(`- Tomorrow range: ${tomorrow.toISOString()} - ${dayAfterTomorrow.toISOString()}`);
 
-        // Only check if notification starts tomorrow - end date is irrelevant
-        const startsTomorrow = startDateStr === tomorrowDateStr;
+        // Check if notification starts within tomorrow's day (from 00:00 to 23:59:59)
+        const startsTomorrow = startDate >= tomorrow && startDate < dayAfterTomorrow;
         console.log(`- Starts tomorrow? ${startsTomorrow}`);
 
         return startsTomorrow;
@@ -879,7 +877,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
       const response = {
         success: true,
-        date: tomorrowDateStr,
+        date: tomorrow.toISOString().split('T')[0],
         server_time: now.toISOString(),
         count: scriptableData.length,
         generated_at: new Date().toISOString(),
@@ -889,8 +887,8 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
           usage: "Shows planned notifications starting tomorrow (today + 1 day)"
         },
         debug: {
-          tomorrow_date: tomorrowDateStr,
-          tomorrow_full: tomorrow.toISOString(),
+          tomorrow_start: tomorrow.toISOString(),
+          tomorrow_end: dayAfterTomorrow.toISOString(),
           total_notifications: notifications.length,
           planned_notifications: plannedNotifications.length,
           filtered_count: tomorrowNotifications.length
