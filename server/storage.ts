@@ -311,6 +311,16 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateExpiredNotifications() {
+    // Check if auto-expiration is enabled
+    const autoExpirationEnabled = await this.getAutoExpirationSetting();
+    if (!autoExpirationEnabled) {
+      return {
+        updated: 0,
+        notifications: [],
+        message: 'Automatische vervaldatum updates zijn uitgeschakeld'
+      };
+    }
+
     const now = new Date();
     const result = await getDb()
       .update(notifications)
@@ -330,6 +340,62 @@ export class DatabaseStorage implements IStorage {
       updated: result.length,
       notifications: result
     };
+  }
+
+  async getAutoExpirationSetting(): Promise<boolean> {
+    try {
+      const result = await getDb().select()
+        .from(notifications)
+        .where(eq(notifications.title, '__AUTO_EXPIRATION_SETTING__'))
+        .limit(1);
+
+      if (result.length > 0 && result[0].description) {
+        const setting = JSON.parse(result[0].description);
+        return setting.enabled ?? true; // Default to enabled
+      }
+
+      return true; // Default to enabled if no setting exists
+    } catch (error) {
+      console.error('Error fetching auto-expiration setting:', error);
+      return true; // Default to enabled on error
+    }
+  }
+
+  async setAutoExpirationSetting(enabled: boolean): Promise<void> {
+    try {
+      const settingData = JSON.stringify({ enabled });
+      
+      // Check if settings record exists
+      const existing = await getDb().select()
+        .from(notifications)
+        .where(eq(notifications.title, '__AUTO_EXPIRATION_SETTING__'))
+        .limit(1);
+
+      if (existing.length > 0) {
+        await getDb()
+          .update(notifications)
+          .set({ 
+            description: settingData,
+            updatedAt: new Date()
+          })
+          .where(eq(notifications.title, '__AUTO_EXPIRATION_SETTING__'));
+      } else {
+        await getDb()
+          .insert(notifications)
+          .values({
+            id: randomUUID(),
+            title: '__AUTO_EXPIRATION_SETTING__',
+            description: settingData,
+            status: 'completed',
+            createdAt: new Date(),
+            updatedAt: new Date(),
+            createdById: null
+          });
+      }
+    } catch (error) {
+      console.error('Error saving auto-expiration setting:', error);
+      throw error;
+    }
   }
 
   async getAiPrompts(): Promise<{ email: string; text: string; file: string } | null> {

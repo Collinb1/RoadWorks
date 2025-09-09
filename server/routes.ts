@@ -904,6 +904,38 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
     }
   });
 
+  // API endpoint to get auto-expiration setting
+  app.get('/api/settings/auto-expiration', async (req: Request, res: Response) => {
+    try {
+      const enabled = await storage.getAutoExpirationSetting();
+      res.json({ enabled });
+    } catch (error) {
+      console.error('Error fetching auto-expiration setting:', error);
+      res.status(500).json({ message: 'Failed to fetch auto-expiration setting' });
+    }
+  });
+
+  // API endpoint to set auto-expiration setting
+  app.post('/api/settings/auto-expiration', async (req: Request, res: Response) => {
+    try {
+      const { enabled } = req.body;
+      
+      if (typeof enabled !== 'boolean') {
+        return res.status(400).json({ message: 'enabled moet een boolean zijn' });
+      }
+
+      await storage.setAutoExpirationSetting(enabled);
+      res.json({ 
+        success: true, 
+        enabled,
+        message: `Automatische vervaldatum updates ${enabled ? 'ingeschakeld' : 'uitgeschakeld'}`
+      });
+    } catch (error) {
+      console.error('Error setting auto-expiration setting:', error);
+      res.status(500).json({ message: 'Failed to set auto-expiration setting' });
+    }
+  });
+
   // Object storage upload endpoint
   app.post('/api/objects/upload', async (req: Request, res: Response) => {
     try {
