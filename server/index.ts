@@ -228,25 +228,31 @@ function cleanupAndExit() {
     await registerRoutes(app);
     console.log("✓ Routes registered successfully");
 
-    // Initialize default work type categories
-    try {
-      const { initializeDefaultWorkTypes } = await import("./initializeWorkTypes");
-      await initializeDefaultWorkTypes();
-    } catch (error) {
-      console.error("⚠️ Warning: Could not initialize work type categories:", error);
-    }
+    // Initialize default work type categories (async, don't wait)
+    const initWorkTypes = async () => {
+      try {
+        const { initializeDefaultWorkTypes } = await import("./initializeWorkTypes");
+        await initializeDefaultWorkTypes();
+        console.log("✓ Work type categories initialized");
+      } catch (error) {
+        console.error("⚠️ Warning: Could not initialize work type categories:", error);
+      }
+    };
+    initWorkTypes(); // Don't await this
 
     // Start automatic expiration scheduler
     const { storage } = await import("./storage");
 
-    // Run immediately on startup
-    console.log("🕐 Running initial expired notifications check...");
-    try {
-      const result = await storage.updateExpiredNotifications();
-      console.log(`✓ Initial expiration check completed: ${result.message}`);
-    } catch (error) {
-      console.error("⚠️ Warning: Initial expiration check failed:", error);
-    }
+    // Run initial expiration check async (don't block startup)
+    const runInitialExpirationCheck = async () => {
+      try {
+        const result = await storage.updateExpiredNotifications();
+        console.log(`✓ Initial expiration check completed: ${result.message}`);
+      } catch (error) {
+        console.error("⚠️ Warning: Initial expiration check failed:", error);
+      }
+    };
+    setTimeout(runInitialExpirationCheck, 5000); // Run after 5 seconds
 
     // Set up interval to check every 5 minutes (300000ms)
     const expirationInterval = setInterval(async () => {
