@@ -1193,6 +1193,64 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
     }
   });
 
+  // Email status endpoint
+  app.get('/api/email/status', async (req: Request, res: Response) => {
+    try {
+      // Basic email status check
+      const hasEmailConfig = !!(process.env.EMAIL_USER && process.env.EMAIL_PASS);
+      
+      res.json({
+        configured: hasEmailConfig,
+        status: hasEmailConfig ? 'ready' : 'not_configured',
+        lastCheck: new Date().toISOString()
+      });
+    } catch (error) {
+      console.error('Error checking email status:', error);
+      res.status(500).json({ 
+        configured: false,
+        status: 'error',
+        error: error instanceof Error ? error.message : 'Unknown error' 
+      });
+    }
+  });
+
+  // AI settings endpoints
+  app.get('/api/settings/ai', async (req: Request, res: Response) => {
+    try {
+      const hasOpenAIKey = !!process.env.OPENAI_API_KEY;
+      
+      res.json({
+        configured: hasOpenAIKey,
+        status: hasOpenAIKey ? 'ready' : 'not_configured'
+      });
+    } catch (error) {
+      console.error('Error fetching AI settings:', error);
+      res.status(500).json({ 
+        configured: false,
+        status: 'error',
+        error: error instanceof Error ? error.message : 'Unknown error' 
+      });
+    }
+  });
+
+  app.get('/api/settings/ai-prompts', async (req: Request, res: Response) => {
+    try {
+      // Return default AI prompts
+      const defaultPrompts = {
+        email: 'Extract road work information from email content',
+        text: 'Extract road work information from text',
+        file: 'Extract road work information from document'
+      };
+      
+      res.json(defaultPrompts);
+    } catch (error) {
+      console.error('Error fetching AI prompts:', error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : 'Unknown error' 
+      });
+    }
+  });
+
   // Test endpoint
   app.get("/api/test", (req, res) => {
     res.json({ message: "API is working!" });

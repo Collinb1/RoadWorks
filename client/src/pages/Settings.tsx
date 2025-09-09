@@ -41,8 +41,34 @@ export default function Settings() {
       return response.json();
     },
     refetchInterval: 5000,
+    retry: false,
   });
   const { data: emailStatus } = emailStatusQuery;
+
+  // Get AI settings
+  const aiSettingsQuery = useQuery({
+    queryKey: ["/api/settings/ai"],
+    queryFn: async () => {
+      const response = await fetch("/api/settings/ai");
+      if (!response.ok) throw new Error("Failed to fetch AI settings");
+      return response.json();
+    },
+    retry: false,
+  });
+
+  // Get AI prompts
+  const aiPromptsQuery = useQuery({
+    queryKey: ["/api/settings/ai-prompts"],
+    queryFn: async () => {
+      const response = await fetch("/api/settings/ai-prompts");
+      if (!response.ok) throw new Error("Failed to fetch AI prompts");
+      return response.json();
+    },
+    retry: false,
+    onError: (error) => {
+      console.log("Could not load AI settings:", error);
+    }
+  });
 
 
   const feedOptions = [
