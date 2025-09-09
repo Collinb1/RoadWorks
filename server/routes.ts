@@ -883,7 +883,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
       const response = {
         success: true,
-        date: tomorrowUTC.toISOString().split('T')[0],
+        date: tomorrowDateStr,
         server_time: now.toISOString(),
         count: scriptableData.length,
         generated_at: new Date().toISOString(),
