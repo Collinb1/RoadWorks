@@ -46,9 +46,8 @@ export default function Settings() {
 
 
   const feedOptions = [
-    { value: "all", label: "Alle actieve meldingen", endpoint: "/api/feeds/iphone" },
-    { value: "today", label: "Alleen meldingen van vandaag", endpoint: "/api/feeds/iphone/today" },
-    { value: "tomorrow", label: "Alleen meldingen van morgen", endpoint: "/api/feeds/iphone/tomorrow" }
+    { value: "all", label: "Alle actieve meldingen", endpoint: "/api/feeds/scriptable" },
+    { value: "tomorrow", label: "Geplande meldingen van morgen", endpoint: "/api/feeds/scriptable/tomorrow" }
   ];
 
   const getCurrentFeedUrl = () => {
@@ -282,9 +281,9 @@ export default function Settings() {
                 <p className="text-sm text-muted-foreground">
                   {selectedFeedType === "all"
                     ? "Deze feed bevat alle actieve wegwerkmeldingen en wordt continu bijgewerkt."
-                    : selectedFeedType === "today"
-                    ? "Deze feed bevat alleen meldingen waarvan de startdatum vandaag is. Ideaal voor dagelijkse updates."
-                    : "Deze feed bevat alleen meldingen waarvan de startdatum morgen is. Handig voor planning van morgenwerkzaamheden."
+                    : selectedFeedType === "tomorrow"
+                    ? "Deze feed bevat alleen meldingen waarvan de startdatum morgen is. Handig voor planning van morgenwerkzaamheden."
+                    : "Deze feed bevat alle actieve wegwerkmeldingen en wordt continu bijgewerkt."
                   }
                 </p>
               </div>
