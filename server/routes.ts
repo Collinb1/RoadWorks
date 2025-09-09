@@ -149,7 +149,7 @@ export async function registerRoutes(app: Express) {
   app.get('/api/public/notifications/active', async (req: Request, res: Response) => {
     try {
       const notifications = await storage.getNotifications();
-      
+
       // Filter for active notifications that haven't ended yet
       const now = new Date();
       const activeNotifications = notifications.filter(notification => 
@@ -432,7 +432,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
           // Read file from temporary location
           const fileBuffer = await fs.promises.readFile(fileInfo.tempFilePath);
           const objectStorageService = new ObjectStorageService();
-          
+
           // Upload file to object storage
           const uploadResult = await objectStorageService.uploadBuffer({
             buffer: fileBuffer,
@@ -455,7 +455,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
           documentUploaded = true;
           console.log(`Successfully uploaded and linked document from preview: ${fileInfo.originalName} (Document ID: ${documentRecord.id})`);
-          
+
           // Clean up temporary file
           try {
             await fs.promises.unlink(fileInfo.tempFilePath);
@@ -525,11 +525,11 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
       // Store file temporarily for later upload if user saves
       const tempFileName = `temp_${Date.now()}_${req.file.originalname}`;
       const tempFilePath = `/tmp/${tempFileName}`;
-      
+
       // Copy file to temp location (don't delete the original yet)
       const fileBuffer = await fs.promises.readFile(req.file.path);
       await fs.promises.writeFile(tempFilePath, fileBuffer);
-      
+
       const tempFileInfo = {
         originalName: req.file.originalname,
         mimeType: req.file.mimetype,
@@ -620,7 +620,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
       try {
         const fileBuffer = await fs.promises.readFile(req.file.path);
         const objectStorageService = new ObjectStorageService();
-        
+
         // Upload file to object storage
         const uploadResult = await objectStorageService.uploadBuffer({
           buffer: fileBuffer,
@@ -810,21 +810,39 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
   // Scriptable tomorrow feed
   app.get("/api/feeds/scriptable/tomorrow", async (req: Request, res: Response) => {
     try {
+      const now = new Date();
       const tomorrow = new Date();
       tomorrow.setDate(tomorrow.getDate() + 1);
       tomorrow.setHours(0, 0, 0, 0);
 
       const dayAfterTomorrow = new Date(tomorrow);
       dayAfterTomorrow.setDate(dayAfterTomorrow.getDate() + 1);
+      dayAfterTomorrow.setHours(0, 0, 0, 0);
 
       const notifications = await storage.getNotifications();
 
-      // Filter for notifications starting tomorrow
-      const tomorrowNotifications = notifications.filter(notification => 
-        notification.startDate &&
-        new Date(notification.startDate) >= tomorrow &&
-        new Date(notification.startDate) < dayAfterTomorrow
-      );
+      console.log(`Tomorrow feed: checking for notifications starting between ${tomorrow.toISOString()} and ${dayAfterTomorrow.toISOString()}`);
+
+      // Filter for notifications starting tomorrow OR active notifications that are ongoing tomorrow
+      const tomorrowNotifications = notifications.filter(notification => {
+        if (!notification.startDate) return false;
+
+        const startDate = new Date(notification.startDate);
+        const endDate = notification.endDate ? new Date(notification.endDate) : null;
+
+        // Check if notification starts tomorrow
+        const startsTomorrow = startDate >= tomorrow && startDate < dayAfterTomorrow;
+
+        // Check if notification is active and ongoing during tomorrow
+        const activeAndOngoing = notification.status === 'active' && 
+                                endDate && 
+                                startDate < dayAfterTomorrow && 
+                                endDate >= tomorrow;
+
+        return startsTomorrow || activeAndOngoing;
+      });
+
+      console.log(`Found ${tomorrowNotifications.length} notifications for tomorrow from ${notifications.length} total notifications`);
 
       const scriptableData = tomorrowNotifications.map(notification => {
         const baseUrl = `${req.protocol}://${req.get('host')}`;
@@ -852,12 +870,19 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
       const response = {
         success: true,
         date: tomorrow.toISOString().split('T')[0],
+        server_time: now.toISOString(),
         count: scriptableData.length,
         generated_at: new Date().toISOString(),
         api_info: {
           endpoint: "/api/feeds/scriptable/tomorrow",
           description: "Tomorrow's notifications for iPhone Shortcuts",
           usage: "Direct JSON consumption for iOS automation"
+        },
+        debug: {
+          tomorrow_start: tomorrow.toISOString(),
+          tomorrow_end: dayAfterTomorrow.toISOString(),
+          total_notifications: notifications.length,
+          filtered_count: tomorrowNotifications.length
         },
         notifications: scriptableData
       };
@@ -919,7 +944,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
   app.post('/api/settings/auto-expiration', async (req: Request, res: Response) => {
     try {
       const { enabled } = req.body;
-      
+
       if (typeof enabled !== 'boolean') {
         return res.status(400).json({ message: 'enabled moet een boolean zijn' });
       }
