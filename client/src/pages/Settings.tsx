@@ -47,7 +47,8 @@ export default function Settings() {
 
   const feedOptions = [
     { value: "all", label: "Alle actieve meldingen", endpoint: "/api/feeds/iphone" },
-    { value: "today", label: "Alleen meldingen van vandaag", endpoint: "/api/feeds/iphone/today" }
+    { value: "today", label: "Alleen meldingen van vandaag", endpoint: "/api/feeds/iphone/today" },
+    { value: "tomorrow", label: "Alleen meldingen van morgen", endpoint: "/api/feeds/iphone/tomorrow" }
   ];
 
   const getCurrentFeedUrl = () => {
