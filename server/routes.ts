@@ -807,13 +807,22 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
     }
   });
 
-  // Scriptable tomorrow feed - shows only planned notifications
+  // Scriptable tomorrow feed - shows only planned notifications starting tomorrow
   app.get("/api/feeds/scriptable/tomorrow", async (req: Request, res: Response) => {
     try {
       const now = new Date();
       
-      console.log(`=== TOMORROW FEED (PLANNED ONLY) ===`);
+      // Get tomorrow's date range in UTC
+      const tomorrowUTC = new Date();
+      tomorrowUTC.setUTCDate(tomorrowUTC.getUTCDate() + 1);
+      tomorrowUTC.setUTCHours(0, 0, 0, 0);
+
+      const tomorrowEndUTC = new Date(tomorrowUTC);
+      tomorrowEndUTC.setUTCHours(23, 59, 59, 999);
+
+      console.log(`=== TOMORROW FEED (PLANNED STARTING TOMORROW) ===`);
       console.log(`Server time: ${now.toISOString()}`);
+      console.log(`Tomorrow date range: ${tomorrowUTC.toISOString()} - ${tomorrowEndUTC.toISOString()}`);
 
       const notifications = await storage.getNotifications();
       console.log(`Total notifications in database: ${notifications.length}`);
@@ -821,14 +830,29 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
       // Filter for planned notifications only
       const plannedNotifications = notifications.filter(n => n.status === 'planned');
       console.log(`Planned notifications: ${plannedNotifications.length}`);
-      
-      // Log all planned notifications
-      plannedNotifications.forEach((n, index) => {
-        const startDate = n.startDate ? new Date(n.startDate) : null;
-        console.log(`[${index + 1}] ${n.id}: ${n.title} (starts: ${startDate?.toISOString()}) - Status: ${n.status}`);
-      });
 
-      const scriptableData = plannedNotifications.map(notification => {
+      // Filter planned notifications that start tomorrow
+      const tomorrowNotifications = plannedNotifications.filter(notification => {
+        if (!notification.startDate) return false;
+
+        const startDate = new Date(notification.startDate);
+        
+        // Get date part only for comparison (ignore time)
+        const startDateOnly = new Date(startDate.getUTCFullYear(), startDate.getUTCMonth(), startDate.getUTCDate());
+        const tomorrowOnly = new Date(tomorrowUTC.getUTCFullYear(), tomorrowUTC.getUTCMonth(), tomorrowUTC.getUTCDate());
+        
+        console.log(`Checking ${notification.id}: startDate=${startDate.toISOString()}, startDateOnly=${startDateOnly.toISOString()}, tomorrowOnly=${tomorrowOnly.toISOString()}`);
+
+        // Check if notification starts on tomorrow's date (ignore time part)
+        const startsTomorrow = startDateOnly.getTime() === tomorrowOnly.getTime();
+        console.log(`- Starts tomorrow? ${startsTomorrow}`);
+
+        return startsTomorrow;
+      });
+      
+      console.log(`Planned notifications starting tomorrow: ${tomorrowNotifications.length}`);
+
+      const scriptableData = tomorrowNotifications.map(notification => {
         const baseUrl = `${req.protocol}://${req.get('host')}`;
 
         return {
@@ -853,23 +877,26 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
       const response = {
         success: true,
+        date: tomorrowUTC.toISOString().split('T')[0],
         server_time: now.toISOString(),
         count: scriptableData.length,
         generated_at: new Date().toISOString(),
         api_info: {
           endpoint: "/api/feeds/scriptable/tomorrow",
-          description: "All planned notifications ready to be activated",
-          usage: "Shows all planned notifications that can be activated"
+          description: "Planned notifications starting tomorrow that can be activated",
+          usage: "Shows planned notifications starting tomorrow (today + 1 day)"
         },
         debug: {
+          tomorrow_start: tomorrowUTC.toISOString(),
+          tomorrow_end: tomorrowEndUTC.toISOString(),
           total_notifications: notifications.length,
           planned_notifications: plannedNotifications.length,
-          returned_count: scriptableData.length
+          filtered_count: tomorrowNotifications.length
         },
         notifications: scriptableData
       };
 
-      console.log(`=== RESULT: ${scriptableData.length} planned notifications returned ===`);
+      console.log(`=== RESULT: ${scriptableData.length} planned notifications starting tomorrow returned ===`);
       
       res.set('Content-Type', 'application/json; charset=utf-8');
       res.set('Access-Control-Allow-Origin', '*');
@@ -878,7 +905,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
       console.error('Scriptable tomorrow feed error:', error);
       res.status(500).json({
         success: false,
-        error: 'Failed to fetch planned notifications for Scriptable',
+        error: 'Failed to fetch planned notifications starting tomorrow for Scriptable',
         generated_at: new Date().toISOString(),
         debug: { error_message: error instanceof Error ? error.message : String(error) }
       });
