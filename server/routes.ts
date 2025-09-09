@@ -812,17 +812,19 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
     try {
       const now = new Date();
       
-      // Get tomorrow's date range in UTC
-      const tomorrowUTC = new Date();
-      tomorrowUTC.setUTCDate(tomorrowUTC.getUTCDate() + 1);
-      tomorrowUTC.setUTCHours(0, 0, 0, 0);
-
-      const tomorrowEndUTC = new Date(tomorrowUTC);
-      tomorrowEndUTC.setUTCHours(23, 59, 59, 999);
+      // Get tomorrow's date in local timezone 
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      
+      // Create date strings in YYYY-MM-DD format for comparison
+      const tomorrowDateStr = tomorrow.getFullYear() + '-' + 
+        String(tomorrow.getMonth() + 1).padStart(2, '0') + '-' + 
+        String(tomorrow.getDate()).padStart(2, '0');
 
       console.log(`=== TOMORROW FEED (PLANNED STARTING TOMORROW) ===`);
       console.log(`Server time: ${now.toISOString()}`);
-      console.log(`Tomorrow date range: ${tomorrowUTC.toISOString()} - ${tomorrowEndUTC.toISOString()}`);
+      console.log(`Tomorrow date (local): ${tomorrow.toDateString()}`);
+      console.log(`Tomorrow date string: ${tomorrowDateStr}`);
 
       const notifications = await storage.getNotifications();
       console.log(`Total notifications in database: ${notifications.length}`);
@@ -837,15 +839,17 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
         const startDate = new Date(notification.startDate);
         
-        // Convert to local date strings for comparison (YYYY-MM-DD format)
-        const startDateStr = startDate.toISOString().split('T')[0];
-        const tomorrowDateStr = tomorrowUTC.toISOString().split('T')[0];
+        // Create date string from notification start date
+        const startDateStr = startDate.getFullYear() + '-' + 
+          String(startDate.getMonth() + 1).padStart(2, '0') + '-' + 
+          String(startDate.getDate()).padStart(2, '0');
         
         console.log(`Checking ${notification.id}: title="${notification.title}"`);
-        console.log(`- Start date: ${startDate.toISOString()} -> ${startDateStr}`);
-        console.log(`- Tomorrow: ${tomorrowUTC.toISOString()} -> ${tomorrowDateStr}`);
+        console.log(`- Start date: ${startDate.toISOString()}`);
+        console.log(`- Start date string: ${startDateStr}`);
+        console.log(`- Tomorrow string: ${tomorrowDateStr}`);
 
-        // Check if notification starts on tomorrow's date (compare date strings)
+        // Check if notification starts on tomorrow's date
         const startsTomorrow = startDateStr === tomorrowDateStr;
         console.log(`- Starts tomorrow? ${startsTomorrow}`);
 
@@ -889,8 +893,8 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
           usage: "Shows planned notifications starting tomorrow (today + 1 day)"
         },
         debug: {
-          tomorrow_start: tomorrowUTC.toISOString(),
-          tomorrow_end: tomorrowEndUTC.toISOString(),
+          tomorrow_date: tomorrowDateStr,
+          tomorrow_full: tomorrow.toISOString(),
           total_notifications: notifications.length,
           planned_notifications: plannedNotifications.length,
           filtered_count: tomorrowNotifications.length
