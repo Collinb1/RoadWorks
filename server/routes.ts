@@ -895,7 +895,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
       const response = {
         success: true,
-        date: tomorrow.toISOString().split('T')[0],
+        date: tomorrowDateStr,
         server_time: now.toISOString(),
         count: scriptableData.length,
         generated_at: new Date().toISOString(),
@@ -905,8 +905,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
           usage: "Shows planned notifications starting tomorrow (today + 1 day)"
         },
         debug: {
-          tomorrow_start: tomorrow.toISOString(),
-          tomorrow_end: dayAfterTomorrow.toISOString(),
+          tomorrow_date: tomorrowDateStr,
           total_notifications: notifications.length,
           planned_notifications: plannedNotifications.length,
           filtered_count: tomorrowNotifications.length
