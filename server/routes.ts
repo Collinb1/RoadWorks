@@ -812,12 +812,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
     try {
       const now = new Date();
       
-      // Always use UTC and then convert to Amsterdam timezone for consistent behavior
-      const utcNow = new Date(now.getTime());
-      
-      // Get tomorrow's date in Amsterdam timezone
-      const tomorrowUtc = new Date(utcNow.getTime() + 24 * 60 * 60 * 1000); // Add 24 hours
-      
+      // More reliable approach: get current date in Amsterdam timezone, then add 1 day
       const amsterdamFormatter = new Intl.DateTimeFormat('en-CA', {
         timeZone: 'Europe/Amsterdam',
         year: 'numeric',
@@ -825,10 +820,17 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
         day: '2-digit'
       });
       
-      const tomorrowAmsterdam = amsterdamFormatter.format(tomorrowUtc);
+      // Get today in Amsterdam timezone
+      const todayAmsterdam = amsterdamFormatter.format(now);
+      
+      // Create tomorrow by parsing today and adding 1 day
+      const [year, month, day] = todayAmsterdam.split('-').map(Number);
+      const tomorrowDate = new Date(year, month - 1, day + 1); // month is 0-indexed
+      const tomorrowAmsterdam = amsterdamFormatter.format(tomorrowDate);
 
       console.log(`=== TOMORROW FEED (PLANNED STARTING TOMORROW) ===`);
       console.log(`Server time (UTC): ${now.toISOString()}`);
+      console.log(`Today in Amsterdam: ${todayAmsterdam}`);
       console.log(`Tomorrow in Amsterdam (target): ${tomorrowAmsterdam}`);
 
       const notifications = await storage.getNotifications();
