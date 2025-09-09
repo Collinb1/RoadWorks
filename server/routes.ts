@@ -807,7 +807,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
     }
   });
 
-  // Scriptable tomorrow feed - shows only planned notifications starting today
+  // Scriptable tomorrow feed - shows only planned notifications starting tomorrow
   app.get("/api/feeds/scriptable/tomorrow", async (req: Request, res: Response) => {
     try {
       const now = new Date();
@@ -815,7 +815,9 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
       // Always use UTC and then convert to Amsterdam timezone for consistent behavior
       const utcNow = new Date(now.getTime());
       
-      // Get current date in Amsterdam timezone
+      // Get tomorrow's date in Amsterdam timezone
+      const tomorrowUtc = new Date(utcNow.getTime() + 24 * 60 * 60 * 1000); // Add 24 hours
+      
       const amsterdamFormatter = new Intl.DateTimeFormat('en-CA', {
         timeZone: 'Europe/Amsterdam',
         year: 'numeric',
@@ -823,11 +825,11 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
         day: '2-digit'
       });
       
-      const todayAmsterdam = amsterdamFormatter.format(utcNow);
+      const tomorrowAmsterdam = amsterdamFormatter.format(tomorrowUtc);
 
-      console.log(`=== TOMORROW FEED (PLANNED STARTING TODAY) ===`);
+      console.log(`=== TOMORROW FEED (PLANNED STARTING TOMORROW) ===`);
       console.log(`Server time (UTC): ${now.toISOString()}`);
-      console.log(`Today in Amsterdam (target): ${todayAmsterdam}`);
+      console.log(`Tomorrow in Amsterdam (target): ${tomorrowAmsterdam}`);
 
       const notifications = await storage.getNotifications();
       console.log(`Total notifications in database: ${notifications.length}`);
@@ -836,8 +838,8 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
       const plannedNotifications = notifications.filter(n => n.status === 'planned');
       console.log(`Planned notifications: ${plannedNotifications.length}`);
 
-      // Filter planned notifications that start today
-      const todayNotifications = plannedNotifications.filter(notification => {
+      // Filter planned notifications that start tomorrow
+      const tomorrowNotifications = plannedNotifications.filter(notification => {
         if (!notification.startDate) return false;
 
         const startDate = new Date(notification.startDate);
@@ -853,18 +855,18 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
         console.log(`Checking ${notification.id}: title="${notification.title}"`);
         console.log(`- Start date (UTC): ${startDate.toISOString()}`);
         console.log(`- Start date (Amsterdam): ${startDateAmsterdamStr}`);
-        console.log(`- Today target: ${todayAmsterdam}`);
+        console.log(`- Tomorrow target: ${tomorrowAmsterdam}`);
 
         // Compare date strings in Amsterdam timezone
-        const startsToday = startDateAmsterdamStr === todayAmsterdam;
-        console.log(`- Starts today? ${startsToday}`);
+        const startsTomorrow = startDateAmsterdamStr === tomorrowAmsterdam;
+        console.log(`- Starts tomorrow? ${startsTomorrow}`);
 
-        return startsToday;
+        return startsTomorrow;
       });
       
-      console.log(`Planned notifications starting today: ${todayNotifications.length}`);
+      console.log(`Planned notifications starting tomorrow: ${tomorrowNotifications.length}`);
 
-      const scriptableData = todayNotifications.map(notification => {
+      const scriptableData = tomorrowNotifications.map(notification => {
         const baseUrl = `${req.protocol}://${req.get('host')}`;
 
         return {
@@ -889,25 +891,25 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
       const response = {
         success: true,
-        date: todayAmsterdam,
+        date: tomorrowAmsterdam,
         server_time: now.toISOString(),
         count: scriptableData.length,
         generated_at: new Date().toISOString(),
         api_info: {
           endpoint: "/api/feeds/scriptable/tomorrow",
-          description: "Planned notifications starting today that can be activated",
-          usage: "Shows planned notifications starting today"
+          description: "Planned notifications starting tomorrow that can be activated",
+          usage: "Shows planned notifications starting tomorrow"
         },
         debug: {
-          today_date: todayAmsterdam,
+          tomorrow_date: tomorrowAmsterdam,
           total_notifications: notifications.length,
           planned_notifications: plannedNotifications.length,
-          filtered_count: todayNotifications.length
+          filtered_count: tomorrowNotifications.length
         },
         notifications: scriptableData
       };
 
-      console.log(`=== RESULT: ${scriptableData.length} planned notifications starting today returned ===`);
+      console.log(`=== RESULT: ${scriptableData.length} planned notifications starting tomorrow returned ===`);
       
       res.set('Content-Type', 'application/json; charset=utf-8');
       res.set('Access-Control-Allow-Origin', '*');
@@ -916,7 +918,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
       console.error('Scriptable tomorrow feed error:', error);
       res.status(500).json({
         success: false,
-        error: 'Failed to fetch planned notifications starting today for Scriptable',
+        error: 'Failed to fetch planned notifications starting tomorrow for Scriptable',
         generated_at: new Date().toISOString(),
         debug: { error_message: error instanceof Error ? error.message : String(error) }
       });
