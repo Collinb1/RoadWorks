@@ -812,17 +812,17 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
     try {
       const now = new Date();
       
-      // Get tomorrow's date range (00:00 to 23:59:59.999)
-      const tomorrow = new Date();
-      tomorrow.setDate(tomorrow.getDate() + 1);
-      tomorrow.setHours(0, 0, 0, 0);
+      // Get tomorrow's date range in UTC
+      const tomorrowUTC = new Date();
+      tomorrowUTC.setUTCDate(tomorrowUTC.getUTCDate() + 1);
+      tomorrowUTC.setUTCHours(0, 0, 0, 0);
 
-      const tomorrowEnd = new Date(tomorrow);
-      tomorrowEnd.setHours(23, 59, 59, 999);
+      const tomorrowEndUTC = new Date(tomorrowUTC);
+      tomorrowEndUTC.setUTCHours(23, 59, 59, 999);
 
       const notifications = await storage.getNotifications();
 
-      console.log(`Tomorrow feed: checking for planned notifications starting between ${tomorrow.toISOString()} and ${tomorrowEnd.toISOString()}`);
+      console.log(`Tomorrow feed: checking for planned notifications starting between ${tomorrowUTC.toISOString()} and ${tomorrowEndUTC.toISOString()}`);
       console.log(`Server timezone: ${Intl.DateTimeFormat().resolvedOptions().timeZone}`);
       console.log(`Current server time: ${now.toISOString()}`);
 
@@ -842,10 +842,14 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
         const startDate = new Date(notification.startDate);
         
-        console.log(`Checking ${notification.id}: startDate=${startDate.toISOString()}, tomorrow range: ${tomorrow.toISOString()} - ${tomorrowEnd.toISOString()}`);
+        // Get date part only for comparison (ignore time)
+        const startDateOnly = new Date(startDate.getUTCFullYear(), startDate.getUTCMonth(), startDate.getUTCDate());
+        const tomorrowOnly = new Date(tomorrowUTC.getUTCFullYear(), tomorrowUTC.getUTCMonth(), tomorrowUTC.getUTCDate());
+        
+        console.log(`Checking ${notification.id}: startDate=${startDate.toISOString()}, startDateOnly=${startDateOnly.toISOString()}, tomorrowOnly=${tomorrowOnly.toISOString()}`);
 
-        // Check if notification starts within tomorrow's date range
-        const startsTomorrow = startDate >= tomorrow && startDate <= tomorrowEnd;
+        // Check if notification starts on tomorrow's date (ignore time part)
+        const startsTomorrow = startDateOnly.getTime() === tomorrowOnly.getTime();
         console.log(`- Starts tomorrow? ${startsTomorrow}`);
 
         return startsTomorrow;
@@ -878,7 +882,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
       const response = {
         success: true,
-        date: tomorrow.toISOString().split('T')[0],
+        date: tomorrowUTC.toISOString().split('T')[0],
         server_time: now.toISOString(),
         count: scriptableData.length,
         generated_at: new Date().toISOString(),
@@ -888,8 +892,8 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
           usage: "Shows planned notifications starting tomorrow that can be activated"
         },
         debug: {
-          tomorrow_start: tomorrow.toISOString(),
-          tomorrow_end: tomorrowEnd.toISOString(),
+          tomorrow_start: tomorrowUTC.toISOString(),
+          tomorrow_end: tomorrowEndUTC.toISOString(),
           total_notifications: notifications.length,
           planned_notifications: plannedNotifications.length,
           filtered_count: tomorrowNotifications.length
