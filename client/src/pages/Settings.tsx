@@ -5,9 +5,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import CalendarFeedManager from "@/components/CalendarFeedManager";
 
 
 export default function Settings() {
@@ -212,72 +215,6 @@ export default function Settings() {
           <p className="mt-2 text-gray-600">Configureer je JSON feeds en andere instellingen</p>
         </div>
 
-        {/* JSON Feed Settings */}
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle className="flex items-center">
-              <i className="fas fa-mobile-alt text-blue-500 mr-2"></i>
-              JSON Feed Instellingen
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="space-y-2">
-              <Label htmlFor="feed-type">Feed Type</Label>
-              <Select value={selectedFeedType} onValueChange={setSelectedFeedType}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Selecteer feed type" />
-                </SelectTrigger>
-                <SelectContent>
-                  {feedOptions.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="feed-url">Feed URL</Label>
-              <div className="flex gap-2">
-                <Input
-                  id="feed-url"
-                  value={getCurrentFeedUrl()}
-                  readOnly
-                  className="font-mono text-sm"
-                />
-                <Button
-                  variant="outline"
-                  onClick={() => copyToClipboard(getCurrentFeedUrl())}
-                  className="flex-shrink-0"
-                >
-                  <i className="fas fa-copy mr-2"></i>
-                  Kopieer
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={openFeed}
-                  className="flex-shrink-0"
-                >
-                  <i className="fas fa-external-link-alt mr-2"></i>
-                  Open
-                </Button>
-              </div>
-            </div>
-
-            <div className="bg-muted/50 p-4 rounded-lg">
-              <h4 className="font-medium mb-2">Feed Beschrijving</h4>
-              <p className="text-sm text-muted-foreground">
-                {selectedFeedType === "all"
-                  ? "Deze feed bevat alle actieve wegwerkmeldingen en wordt continu bijgewerkt."
-                  : selectedFeedType === "today"
-                  ? "Deze feed bevat alleen meldingen waarvan de startdatum vandaag is. Ideaal voor dagelijkse updates."
-                  : "Deze feed bevat alleen meldingen waarvan de startdatum morgen is. Handig voor planning van morgenwerkzaamheden."
-                }
-              </p>
-            </div>
-          </CardContent>
-        </Card>
 
         {/* Email Configuration Settings */}
         <Card className="mb-6">
@@ -778,7 +715,71 @@ export default function Settings() {
             <TabsTrigger value="system">Systeem</TabsTrigger>
           </TabsList>
           <TabsContent value="feeds">
-            {/* Existing feed content would go here if it was separated */}
+            <Card className="mb-6">
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                  <i className="fas fa-mobile-alt text-blue-500 mr-2"></i>
+                  JSON Feed Instellingen
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="space-y-2">
+                  <Label htmlFor="feed-type">Feed Type</Label>
+                  <Select value={selectedFeedType} onValueChange={setSelectedFeedType}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecteer feed type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {feedOptions.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="feed-url">Feed URL</Label>
+                  <div className="flex gap-2">
+                    <Input
+                      id="feed-url"
+                      value={getCurrentFeedUrl()}
+                      readOnly
+                      className="font-mono text-sm"
+                    />
+                    <Button
+                      variant="outline"
+                      onClick={() => copyToClipboard(getCurrentFeedUrl())}
+                      className="flex-shrink-0"
+                    >
+                      <i className="fas fa-copy mr-2"></i>
+                      Kopieer
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={openFeed}
+                      className="flex-shrink-0"
+                    >
+                      <i className="fas fa-external-link-alt mr-2"></i>
+                      Open
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="bg-muted/50 p-4 rounded-lg">
+                  <h4 className="font-medium mb-2">Feed Beschrijving</h4>
+                  <p className="text-sm text-muted-foreground">
+                    {selectedFeedType === "all"
+                      ? "Deze feed bevat alle actieve wegwerkmeldingen en wordt continu bijgewerkt."
+                      : selectedFeedType === "today"
+                      ? "Deze feed bevat alleen meldingen waarvan de startdatum vandaag is. Ideaal voor dagelijkse updates."
+                      : "Deze feed bevat alleen meldingen waarvan de startdatum morgen is. Handig voor planning van morgenwerkzaamheden."
+                    }
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
           </TabsContent>
           <TabsContent value="calendar">
             <Card className="mt-6">
