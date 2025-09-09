@@ -25,6 +25,7 @@ import {
   type WorkTypeCategory,
 } from "@shared/schema";
 import { eq, desc, and, or, gte, lt, ne, count, sql } from "drizzle-orm";
+import { randomUUID } from "crypto";
 
 // Import database connection
 import { db } from "./db";
@@ -322,6 +323,30 @@ export class DatabaseStorage implements IStorage {
     }
 
     const now = new Date();
+    console.log(`Checking for expired notifications. Current time: ${now.toISOString()}`);
+    
+    // First, get the notifications that should be expired
+    const expiredNotifications = await getDb()
+      .select()
+      .from(notifications)
+      .where(
+        and(
+          eq(notifications.status, 'active'),
+          lt(notifications.endDate, now)
+        )
+      );
+
+    console.log(`Found ${expiredNotifications.length} notifications that should be expired`);
+    
+    if (expiredNotifications.length === 0) {
+      return {
+        updated: 0,
+        notifications: [],
+        message: 'Geen verlopen meldingen gevonden'
+      };
+    }
+
+    // Update them to completed
     const result = await getDb()
       .update(notifications)
       .set({ 
@@ -336,9 +361,14 @@ export class DatabaseStorage implements IStorage {
       )
       .returning();
 
+    console.log(`Successfully updated ${result.length} expired notifications to completed`);
+
     return {
       updated: result.length,
-      notifications: result
+      notifications: result,
+      message: result.length > 0 
+        ? `${result.length} verlopen melding${result.length === 1 ? '' : 'en'} automatisch op voltooid gezet`
+        : 'Geen verlopen meldingen gevonden'
     };
   }
 

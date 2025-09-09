@@ -222,6 +222,40 @@ process.on('unhandledRejection', (reason: unknown, promise: Promise<any>) => {
       console.error("⚠️ Warning: Could not initialize work type categories:", error);
     }
 
+    // Start automatic expiration scheduler
+    const { storage } = await import("./storage");
+    
+    // Run immediately on startup
+    console.log("🕐 Running initial expired notifications check...");
+    try {
+      const result = await storage.updateExpiredNotifications();
+      console.log(`✓ Initial expiration check completed: ${result.message}`);
+    } catch (error) {
+      console.error("⚠️ Warning: Initial expiration check failed:", error);
+    }
+
+    // Set up interval to check every 5 minutes (300000ms)
+    const expirationInterval = setInterval(async () => {
+      try {
+        const result = await storage.updateExpiredNotifications();
+        if (result.updated > 0) {
+          console.log(`🕐 Automatic expiration: ${result.message}`);
+        }
+      } catch (error) {
+        console.error("⚠️ Automatic expiration check failed:", error);
+      }
+    }, 5 * 60 * 1000); // 5 minutes
+
+    // Clean up interval on shutdown
+    process.on('SIGTERM', () => {
+      clearInterval(expirationInterval);
+    });
+    process.on('SIGINT', () => {
+      clearInterval(expirationInterval);
+    });
+
+    console.log("✓ Automatic expiration scheduler started (checks every 5 minutes)");
+
     // Global error handler
     app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
       const status = err.status || err.statusCode || 500;

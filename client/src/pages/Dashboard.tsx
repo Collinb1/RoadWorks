@@ -56,11 +56,13 @@ export default function Dashboard() {
       return await response.json();
     },
     onSuccess: (data) => {
-      toast({
-        title: "Succes",
-        description: data.message,
-      });
-      // Refresh data
+      if (data.updated > 0) {
+        toast({
+          title: "Automatische Update",
+          description: data.message || `${data.updated} melding${data.updated === 1 ? '' : 'en'} automatisch voltooid`,
+        });
+      }
+      // Always refresh data to get current state
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
       queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
     },
