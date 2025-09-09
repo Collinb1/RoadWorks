@@ -416,6 +416,10 @@ export class DatabaseStorage implements IStorage {
             id: randomUUID(),
             title: '__AUTO_EXPIRATION_SETTING__',
             description: settingData,
+            location: 'system',
+            startDate: new Date(),
+            endDate: new Date(),
+            workType: 'overig',
             status: 'completed',
             createdAt: new Date(),
             updatedAt: new Date(),
@@ -478,6 +482,7 @@ export class DatabaseStorage implements IStorage {
 
         // Create new settings record
         await getDb().insert(notifications).values({
+          id: randomUUID(),
           title: '__AI_PROMPTS_SETTINGS__',
           description: promptsJson,
           location: 'system',
@@ -487,6 +492,8 @@ export class DatabaseStorage implements IStorage {
           status: 'completed',
           isApproved: true,
           source: 'system',
+          createdAt: new Date(),
+          updatedAt: new Date(),
           createdById: defaultUserId,
         });
       }
