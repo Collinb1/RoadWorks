@@ -812,17 +812,17 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
     try {
       const now = new Date();
       
-      // Get tomorrow's date in local timezone
-      const tomorrow = new Date(now);
+      // Get tomorrow's date range (00:00 to 23:59:59.999)
+      const tomorrow = new Date();
       tomorrow.setDate(tomorrow.getDate() + 1);
       tomorrow.setHours(0, 0, 0, 0);
 
-      const dayAfterTomorrow = new Date(tomorrow);
-      dayAfterTomorrow.setDate(dayAfterTomorrow.getDate() + 1);
+      const tomorrowEnd = new Date(tomorrow);
+      tomorrowEnd.setHours(23, 59, 59, 999);
 
       const notifications = await storage.getNotifications();
 
-      console.log(`Tomorrow feed: checking for notifications starting between ${tomorrow.toISOString()} and ${dayAfterTomorrow.toISOString()}`);
+      console.log(`Tomorrow feed: checking for planned notifications starting between ${tomorrow.toISOString()} and ${tomorrowEnd.toISOString()}`);
       console.log(`Server timezone: ${Intl.DateTimeFormat().resolvedOptions().timeZone}`);
       console.log(`Current server time: ${now.toISOString()}`);
 
@@ -830,10 +830,11 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
       const plannedNotifications = notifications.filter(n => n.status === 'planned');
       console.log(`All planned notifications (${plannedNotifications.length}):`);
       plannedNotifications.forEach(n => {
-        console.log(`- ID: ${n.id}, Title: ${n.title}, StartDate: ${n.startDate?.toISOString()}, Status: ${n.status}`);
+        const startDate = n.startDate ? new Date(n.startDate) : null;
+        console.log(`- ID: ${n.id}, Title: ${n.title}, StartDate: ${startDate?.toISOString()}, Status: ${n.status}`);
       });
 
-      // Filter for PLANNED notifications that START tomorrow (they will be activated)
+      // Filter for PLANNED notifications that START tomorrow
       const tomorrowNotifications = notifications.filter(notification => {
         if (!notification.startDate || notification.status !== 'planned') {
           return false;
@@ -841,14 +842,10 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
         const startDate = new Date(notification.startDate);
         
-        // Normalize both dates to compare just the date part
-        const startDateOnly = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
-        const tomorrowOnly = new Date(tomorrow.getFullYear(), tomorrow.getMonth(), tomorrow.getDate());
-        
-        console.log(`Checking ${notification.id}: startDate=${startDateOnly.toISOString()}, tomorrow=${tomorrowOnly.toISOString()}`);
+        console.log(`Checking ${notification.id}: startDate=${startDate.toISOString()}, tomorrow range: ${tomorrow.toISOString()} - ${tomorrowEnd.toISOString()}`);
 
-        // Check if notification starts tomorrow (exact date match)
-        const startsTomorrow = startDateOnly.getTime() === tomorrowOnly.getTime();
+        // Check if notification starts within tomorrow's date range
+        const startsTomorrow = startDate >= tomorrow && startDate <= tomorrowEnd;
         console.log(`- Starts tomorrow? ${startsTomorrow}`);
 
         return startsTomorrow;
@@ -892,8 +889,9 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
         },
         debug: {
           tomorrow_start: tomorrow.toISOString(),
-          tomorrow_end: dayAfterTomorrow.toISOString(),
+          tomorrow_end: tomorrowEnd.toISOString(),
           total_notifications: notifications.length,
+          planned_notifications: plannedNotifications.length,
           filtered_count: tomorrowNotifications.length
         },
         notifications: scriptableData
