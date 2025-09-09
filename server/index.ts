@@ -187,6 +187,20 @@ process.on('unhandledRejection', (reason: unknown, promise: Promise<any>) => {
   gracefulShutdown('UNHANDLED_REJECTION');
 });
 
+// Helper function for cleanup and exiting
+function cleanupAndExit() {
+  console.log('Performing cleanup before exiting...');
+  closeDatabaseConnection()
+    .then(() => {
+      console.log('✓ Database connections closed');
+      process.exit(0);
+    })
+    .catch((err) => {
+      console.error('Error during database cleanup:', err.message);
+      process.exit(1);
+    });
+}
+
 // Main server initialization with comprehensive error handling and database verification
 (async () => {
   try {
@@ -224,7 +238,7 @@ process.on('unhandledRejection', (reason: unknown, promise: Promise<any>) => {
 
     // Start automatic expiration scheduler
     const { storage } = await import("./storage");
-    
+
     // Run immediately on startup
     console.log("🕐 Running initial expired notifications check...");
     try {
@@ -277,25 +291,83 @@ process.on('unhandledRejection', (reason: unknown, promise: Promise<any>) => {
       throw new Error(`Invalid port number: ${process.env.PORT}. Must be between 1 and 65535.`);
     }
 
-    console.log(`🌐 Starting server on port ${port}...`);
+    console.log('🌐 Starting server on port', port, '...');
 
-    const server = await new Promise<any>((resolve, reject) => {
-      const httpServer = app.listen(port, "0.0.0.0", (err?: Error) => {
-        if (err) {
-          reject(err);
-        } else {
-          resolve(httpServer);
+    // Check if port is available before trying to listen
+    const server = app.listen(port, '0.0.0.0', () => {
+      console.log(`✅ Server successfully started on http://0.0.0.0:${port}`);
+      console.log(`🌍 Server ready and accepting connections`);
+      console.log(`📍 Environment: ${process.env.NODE_ENV || 'development'}`);
+      console.log(`🆔 Process ID: ${process.pid}`);
+    });
+
+    server.on('error', (error: any) => {
+      if (error.code === 'EADDRINUSE') {
+        console.log(`❌ Port ${port} is already in use. Trying to find available port...`);
+
+        // Try alternative ports
+        const alternativePorts = [5001, 5002, 5003, 3000, 8000];
+        let portFound = false;
+
+        for (const altPort of alternativePorts) {
+          try {
+            const altServer = app.listen(altPort, '0.0.0.0', () => {
+              console.log(`✅ Server started on alternative port http://0.0.0.0:${altPort}`);
+              portFound = true;
+            });
+
+            altServer.on('error', (altError: any) => {
+              if (altError.code !== 'EADDRINUSE') {
+                console.error(`Error on port ${altPort}:`, altError);
+              }
+            });
+
+            if (portFound) break;
+          } catch (err) {
+            continue;
+          }
         }
-      });
 
-      // Handle server startup errors
-      httpServer.on('error', (err: Error) => {
-        console.error('❌ Server failed to start:', err.message);
-        reject(err);
+        if (!portFound) {
+          console.error('❌ Could not find any available port. Please manually stop other processes.');
+          process.exit(1);
+        }
+      } else {
+        console.error('❌ Server failed to start:', error.message);
+        console.error('❌ DEPLOYMENT FAILURE: Server initialization failed');
+        console.error('Error:', error);
+        console.error('Stack trace:', error.stack);
+
+        console.log('\n🔍 DEPLOYMENT DEBUGGING INFO:');
+        console.log('Environment:', process.env.NODE_ENV || 'development');
+        console.log('Port:', port);
+        console.log('DATABASE_URL configured:', !!process.env.DATABASE_URL);
+        console.log('Process ID:', process.pid);
+        console.log('Working directory:', process.cwd());
+        console.log('Node version:', process.version);
+
+        cleanupAndExit();
+      }
+    });
+
+    // Graceful shutdown handling
+    process.on('SIGTERM', () => {
+      console.log('📥 Received SIGTERM, shutting down gracefully...');
+      server.close(() => {
+        console.log('✅ HTTP server closed');
+        cleanupAndExit();
       });
     });
 
-    serverInstance = server;
+    process.on('SIGINT', () => {
+      console.log('📥 Received SIGINT, shutting down gracefully...');
+      server.close(() => {
+        console.log('✅ HTTP server closed');
+        cleanupAndExit();
+      });
+    });
+
+    serverInstance = server; // Assign to serverInstance for potential use in gracefulShutdown
 
     // Step 6: Setup Vite or static serving after server is started
     console.log('⚡ Setting up frontend serving...');
