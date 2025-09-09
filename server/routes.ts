@@ -817,9 +817,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
       tomorrow.setDate(tomorrow.getDate() + 1);
       
       // Create date strings in YYYY-MM-DD format for comparison
-      const tomorrowDateStr = tomorrow.getFullYear() + '-' + 
-        String(tomorrow.getMonth() + 1).padStart(2, '0') + '-' + 
-        String(tomorrow.getDate()).padStart(2, '0');
+      const tomorrowDateStr = tomorrow.toISOString().split('T')[0];
 
       console.log(`=== TOMORROW FEED (PLANNED STARTING TOMORROW) ===`);
       console.log(`Server time: ${now.toISOString()}`);
@@ -839,10 +837,8 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
         const startDate = new Date(notification.startDate);
         
-        // Create date string from notification start date
-        const startDateStr = startDate.getFullYear() + '-' + 
-          String(startDate.getMonth() + 1).padStart(2, '0') + '-' + 
-          String(startDate.getDate()).padStart(2, '0');
+        // Create date string from notification start date (use ISO format for consistency)
+        const startDateStr = startDate.toISOString().split('T')[0];
         
         console.log(`Checking ${notification.id}: title="${notification.title}"`);
         console.log(`- Start date: ${startDate.toISOString()}`);
