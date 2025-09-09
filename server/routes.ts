@@ -811,13 +811,14 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
   app.get("/api/feeds/scriptable/tomorrow", async (req: Request, res: Response) => {
     try {
       const now = new Date();
-      const tomorrow = new Date();
+      
+      // Get tomorrow's date in local timezone
+      const tomorrow = new Date(now);
       tomorrow.setDate(tomorrow.getDate() + 1);
       tomorrow.setHours(0, 0, 0, 0);
 
       const dayAfterTomorrow = new Date(tomorrow);
       dayAfterTomorrow.setDate(dayAfterTomorrow.getDate() + 1);
-      dayAfterTomorrow.setHours(0, 0, 0, 0);
 
       const notifications = await storage.getNotifications();
 
@@ -825,32 +826,35 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
       console.log(`Server timezone: ${Intl.DateTimeFormat().resolvedOptions().timeZone}`);
       console.log(`Current server time: ${now.toISOString()}`);
 
-      // Debug: Log all planned and active notifications with their start dates
-      const plannedNotifications = notifications.filter(n => n.status === 'planned' || n.status === 'active');
-      console.log(`All planned and active notifications (${plannedNotifications.length}):`);
+      // Debug: Log all planned notifications with their start dates
+      const plannedNotifications = notifications.filter(n => n.status === 'planned');
+      console.log(`All planned notifications (${plannedNotifications.length}):`);
       plannedNotifications.forEach(n => {
         console.log(`- ID: ${n.id}, Title: ${n.title}, StartDate: ${n.startDate?.toISOString()}, Status: ${n.status}`);
       });
 
-      // Filter for PLANNED and ACTIVE notifications that START tomorrow
+      // Filter for PLANNED notifications that START tomorrow (they will be activated)
       const tomorrowNotifications = notifications.filter(notification => {
-        if (!notification.startDate || (notification.status !== 'planned' && notification.status !== 'active')) {
-          if (!notification.startDate) console.log(`Skipping ${notification.id}: no start date`);
-          if (notification.status !== 'planned' && notification.status !== 'active') console.log(`Skipping ${notification.id}: status is ${notification.status}, not planned or active`);
+        if (!notification.startDate || notification.status !== 'planned') {
           return false;
         }
 
         const startDate = new Date(notification.startDate);
-        console.log(`Checking ${notification.id}: startDate=${startDate.toISOString()}, tomorrow=${tomorrow.toISOString()}, dayAfter=${dayAfterTomorrow.toISOString()}`);
+        
+        // Normalize both dates to compare just the date part
+        const startDateOnly = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+        const tomorrowOnly = new Date(tomorrow.getFullYear(), tomorrow.getMonth(), tomorrow.getDate());
+        
+        console.log(`Checking ${notification.id}: startDate=${startDateOnly.toISOString()}, tomorrow=${tomorrowOnly.toISOString()}`);
 
-        // Check if notification starts tomorrow
-        const startsTomorrow = startDate >= tomorrow && startDate < dayAfterTomorrow;
-        console.log(`- Starts tomorrow? ${startsTomorrow} (${startDate.getTime()} >= ${tomorrow.getTime()} && ${startDate.getTime()} < ${dayAfterTomorrow.getTime()})`);
+        // Check if notification starts tomorrow (exact date match)
+        const startsTomorrow = startDateOnly.getTime() === tomorrowOnly.getTime();
+        console.log(`- Starts tomorrow? ${startsTomorrow}`);
 
         return startsTomorrow;
       });
 
-      console.log(`Found ${tomorrowNotifications.length} notifications for tomorrow from ${notifications.length} total notifications`);
+      console.log(`Found ${tomorrowNotifications.length} planned notifications for tomorrow from ${notifications.length} total notifications`);
 
       const scriptableData = tomorrowNotifications.map(notification => {
         const baseUrl = `${req.protocol}://${req.get('host')}`;
