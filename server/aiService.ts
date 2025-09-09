@@ -124,13 +124,23 @@ CRUCIALE REGELS:
 4. Baseer ALLES op de werkelijke inhoud van de tekst
 5. Accepteer alle soorten wegafsluitingen: wegwerkzaamheden, evenementen, calamiteiten, onderhoud
 
+DATUM EXTRACTIE REGELS:
+- Zoek naar Nederlandse datumformaten: "2 januari 2024", "02-01-2024", "2/1/24", "maandag 2 januari"
+- Zoek naar tijdperiodes: "van 8:00 tot 16:00", "tussen 9.00 en 17.00 uur"
+- Zoek naar relatieve datums: "morgen", "volgende week", "vanaf maandag"
+- Als alleen een startdatum gevonden wordt, probeer een einddatum af te leiden uit context
+- Als tijden worden genoemd zonder datum, combineer met gevonden datum
+- Let op werkdagen vs weekenden ("werkdagen", "ma t/m vr")
+
 Geef een JSON object terug met deze exacte structuur:
 {
   "title": "Titel gebaseerd op tekstinhoud (max 100 tekens)",
   "description": "Samenvatting van de wegafsluiting/verkeersmaatregelen", 
   "location": "Exacte locatie uit tekst of null",
   "startDate": "YYYY-MM-DD uit tekst of null",
-  "endDate": "YYYY-MM-DD uit tekst of null",
+  "startTime": "HH:MM uit tekst of null",
+  "endDate": "YYYY-MM-DD uit tekst of null", 
+  "endTime": "HH:MM uit tekst of null",
   "workType": "Een van: asfaltering, reparatie, onderhoud, renovatie, rioolwerkzaamheden, waterleiding, gasleiding, elektriciteit, evenement, calamiteit, overig",
   "alternativeRoute": "Omleidingsinfo uit tekst of null",
   "specialNotes": "Belangrijke opmerkingen uit tekst",
@@ -205,49 +215,79 @@ Geef alleen het JSON object terug zonder extra tekst.`;
         }
       }
 
-      // Create start date with time
-      let startDate = new Date();
-      if (parsedData.startDate && parsedData.startDate !== 'null' && parsedData.startDate !== null) {
-        // Parse date in local timezone to avoid UTC conversion issues
-        const dateStr = parsedData.startDate;
-        if (dateStr.includes('T') || dateStr.includes(' ')) {
-          startDate = new Date(dateStr);
-        } else {
-          // If only date is provided, create date at noon to avoid timezone issues
-          startDate = new Date(dateStr + 'T12:00:00');
+      // Helper function to parse Dutch dates more reliably
+      const parseDutchDate = (dateStr: string, timeStr?: string, defaultHour = 9): Date => {
+        if (!dateStr || dateStr === 'null') {
+          return new Date();
         }
 
-        if (parsedData.startTime) {
-          const [hours, minutes] = parsedData.startTime.split(':').map(Number);
-          if (!isNaN(hours) && !isNaN(minutes)) {
-            startDate.setHours(hours, minutes, 0, 0);
+        let parsedDate: Date;
+
+        // Try different Dutch date formats
+        if (dateStr.includes('T') || dateStr.includes(' ')) {
+          // ISO format or date with time
+          parsedDate = new Date(dateStr);
+        } else if (dateStr.match(/^\d{4}-\d{2}-\d{2}$/)) {
+          // YYYY-MM-DD format
+          parsedDate = new Date(dateStr + 'T12:00:00');
+        } else if (dateStr.match(/^\d{1,2}[-/]\d{1,2}[-/]\d{2,4}$/)) {
+          // DD-MM-YYYY or DD/MM/YYYY format
+          const parts = dateStr.split(/[-/]/);
+          const day = parseInt(parts[0]);
+          const month = parseInt(parts[1]) - 1; // Month is 0-indexed
+          const year = parseInt(parts[2]);
+          const fullYear = year < 100 ? 2000 + year : year;
+          parsedDate = new Date(fullYear, month, day, defaultHour, 0, 0, 0);
+        } else {
+          // Try to parse as-is and fallback
+          parsedDate = new Date(dateStr);
+          if (isNaN(parsedDate.getTime())) {
+            console.warn(`Could not parse date: ${dateStr}, using current date`);
+            parsedDate = new Date();
+            parsedDate.setHours(defaultHour, 0, 0, 0);
+          }
+        }
+
+        // Apply time if provided
+        if (timeStr && timeStr !== 'null') {
+          const timeMatch = timeStr.match(/(\d{1,2})[:.;](\d{2})/);
+          if (timeMatch) {
+            const hours = parseInt(timeMatch[1]);
+            const minutes = parseInt(timeMatch[2]);
+            if (hours >= 0 && hours <= 23 && minutes >= 0 && minutes <= 59) {
+              parsedDate.setHours(hours, minutes, 0, 0);
+            }
           }
         } else if (!dateStr.includes('T') && !dateStr.includes(' ')) {
-          // Default to 09:00 if no time specified
-          startDate.setHours(9, 0, 0, 0);
+          // Set default time if no time was specified
+          parsedDate.setHours(defaultHour, 0, 0, 0);
         }
-      }
+
+        return parsedDate;
+      };
+
+      // Create start date with time
+      let startDate = parseDutchDate(parsedData.startDate, parsedData.startTime, 9);
 
       // Create end date with time
-      let endDate = new Date(Date.now() + 24 * 60 * 60 * 1000); // Default to 1 day from now
+      let endDate: Date;
       if (parsedData.endDate && parsedData.endDate !== 'null' && parsedData.endDate !== null) {
-        // Parse date in local timezone to avoid UTC conversion issues
-        const dateStr = parsedData.endDate;
-        if (dateStr.includes('T') || dateStr.includes(' ')) {
-          endDate = new Date(dateStr);
-        } else {
-          // If only date is provided, create date at noon to avoid timezone issues
-          endDate = new Date(dateStr + 'T12:00:00');
-        }
-
-        if (parsedData.endTime) {
-          const [hours, minutes] = parsedData.endTime.split(':').map(Number);
-          if (!isNaN(hours) && !isNaN(minutes)) {
-            endDate.setHours(hours, minutes, 0, 0);
-          }
-        } else if (!dateStr.includes('T') && !dateStr.includes(' ')) {
-          // Default to 16:00 if no time specified
+        endDate = parseDutchDate(parsedData.endDate, parsedData.endTime, 16);
+      } else {
+        // If no end date specified, default to same day at 16:00 or next day if start is late
+        endDate = new Date(startDate);
+        if (startDate.getHours() >= 16) {
+          // If start time is late, end next day
+          endDate.setDate(endDate.getDate() + 1);
           endDate.setHours(16, 0, 0, 0);
+        } else {
+          // Same day, end at 16:00
+          endDate.setHours(16, 0, 0, 0);
+        }
+        
+        // Ensure end is always after start
+        if (endDate <= startDate) {
+          endDate = new Date(startDate.getTime() + 8 * 60 * 60 * 1000); // Add 8 hours
         }
       }
 
