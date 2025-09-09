@@ -837,14 +837,16 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
         const startDate = new Date(notification.startDate);
         
-        // Get date part only for comparison (ignore time)
-        const startDateOnly = new Date(startDate.getUTCFullYear(), startDate.getUTCMonth(), startDate.getUTCDate());
-        const tomorrowOnly = new Date(tomorrowUTC.getUTCFullYear(), tomorrowUTC.getUTCMonth(), tomorrowUTC.getUTCDate());
+        // Convert to local date strings for comparison (YYYY-MM-DD format)
+        const startDateStr = startDate.toISOString().split('T')[0];
+        const tomorrowDateStr = tomorrowUTC.toISOString().split('T')[0];
         
-        console.log(`Checking ${notification.id}: startDate=${startDate.toISOString()}, startDateOnly=${startDateOnly.toISOString()}, tomorrowOnly=${tomorrowOnly.toISOString()}`);
+        console.log(`Checking ${notification.id}: title="${notification.title}"`);
+        console.log(`- Start date: ${startDate.toISOString()} -> ${startDateStr}`);
+        console.log(`- Tomorrow: ${tomorrowUTC.toISOString()} -> ${tomorrowDateStr}`);
 
-        // Check if notification starts on tomorrow's date (ignore time part)
-        const startsTomorrow = startDateOnly.getTime() === tomorrowOnly.getTime();
+        // Check if notification starts on tomorrow's date (compare date strings)
+        const startsTomorrow = startDateStr === tomorrowDateStr;
         console.log(`- Starts tomorrow? ${startsTomorrow}`);
 
         return startsTomorrow;
