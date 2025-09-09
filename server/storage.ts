@@ -30,6 +30,17 @@ import { randomUUID } from "crypto";
 // Import database connection
 import { db } from "./db";
 
+// Timezone utility functions
+const AMSTERDAM_TIMEZONE = 'Europe/Amsterdam';
+
+function toAmsterdamTime(date: Date): Date {
+  return new Date(date.toLocaleString("en-US", {timeZone: AMSTERDAM_TIMEZONE}));
+}
+
+function getAmsterdamDateString(date: Date): string {
+  return toAmsterdamTime(date).toISOString().split('T')[0];
+}
+
 function getDb() {
   return db;
 }

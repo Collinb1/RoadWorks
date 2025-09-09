@@ -812,10 +812,11 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
     try {
       const now = new Date();
       
-      // Get tomorrow's date and normalize to start of day in local timezone
-      const tomorrow = new Date();
+      // Get tomorrow's date in Amsterdam timezone
+      const amsterdamNow = new Date(now.toLocaleString("en-US", {timeZone: "Europe/Amsterdam"}));
+      const tomorrow = new Date(amsterdamNow);
       tomorrow.setDate(tomorrow.getDate() + 1);
-      tomorrow.setHours(0, 0, 0, 0); // Start of tomorrow
+      tomorrow.setHours(0, 0, 0, 0); // Start of tomorrow in Amsterdam time
       
       const dayAfterTomorrow = new Date(tomorrow);
       dayAfterTomorrow.setDate(tomorrow.getDate() + 1);
@@ -839,8 +840,9 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
         const startDate = new Date(notification.startDate);
         
-        // Get date strings in YYYY-MM-DD format for comparison (ignore time/timezone)
-        const startDateStr = startDate.toISOString().split('T')[0];
+        // Get date strings in YYYY-MM-DD format in Amsterdam timezone
+        const startDateAmsterdam = new Date(startDate.toLocaleString("en-US", {timeZone: "Europe/Amsterdam"}));
+        const startDateStr = startDateAmsterdam.toISOString().split('T')[0];
         const tomorrowDateStr = tomorrow.toISOString().split('T')[0];
         
         console.log(`Checking ${notification.id}: title="${notification.title}"`);
