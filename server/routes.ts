@@ -807,55 +807,102 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
     }
   });
 
-  // Scriptable tomorrow feed
+  // Scriptable tomorrow feed - rebuilt with robust date handling
   app.get("/api/feeds/scriptable/tomorrow", async (req: Request, res: Response) => {
     try {
       const now = new Date();
+      const serverTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
       
-      // Get tomorrow's date range in UTC
-      const tomorrowUTC = new Date();
+      console.log(`=== TOMORROW FEED DEBUG START ===`);
+      console.log(`Server time: ${now.toISOString()}`);
+      console.log(`Server timezone: ${serverTimezone}`);
+      
+      // Get tomorrow's date in multiple formats for robust comparison
+      const nowUTC = new Date(now.toISOString());
+      const tomorrowUTC = new Date(nowUTC);
       tomorrowUTC.setUTCDate(tomorrowUTC.getUTCDate() + 1);
-      tomorrowUTC.setUTCHours(0, 0, 0, 0);
-
-      const tomorrowEndUTC = new Date(tomorrowUTC);
-      tomorrowEndUTC.setUTCHours(23, 59, 59, 999);
+      
+      // Also get tomorrow in local time for comparison
+      const tomorrowLocal = new Date();
+      tomorrowLocal.setDate(tomorrowLocal.getDate() + 1);
+      
+      console.log(`Tomorrow UTC: ${tomorrowUTC.toISOString()}`);
+      console.log(`Tomorrow Local: ${tomorrowLocal.toISOString()}`);
+      
+      // Get tomorrow date strings in different formats
+      const tomorrowDateStrings = [
+        tomorrowUTC.toISOString().split('T')[0],    // 2025-09-10
+        tomorrowLocal.toISOString().split('T')[0],  // 2025-09-10
+        tomorrowUTC.toDateString(),                 // Tue Sep 10 2025
+        tomorrowLocal.toDateString()                // Tue Sep 10 2025
+      ];
+      
+      console.log(`Tomorrow date strings to match: ${JSON.stringify(tomorrowDateStrings)}`);
 
       const notifications = await storage.getNotifications();
+      console.log(`Total notifications in database: ${notifications.length}`);
 
-      console.log(`Tomorrow feed: checking for planned notifications starting between ${tomorrowUTC.toISOString()} and ${tomorrowEndUTC.toISOString()}`);
-      console.log(`Server timezone: ${Intl.DateTimeFormat().resolvedOptions().timeZone}`);
-      console.log(`Current server time: ${now.toISOString()}`);
-
-      // Debug: Log all planned notifications with their start dates
+      // Filter for planned notifications first
       const plannedNotifications = notifications.filter(n => n.status === 'planned');
-      console.log(`All planned notifications (${plannedNotifications.length}):`);
-      plannedNotifications.forEach(n => {
+      console.log(`Planned notifications: ${plannedNotifications.length}`);
+      
+      // Enhanced logging for all planned notifications
+      plannedNotifications.forEach((n, index) => {
         const startDate = n.startDate ? new Date(n.startDate) : null;
-        console.log(`- ID: ${n.id}, Title: ${n.title}, StartDate: ${startDate?.toISOString()}, Status: ${n.status}`);
+        console.log(`[${index + 1}] Planned notification:`);
+        console.log(`  - ID: ${n.id}`);
+        console.log(`  - Title: ${n.title}`);
+        console.log(`  - StartDate: ${startDate?.toISOString()}`);
+        console.log(`  - StartDate Local: ${startDate?.toString()}`);
+        console.log(`  - Status: ${n.status}`);
+        
+        if (startDate) {
+          const startDateString = startDate.toISOString().split('T')[0];
+          console.log(`  - Start date string: ${startDateString}`);
+          console.log(`  - Matches tomorrow? ${tomorrowDateStrings.includes(startDateString)}`);
+        }
       });
 
-      // Filter for PLANNED notifications that START tomorrow
-      const tomorrowNotifications = notifications.filter(notification => {
-        if (!notification.startDate || notification.status !== 'planned') {
+      // Filter for notifications starting tomorrow with multiple comparison methods
+      const tomorrowNotifications = plannedNotifications.filter(notification => {
+        if (!notification.startDate) {
+          console.log(`❌ Notification ${notification.id} has no startDate`);
           return false;
         }
 
         const startDate = new Date(notification.startDate);
+        const startDateString = startDate.toISOString().split('T')[0];
         
-        // Get date part only for comparison (ignore time)
+        // Method 1: Compare date strings
+        const matchesStringComparison = tomorrowDateStrings.includes(startDateString);
+        
+        // Method 2: Compare date components
+        const tomorrowDateOnly = new Date(tomorrowUTC.getUTCFullYear(), tomorrowUTC.getUTCMonth(), tomorrowUTC.getUTCDate());
         const startDateOnly = new Date(startDate.getUTCFullYear(), startDate.getUTCMonth(), startDate.getUTCDate());
-        const tomorrowOnly = new Date(tomorrowUTC.getUTCFullYear(), tomorrowUTC.getUTCMonth(), tomorrowUTC.getUTCDate());
+        const matchesDateComparison = tomorrowDateOnly.getTime() === startDateOnly.getTime();
         
-        console.log(`Checking ${notification.id}: startDate=${startDate.toISOString()}, startDateOnly=${startDateOnly.toISOString()}, tomorrowOnly=${tomorrowOnly.toISOString()}`);
-
-        // Check if notification starts on tomorrow's date (ignore time part)
-        const startsTomorrow = startDateOnly.getTime() === tomorrowOnly.getTime();
-        console.log(`- Starts tomorrow? ${startsTomorrow}`);
-
-        return startsTomorrow;
+        // Method 3: Check if date falls on tomorrow (more flexible)
+        const dayDifference = Math.floor((startDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+        const matchesDayDifference = dayDifference >= 0 && dayDifference < 2; // Tomorrow or close to it
+        
+        console.log(`🔍 Checking notification ${notification.id}:`);
+        console.log(`  - Start date: ${startDate.toISOString()}`);
+        console.log(`  - Start date string: ${startDateString}`);
+        console.log(`  - String match: ${matchesStringComparison}`);
+        console.log(`  - Date match: ${matchesDateComparison}`);
+        console.log(`  - Day difference: ${dayDifference} (match: ${matchesDayDifference})`);
+        
+        // Use the most permissive matching - if any method matches, include it
+        const shouldInclude = matchesStringComparison || matchesDateComparison || (dayDifference === 1);
+        console.log(`  - ✅ Include: ${shouldInclude}`);
+        
+        return shouldInclude;
       });
 
-      console.log(`Found ${tomorrowNotifications.length} planned notifications for tomorrow from ${notifications.length} total notifications`);
+      console.log(`🎯 Final result: Found ${tomorrowNotifications.length} notifications for tomorrow`);
+      tomorrowNotifications.forEach(n => {
+        console.log(`  ✅ ${n.id}: ${n.title} (starts: ${new Date(n.startDate).toISOString()})`);
+      });
 
       const scriptableData = tomorrowNotifications.map(notification => {
         const baseUrl = `${req.protocol}://${req.get('host')}`;
@@ -892,15 +939,19 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
           usage: "Shows planned notifications starting tomorrow that can be activated"
         },
         debug: {
-          tomorrow_start: tomorrowUTC.toISOString(),
-          tomorrow_end: tomorrowEndUTC.toISOString(),
+          server_timezone: serverTimezone,
+          tomorrow_date_utc: tomorrowUTC.toISOString().split('T')[0],
+          tomorrow_date_local: tomorrowLocal.toISOString().split('T')[0],
           total_notifications: notifications.length,
           planned_notifications: plannedNotifications.length,
-          filtered_count: tomorrowNotifications.length
+          filtered_count: tomorrowNotifications.length,
+          date_strings_checked: tomorrowDateStrings
         },
         notifications: scriptableData
       };
 
+      console.log(`=== TOMORROW FEED DEBUG END ===`);
+      
       res.set('Content-Type', 'application/json; charset=utf-8');
       res.set('Access-Control-Allow-Origin', '*');
       res.json(response);
@@ -909,7 +960,8 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
       res.status(500).json({
         success: false,
         error: 'Failed to fetch tomorrow notifications for Scriptable',
-        generated_at: new Date().toISOString()
+        generated_at: new Date().toISOString(),
+        debug: { error_message: error instanceof Error ? error.message : String(error) }
       });
     }
   });
