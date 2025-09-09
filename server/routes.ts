@@ -812,20 +812,28 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
     try {
       const now = new Date();
       
-      // Get tomorrow's date in Amsterdam timezone
-      const amsterdamNow = new Date(now.toLocaleString("en-US", {timeZone: "Europe/Amsterdam"}));
-      const tomorrow = new Date(amsterdamNow);
-      tomorrow.setDate(tomorrow.getDate() + 1);
-      tomorrow.setHours(0, 0, 0, 0); // Start of tomorrow in Amsterdam time
+      // Always use UTC and then convert to Amsterdam timezone for consistent behavior
+      const utcNow = new Date(now.getTime());
       
-      const dayAfterTomorrow = new Date(tomorrow);
-      dayAfterTomorrow.setDate(tomorrow.getDate() + 1);
-      dayAfterTomorrow.setHours(0, 0, 0, 0); // Start of day after tomorrow
+      // Get current date in Amsterdam timezone
+      const amsterdamFormatter = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Europe/Amsterdam',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      });
+      
+      const todayAmsterdam = amsterdamFormatter.format(utcNow);
+      
+      // Calculate tomorrow's date in Amsterdam timezone
+      const amsterdamDate = new Date(todayAmsterdam + 'T00:00:00.000Z');
+      amsterdamDate.setDate(amsterdamDate.getDate() + 1);
+      const tomorrowDateStr = amsterdamDate.toISOString().split('T')[0];
 
       console.log(`=== TOMORROW FEED (PLANNED STARTING TOMORROW) ===`);
-      console.log(`Server time: ${now.toISOString()}`);
-      console.log(`Tomorrow start: ${tomorrow.toISOString()}`);
-      console.log(`Day after tomorrow start: ${dayAfterTomorrow.toISOString()}`);
+      console.log(`Server time (UTC): ${now.toISOString()}`);
+      console.log(`Today in Amsterdam: ${todayAmsterdam}`);
+      console.log(`Tomorrow date (target): ${tomorrowDateStr}`);
 
       const notifications = await storage.getNotifications();
       console.log(`Total notifications in database: ${notifications.length}`);
@@ -840,18 +848,21 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
         const startDate = new Date(notification.startDate);
         
-        // Get date strings in YYYY-MM-DD format in Amsterdam timezone
-        const startDateAmsterdam = new Date(startDate.toLocaleString("en-US", {timeZone: "Europe/Amsterdam"}));
-        const startDateStr = startDateAmsterdam.toISOString().split('T')[0];
-        const tomorrowDateStr = tomorrow.toISOString().split('T')[0];
+        // Convert start date to Amsterdam timezone and get date string
+        const startDateAmsterdamStr = new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Europe/Amsterdam',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        }).format(startDate);
         
         console.log(`Checking ${notification.id}: title="${notification.title}"`);
-        console.log(`- Start date: ${startDate.toISOString()}`);
-        console.log(`- Start date string: ${startDateStr}`);
-        console.log(`- Tomorrow date string: ${tomorrowDateStr}`);
+        console.log(`- Start date (UTC): ${startDate.toISOString()}`);
+        console.log(`- Start date (Amsterdam): ${startDateAmsterdamStr}`);
+        console.log(`- Tomorrow target: ${tomorrowDateStr}`);
 
-        // Simple string comparison of date parts (YYYY-MM-DD)
-        const startsTomorrow = startDateStr === tomorrowDateStr;
+        // Compare date strings in Amsterdam timezone
+        const startsTomorrow = startDateAmsterdamStr === tomorrowDateStr;
         console.log(`- Starts tomorrow? ${startsTomorrow}`);
 
         return startsTomorrow;
