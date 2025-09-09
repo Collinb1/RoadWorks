@@ -823,9 +823,9 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
       console.log(`Tomorrow feed: checking for notifications starting between ${tomorrow.toISOString()} and ${dayAfterTomorrow.toISOString()}`);
 
-      // Filter for ACTIVE notifications that START tomorrow
+      // Filter for PLANNED notifications that START tomorrow
       const tomorrowNotifications = notifications.filter(notification => {
-        if (!notification.startDate || notification.status !== 'active') return false;
+        if (!notification.startDate || notification.status !== 'planned') return false;
 
         const startDate = new Date(notification.startDate);
 
@@ -868,8 +868,8 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
         generated_at: new Date().toISOString(),
         api_info: {
           endpoint: "/api/feeds/scriptable/tomorrow",
-          description: "Tomorrow's notifications for iPhone Shortcuts",
-          usage: "Direct JSON consumption for iOS automation"
+          description: "Tomorrow's planned notifications ready to be activated",
+          usage: "Shows planned notifications starting tomorrow that can be activated"
         },
         debug: {
           tomorrow_start: tomorrow.toISOString(),
