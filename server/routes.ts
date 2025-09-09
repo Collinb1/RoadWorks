@@ -833,7 +833,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
       const plannedNotifications = notifications.filter(n => n.status === 'planned');
       console.log(`Planned notifications: ${plannedNotifications.length}`);
 
-      // Filter planned notifications that start tomorrow
+      // Filter planned notifications that start tomorrow (end date is not relevant)
       const tomorrowNotifications = plannedNotifications.filter(notification => {
         if (!notification.startDate) return false;
 
@@ -849,7 +849,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
         console.log(`- Start date string: ${startDateStr}`);
         console.log(`- Tomorrow string: ${tomorrowDateStr}`);
 
-        // Check if notification starts on tomorrow's date
+        // Only check if notification starts tomorrow - end date is irrelevant
         const startsTomorrow = startDateStr === tomorrowDateStr;
         console.log(`- Starts tomorrow? ${startsTomorrow}`);
 
