@@ -107,67 +107,7 @@ export default function EditNotification() {
     enabled: !!id,
   });
 
-  if (isLoading) {
-    return (
-      <div className="max-w-4xl mx-auto py-6 px-4">
-        <div className="text-center">Melding laden...</div>
-      </div>
-    );
-  }
-
-  if (error || !notification) {
-    return (
-      <div className="max-w-4xl mx-auto py-6 px-4">
-        <Card>
-          <CardContent className="py-8 text-center">
-            <i className="fas fa-exclamation-triangle text-4xl text-yellow-500 mb-4"></i>
-            <h2 className="text-xl font-semibold mb-2">Melding niet gevonden</h2>
-            <p className="text-gray-600 mb-4">
-              De melding die u zoekt bestaat niet of is mogelijk verwijderd.
-            </p>
-            <Button onClick={() => setLocation('/notifications')}>
-              Terug naar overzicht
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
-  useEffect(() => {
-    if (notification) {
-      const startDate = notification.startDate ? new Date(notification.startDate).toISOString().slice(0, 16) : "";
-      const endDate = notification.endDate ? new Date(notification.endDate).toISOString().slice(0, 16) : "";
-
-      form.reset({
-        title: notification.title || "",
-        description: notification.description || "",
-        location: notification.location || "",
-        startDate,
-        endDate,
-        workType: notification.workType || "",
-        alternativeRoute: notification.alternativeRoute || "",
-        specialNotes: notification.specialNotes || "",
-        emergencyServicesAccess: notification.emergencyServicesAccess ?? "",
-        latitude: notification.latitude || "",
-        longitude: notification.longitude || "",
-        status: notification.status || "active",
-      });
-
-      // Explicitly set the workType after reset to ensure it's selected
-      if (notification.workType) {
-        form.setValue("workType", notification.workType);
-      }
-
-      if (notification.latitude && notification.longitude) {
-        setSelectedCoordinates({
-          lat: parseFloat(notification.latitude),
-          lng: parseFloat(notification.longitude)
-        });
-      }
-    }
-  }, [notification, form, workTypes]);
-
+  // All hooks must be called before any conditional returns
   const updateNotificationMutation = useMutation({
     mutationFn: async (data: z.infer<typeof notificationSchema>) => {
       const processedData = { ...data };
@@ -210,9 +150,9 @@ export default function EditNotification() {
         description: `Categorie ${newCategory.name} is succesvol toegevoegd`,
       });
       queryClient.invalidateQueries({ queryKey: ["/api/work-type-categories"] });
-      form.setValue("workType", newCategory.value); // Set the new category as selected
-      setCategoryDialogOpen(false); // Close the dialog
-      categoryForm.reset(); // Reset the category form
+      form.setValue("workType", newCategory.value);
+      setCategoryDialogOpen(false);
+      categoryForm.reset();
     },
     onError: (error) => {
       toast({
@@ -222,6 +162,68 @@ export default function EditNotification() {
       });
     },
   });
+
+  useEffect(() => {
+    if (notification) {
+      const startDate = notification.startDate ? new Date(notification.startDate).toISOString().slice(0, 16) : "";
+      const endDate = notification.endDate ? new Date(notification.endDate).toISOString().slice(0, 16) : "";
+
+      form.reset({
+        title: notification.title || "",
+        description: notification.description || "",
+        location: notification.location || "",
+        startDate,
+        endDate,
+        workType: notification.workType || "",
+        alternativeRoute: notification.alternativeRoute || "",
+        specialNotes: notification.specialNotes || "",
+        emergencyServicesAccess: notification.emergencyServicesAccess ?? "",
+        latitude: notification.latitude || "",
+        longitude: notification.longitude || "",
+        status: notification.status || "active",
+      });
+
+      if (notification.workType) {
+        form.setValue("workType", notification.workType);
+      }
+
+      if (notification.latitude && notification.longitude) {
+        setSelectedCoordinates({
+          lat: parseFloat(notification.latitude),
+          lng: parseFloat(notification.longitude)
+        });
+      }
+    }
+  }, [notification, form, workTypes]);
+
+  if (isLoading) {
+    return (
+      <div className="max-w-4xl mx-auto py-6 px-4">
+        <div className="text-center">Melding laden...</div>
+      </div>
+    );
+  }
+
+  if (error || !notification) {
+    return (
+      <div className="max-w-4xl mx-auto py-6 px-4">
+        <Card>
+          <CardContent className="py-8 text-center">
+            <i className="fas fa-exclamation-triangle text-4xl text-yellow-500 mb-4"></i>
+            <h2 className="text-xl font-semibold mb-2">Melding niet gevonden</h2>
+            <p className="text-gray-600 mb-4">
+              De melding die u zoekt bestaat niet of is mogelijk verwijderd.
+            </p>
+            <Button onClick={() => setLocation('/notifications')}>
+              Terug naar overzicht
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  // Hooks moved before conditional returns - removed from here
 
   const onSubmit = (data: z.infer<typeof notificationSchema>) => {
     updateNotificationMutation.mutate(data);
