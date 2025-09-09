@@ -823,23 +823,16 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
       console.log(`Tomorrow feed: checking for notifications starting between ${tomorrow.toISOString()} and ${dayAfterTomorrow.toISOString()}`);
 
-      // Filter for notifications starting tomorrow OR active notifications that are ongoing tomorrow
+      // Filter for ACTIVE notifications that START tomorrow
       const tomorrowNotifications = notifications.filter(notification => {
-        if (!notification.startDate) return false;
+        if (!notification.startDate || notification.status !== 'active') return false;
 
         const startDate = new Date(notification.startDate);
-        const endDate = notification.endDate ? new Date(notification.endDate) : null;
 
         // Check if notification starts tomorrow
         const startsTomorrow = startDate >= tomorrow && startDate < dayAfterTomorrow;
 
-        // Check if notification is active and ongoing during tomorrow
-        const activeAndOngoing = notification.status === 'active' && 
-                                endDate && 
-                                startDate < dayAfterTomorrow && 
-                                endDate >= tomorrow;
-
-        return startsTomorrow || activeAndOngoing;
+        return startsTomorrow;
       });
 
       console.log(`Found ${tomorrowNotifications.length} notifications for tomorrow from ${notifications.length} total notifications`);
