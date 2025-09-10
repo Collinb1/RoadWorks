@@ -73,7 +73,7 @@ export default function Settings() {
 
   const feedOptions = [
     { value: "all", label: "Alle actieve meldingen", endpoint: "/api/feeds/scriptable" },
-    { value: "tomorrow", label: "Geplande meldingen van morgen", endpoint: "/api/feeds/scriptable/tomorrow" }
+    { value: "tomorrow", label: "Alle geplande meldingen", endpoint: "/api/feeds/scriptable/tomorrow" }
   ];
 
   const getCurrentFeedUrl = () => {
@@ -308,7 +308,7 @@ export default function Settings() {
                   {selectedFeedType === "all"
                     ? "Deze feed bevat alle actieve wegwerkmeldingen en wordt continu bijgewerkt."
                     : selectedFeedType === "tomorrow"
-                    ? "Deze feed bevat alleen meldingen waarvan de startdatum morgen is. Handig voor planning van morgenwerkzaamheden."
+                    ? "Deze feed bevat alle geplande meldingen die nog niet actief zijn, ongeacht de startdatum. Handig voor planning van werkzaamheden."
                     : "Deze feed bevat alle actieve wegwerkmeldingen en wordt continu bijgewerkt."
                   }
                 </p>
