@@ -47,7 +47,10 @@ export default function EditNotification() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
+  const [showMapModal, setShowMapModal] = useState(false);
   const [selectedCoordinates, setSelectedCoordinates] = useState<{ lat: number; lng: number } | null>(null);
+  const [roadLines, setRoadLines] = useState<Array<{ id: string; coordinates: [number, number][]; color?: string; description?: string }>>([]);
+  const [manualMarkers, setManualMarkers] = useState<Array<{ id: string; coordinates: [number, number]; description: string; type: string }>>([]);
   const [addressSearch, setAddressSearch] = useState("");
   const [isGeocoding, setIsGeocoding] = useState(false);
   const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
@@ -239,6 +242,31 @@ export default function EditNotification() {
     form.setValue("longitude", coordinates.lng.toString());
   };
 
+  const handleLineComplete = (coordinates: [number, number][]) => {
+    const newLine = {
+      id: `line-${Date.now()}`,
+      coordinates,
+      color: '#ef4444',
+      description: 'Wegwerkzaamheden route'
+    };
+    setRoadLines(prev => [...prev, newLine]);
+  };
+
+  const handleMarkerAdd = (marker: { coordinates: [number, number]; type: string; description?: string }) => {
+    const newMarker = {
+      id: `marker-${Date.now()}`,
+      coordinates: marker.coordinates,
+      description: marker.description || 'Marker',
+      type: marker.type
+    };
+    setManualMarkers(prev => [...prev, newMarker]);
+    console.log('Added manual marker:', newMarker);
+  };
+
+  const handleMarkerRemove = (markerId: string) => {
+    setManualMarkers(prev => prev.filter(m => m.id !== markerId));
+  };
+
   const statusOptions = [
     { value: "active", label: "Actief" },
     { value: "planned", label: "Gepland" },
@@ -269,9 +297,16 @@ export default function EditNotification() {
               <MapComponent
                 onMapClick={handleMapClick}
                 selectedCoordinates={selectedCoordinates}
-                notifications={notification ? [notification] : []}
+                enableLineDrawing={true}
                 enableManualMarkers={true}
+                enableJsonExport={true}
                 enableFullInteractivity={true}
+                roadLines={roadLines}
+                onLineComplete={handleLineComplete}
+                manualMarkers={manualMarkers}
+                onMarkerAdd={handleMarkerAdd}
+                onMarkerRemove={handleMarkerRemove}
+                className="w-full h-96"
               />
             </div>
             <p className="mt-3 text-sm text-muted-foreground">
@@ -583,7 +618,7 @@ export default function EditNotification() {
                   }}
                   onComplete={async (result) => {
                     console.log("Files uploaded:", result);
-                    
+
                     // Attach each uploaded file to the notification
                     const attachResults = [];
                     for (const file of result.successful) {
@@ -599,17 +634,17 @@ export default function EditNotification() {
                         attachResults.push({ success: false, fileName: file.fileName, error });
                       }
                     }
-                    
+
                     const successCount = attachResults.filter(r => r.success).length;
                     const failureCount = attachResults.filter(r => !r.success).length;
-                    
+
                     if (successCount > 0) {
                       toast({
                         title: "Documenten geüpload",
                         description: `${successCount} bestand(en) succesvol geüpload en gekoppeld`,
                       });
                     }
-                    
+
                     if (failureCount > 0) {
                       toast({
                         title: "Fout bij koppelen",
@@ -617,7 +652,7 @@ export default function EditNotification() {
                         variant: "destructive",
                       });
                     }
-                    
+
                     // Refresh the page to show updated documents
                     queryClient.invalidateQueries({ queryKey: [`/api/notifications/${id}`] });
                     queryClient.invalidateQueries({ queryKey: [`/api/notifications/${id}/documents`] });
@@ -629,13 +664,13 @@ export default function EditNotification() {
                     <span>Documenten Uploaden</span>
                   </div>
                 </ObjectUploader>
-                
+
                 <div className="mt-4 text-sm text-muted-foreground">
                   <p>• Maximum 5 bestanden per keer</p>
                   <p>• Maximum bestandsgrootte: 10MB per bestand</p>
                   <p>• Toegestane formaten: PDF, Word, Excel, PowerPoint, afbeeldingen</p>
                 </div>
-                
+
                 {documents && documents.length > 0 && (
                   <div className="mt-4">
                     <h4 className="font-medium mb-2">Gekoppelde documenten:</h4>
