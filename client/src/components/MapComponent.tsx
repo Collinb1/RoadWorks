@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useMemo } from "react";
+import React, { useEffect, useRef, useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { MapContainer, TileLayer, Marker, Popup, Polyline, useMapEvents, useMap } from 'react-leaflet';
 import L from 'leaflet';
@@ -190,57 +190,55 @@ function LineDrawer({
   isDrawing, 
   onLineComplete,
   onUndoLastPoint,
-  currentLineLength
+  currentLinePoints,
+  setCurrentLinePoints
 }: { 
   isDrawing: boolean; 
   onLineComplete?: (coordinates: [number, number][]) => void;
   onUndoLastPoint?: () => void;
-  currentLineLength?: number;
+  currentLinePoints: [number, number][];
+  setCurrentLinePoints: React.Dispatch<React.SetStateAction<[number, number][]>>;
 }) {
-  const [currentLine, setCurrentLine] = useState<[number, number][]>([]);
   const map = useMap();
 
   useMapEvents({
     click(e: any) {
       if (isDrawing) {
         const newPoint: [number, number] = [e.latlng.lat, e.latlng.lng];
-        setCurrentLine(prev => [...prev, newPoint]);
+        setCurrentLinePoints(prev => [...prev, newPoint]);
       }
     },
     dblclick(e: any) {
-      if (isDrawing && currentLine.length > 1) {
-        onLineComplete?.(currentLine);
-        setCurrentLine([]);
+      if (isDrawing && currentLinePoints.length > 1) {
+        onLineComplete?.(currentLinePoints);
+        setCurrentLinePoints([]);
       }
     },
     keydown(e: any) {
       // Undo laatste punt met Ctrl+Z of Backspace
       if (isDrawing && (e.originalEvent.key === 'Backspace' || (e.originalEvent.ctrlKey && e.originalEvent.key === 'z'))) {
-        if (currentLine.length > 0) {
-          setCurrentLine(prev => prev.slice(0, -1));
+        if (currentLinePoints.length > 0) {
+          setCurrentLinePoints(prev => prev.slice(0, -1));
         }
       }
     }
   });
 
-  // Synchronize with parent component undo
+  // Handle undo from parent
   const handleUndo = () => {
-    if (currentLine.length > 0) {
-      setCurrentLine(prev => prev.slice(0, -1));
+    if (currentLinePoints.length > 0) {
+      setCurrentLinePoints(prev => prev.slice(0, -1));
     }
   };
 
-  // Call parent undo function when needed
+  // Expose undo function to parent
   React.useEffect(() => {
-    if (onUndoLastPoint) {
-      // Expose undo function to parent
-      (window as any).lineDrawerUndo = handleUndo;
-    }
-  }, [onUndoLastPoint, currentLine]);
+    (window as any).lineDrawerUndo = handleUndo;
+  }, [currentLinePoints]);
 
-  return currentLine.length > 0 ? (
+  return currentLinePoints.length > 0 ? (
     <Polyline 
-      positions={currentLine} 
+      positions={currentLinePoints} 
       color="#ef4444" 
       weight={4}
       opacity={0.7}
@@ -433,7 +431,8 @@ export default function MapComponent({
               onUndoLastPoint={() => {
                 setCurrentLinePoints(prev => prev.slice(0, -1));
               }}
-              currentLineLength={currentLinePoints.length}
+              currentLinePoints={currentLinePoints}
+              setCurrentLinePoints={setCurrentLinePoints}
             />
           )}
 
@@ -638,17 +637,17 @@ export default function MapComponent({
                 </button>
                 {isDrawingLine && (
                   <button 
-                    className="p-2 hover:bg-gray-100 border-b bg-orange-50 text-orange-600"
+                    className={`p-2 hover:bg-gray-100 border-b ${currentLinePoints.length === 0 ? 'opacity-50 cursor-not-allowed' : 'bg-orange-50 text-orange-600'}`}
                     onClick={() => {
-                      if ((window as any).lineDrawerUndo) {
+                      if (currentLinePoints.length > 0 && (window as any).lineDrawerUndo) {
                         (window as any).lineDrawerUndo();
                       }
                     }}
-                    title="Laatste punt ongedaan maken (Ctrl+Z)"
+                    title={`Laatste punt ongedaan maken (${currentLinePoints.length} punten)`}
                     data-testid="button-undo-point"
                     disabled={currentLinePoints.length === 0}
                   >
-                    <i className="fas fa-undo text-gray-600"></i>
+                    <i className={`fas fa-undo ${currentLinePoints.length === 0 ? 'text-gray-400' : 'text-orange-600'}`}></i>
                   </button>
                 )}
               </>
@@ -721,6 +720,12 @@ export default function MapComponent({
                 <i className="fas fa-undo mr-1 text-orange-600"></i>
                 Ctrl+Z of Backspace om laatste punt ongedaan te maken
               </div>
+              {currentLinePoints.length > 0 && (
+                <div className="text-blue-700 font-medium">
+                  <i className="fas fa-map-marker-alt mr-1"></i>
+                  {currentLinePoints.length} punten geplaatst
+                </div>
+              )}
             </div>
           </div>
         )}
