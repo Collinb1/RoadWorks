@@ -338,13 +338,13 @@ export class DatabaseStorage implements IStorage {
     const now = new Date();
     // Only expire notifications that ended at least 1 day ago
     const oneDayAgo = new Date(now.getTime() - (24 * 60 * 60 * 1000));
-    
+
     // Get today's date in Amsterdam timezone for comparison
     const todayAmsterdam = getAmsterdamDateString(now);
-    
+
     console.log(`Checking for expired notifications. Current time: ${now.toISOString()}, cutoff: ${oneDayAgo.toISOString()}`);
     console.log(`Today in Amsterdam timezone: ${todayAmsterdam}`);
-    
+
     // First, get the notifications that should be expired (ended more than 1 day ago)
     const expiredNotifications = await getDb()
       .select()
@@ -357,7 +357,7 @@ export class DatabaseStorage implements IStorage {
       );
 
     console.log(`Found ${expiredNotifications.length} notifications that should be expired (ended before ${oneDayAgo.toISOString()})`);
-    
+
     // Get planned notifications that should start today
     const plannedNotifications = await getDb()
       .select()
@@ -415,11 +415,11 @@ export class DatabaseStorage implements IStorage {
 
     const totalUpdated = expiredResult.length + activatedResult.length;
     const messages = [];
-    
+
     if (expiredResult.length > 0) {
       messages.push(`${expiredResult.length} verlopen melding${expiredResult.length === 1 ? '' : 'en'} automatisch op voltooid gezet`);
     }
-    
+
     if (activatedResult.length > 0) {
       messages.push(`${activatedResult.length} geplande melding${activatedResult.length === 1 ? '' : 'en'} automatisch geactiveerd`);
     }
@@ -459,7 +459,7 @@ export class DatabaseStorage implements IStorage {
   async setAutoExpirationSetting(enabled: boolean): Promise<void> {
     try {
       const settingData = JSON.stringify({ enabled });
-      
+
       // Check if settings record exists
       const existing = await getDb().select()
         .from(notifications)
@@ -754,17 +754,23 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteWorkTypeCategory(id: string): Promise<void> {
-    // Check if it's a default category
-    const [category] = await getDb()
+    const existingCategory = await this.db
       .select()
       .from(workTypeCategories)
-      .where(eq(workTypeCategories.id, id));
+      .where(eq(workTypeCategories.id, id))
+      .get();
 
-    if (category?.isDefault) {
-      throw new Error("Standaard categorieën kunnen niet worden verwijderd");
+    if (!existingCategory) {
+      throw new Error('Categorie niet gevonden');
     }
 
-    await getDb().delete(workTypeCategories).where(eq(workTypeCategories.id, id));
+    if (existingCategory.isDefault) {
+      throw new Error('Standaard categorieën kunnen niet worden verwijderd');
+    }
+
+    await this.db
+      .delete(workTypeCategories)
+      .where(eq(workTypeCategories.id, id));
   }
 }
 

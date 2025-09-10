@@ -999,6 +999,62 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
     }
   });
 
+  // Get markers for a notification
+  app.get('/api/notifications/:id/markers', async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const markers = await storage.getMarkersByNotificationId(id);
+      res.json(markers);
+    } catch (error) {
+      console.error(`Error fetching markers for notification ${req.params.id}:`, error);
+      res.status(500).json({ message: 'Failed to fetch markers' });
+    }
+  });
+
+  // Add marker to a notification
+  app.post('/api/notifications/:id/markers', async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const { latitude, longitude, description, markerType } = req.body;
+
+      if (!latitude || !longitude || !markerType) {
+        return res.status(400).json({ message: 'Latitude, longitude en marker type zijn vereist' });
+      }
+
+      // Check if notification exists
+      const notification = await storage.getNotificationById(id);
+      if (!notification) {
+        return res.status(404).json({ message: 'Notification not found' });
+      }
+
+      const marker = await storage.createMarker({
+        notificationId: id,
+        latitude: String(latitude),
+        longitude: String(longitude),
+        description: description || 'Marker',
+        markerType: markerType,
+        createdById: null
+      });
+
+      res.status(201).json(marker);
+    } catch (error) {
+      console.error('Error creating marker:', error);
+      res.status(500).json({ message: 'Failed to create marker' });
+    }
+  });
+
+  // Delete marker
+  app.delete('/api/markers/:id', async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteMarker(id);
+      res.json({ message: 'Marker deleted successfully' });
+    } catch (error) {
+      console.error('Error deleting marker:', error);
+      res.status(500).json({ message: 'Failed to delete marker' });
+    }
+  });
+
   // Attach uploaded document to notification
   app.post('/api/notifications/:id/documents', async (req: Request, res: Response) => {
     try {

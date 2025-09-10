@@ -232,7 +232,7 @@ function LineDrawer({
   };
 
   // Expose undo function to parent
-  React.useEffect(() => {
+  useEffect(() => {
     (window as any).lineDrawerUndo = handleUndo;
   }, [currentLinePoints]);
 

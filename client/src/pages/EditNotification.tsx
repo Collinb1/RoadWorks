@@ -26,6 +26,15 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 
+// Define ManualMarker type if it's not globally available
+type ManualMarker = {
+  id: string;
+  coordinates: [number, number];
+  description: string;
+  type: string;
+  icon?: string;
+};
+
 
 const notificationSchema = z.object({
   title: z.string().min(1, "Titel is verplicht"),
@@ -50,7 +59,7 @@ export default function EditNotification() {
   const [showMapModal, setShowMapModal] = useState(false);
   const [selectedCoordinates, setSelectedCoordinates] = useState<{ lat: number; lng: number } | null>(null);
   const [roadLines, setRoadLines] = useState<Array<{ id: string; coordinates: [number, number][]; color?: string; description?: string }>>([]);
-  const [manualMarkers, setManualMarkers] = useState<Array<{ id: string; coordinates: [number, number]; description: string; type: string; icon?: string }>>([]);
+  const [manualMarkers, setManualMarkers] = useState<Array<ManualMarker>>([]);
   const [addressSearch, setAddressSearch] = useState("");
   const [isGeocoding, setIsGeocoding] = useState(false);
   const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
@@ -89,6 +98,19 @@ export default function EditNotification() {
       status: "active",
     },
   });
+
+  // Placeholder states for form fields that were previously managed by separate useState hooks
+  // These will be managed by react-hook-form now.
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [location, setLocationField] = useState(""); // Renamed to avoid conflict with useLocation hook
+  const [workType, setWorkType] = useState("");
+  const [status, setStatus] = useState("active");
+  const [emergencyServicesAccess, setEmergencyServicesAccess] = useState("");
+  const [alternativeRoute, setAlternativeRoute] = useState("");
+  const [areaAffected, setAreaAffected] = useState(""); // Assuming this might be needed based on context, though not in schema directly
+  const [startDate, setStartDate] = useState<Date | null>(null);
+  const [endDate, setEndDate] = useState<Date | null>(null);
 
   const { data: notification, isLoading, error } = useQuery({
     queryKey: [`/api/notifications/${id}`],
@@ -199,6 +221,62 @@ export default function EditNotification() {
     }
   }, [notification, form, workTypes]);
 
+  // Load existing notification data
+  useEffect(() => {
+    if (id && notification) {
+      setTitle(notification.title);
+      setDescription(notification.description || "");
+      setLocationField(notification.location || ""); // Use setLocationField
+      setWorkType(notification.workType || "");
+      setStatus(notification.status || "active");
+      setEmergencyServicesAccess(notification.emergencyServicesAccess || "");
+      setAlternativeRoute(notification.alternativeRoute || "");
+      setAreaAffected(notification.areaAffected || "");
+
+      if (notification.startDate) {
+        setStartDate(new Date(notification.startDate));
+      }
+
+      if (notification.endDate) {
+        setEndDate(new Date(notification.endDate));
+      }
+
+      if (notification.latitude && notification.longitude) {
+        const lat = parseFloat(notification.latitude);
+        const lng = parseFloat(notification.longitude);
+        if (!isNaN(lat) && !isNaN(lng)) {
+          setSelectedCoordinates({ lat, lng });
+        }
+      }
+    }
+  }, [id, notification]);
+
+  // Load existing markers
+  useEffect(() => {
+    if (id) {
+      const loadMarkers = async () => {
+        try {
+          const response = await fetch(`/api/notifications/${id}/markers`);
+          if (response.ok) {
+            const markers = await response.json();
+            const formattedMarkers = markers.map((marker: any) => ({
+              id: marker.id,
+              coordinates: [parseFloat(marker.latitude), parseFloat(marker.longitude)] as [number, number],
+              description: marker.description,
+              type: marker.markerType,
+              icon: marker.markerType
+            }));
+            setManualMarkers(formattedMarkers);
+          }
+        } catch (error) {
+          console.error('Error loading markers:', error);
+        }
+      };
+      loadMarkers();
+    }
+  }, [id]);
+
+
   if (isLoading) {
     return (
       <div className="max-w-4xl mx-auto py-6 px-4">
@@ -252,20 +330,80 @@ export default function EditNotification() {
     setRoadLines(prev => [...prev, newLine]);
   };
 
-  const handleMarkerAdd = (marker: { coordinates: [number, number]; type: string; description?: string }) => {
-    const newMarker = {
-      id: `marker-${Date.now()}`,
-      coordinates: marker.coordinates,
-      description: marker.description || 'Marker',
-      type: marker.type,
-      icon: marker.type // Ensure backwards compatibility
-    };
-    setManualMarkers(prev => [...prev, newMarker]);
-    console.log('Added manual marker:', newMarker);
+  const handleMarkerAdd = async (marker: { coordinates: [number, number]; type: string; description?: string }) => {
+    console.log('Adding marker in EditNotification:', marker);
+
+    if (!id) return;
+
+    try {
+      const response = await fetch(`/api/notifications/${id}/markers`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          latitude: marker.coordinates[0],
+          longitude: marker.coordinates[1],
+          description: marker.description || 'Marker',
+          markerType: marker.type
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to save marker');
+      }
+
+      const savedMarker = await response.json();
+
+      const newMarker: ManualMarker = {
+        id: savedMarker.id,
+        coordinates: marker.coordinates,
+        description: marker.description || 'Marker',
+        type: marker.type,
+        icon: marker.type
+      };
+
+      setManualMarkers(prev => [...prev, newMarker]);
+      console.log('Added and saved manual marker:', newMarker);
+
+      toast({
+        title: "Marker opgeslagen",
+        description: "Marker is succesvol toegevoegd en opgeslagen.",
+      });
+    } catch (error) {
+      console.error('Error saving marker:', error);
+      toast({
+        title: "Fout",
+        description: "Kon marker niet opslaan. Probeer het opnieuw.",
+        variant: "destructive",
+      });
+    }
   };
 
-  const handleMarkerRemove = (markerId: string) => {
-    setManualMarkers(prev => prev.filter(m => m.id !== markerId));
+  const handleMarkerRemove = async (markerId: string) => {
+    try {
+      const response = await fetch(`/api/markers/${markerId}`, {
+        method: 'DELETE',
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to delete marker');
+      }
+
+      setManualMarkers(prev => prev.filter(marker => marker.id !== markerId));
+
+      toast({
+        title: "Marker verwijderd",
+        description: "Marker is succesvol verwijderd.",
+      });
+    } catch (error) {
+      console.error('Error deleting marker:', error);
+      toast({
+        title: "Fout",
+        description: "Kon marker niet verwijderen. Probeer het opnieuw.",
+        variant: "destructive",
+      });
+    }
   };
 
   const statusOptions = [
@@ -279,7 +417,7 @@ export default function EditNotification() {
     <div className="max-w-6xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
         <div className="mb-8">
           <div className="flex items-center justify-between mb-4">
-            <Button variant="ghost" onClick={() => setLocation(`/notifications/${id}`)} className="text-primary">
+            <Button variant="ghost" onClick={() => setLocation('/notifications')} className="text-primary">
               <i className="fas fa-arrow-left mr-2"></i>
               Terug naar melding
             </Button>
