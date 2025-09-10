@@ -50,7 +50,7 @@ export default function EditNotification() {
   const [showMapModal, setShowMapModal] = useState(false);
   const [selectedCoordinates, setSelectedCoordinates] = useState<{ lat: number; lng: number } | null>(null);
   const [roadLines, setRoadLines] = useState<Array<{ id: string; coordinates: [number, number][]; color?: string; description?: string }>>([]);
-  const [manualMarkers, setManualMarkers] = useState<Array<{ id: string; coordinates: [number, number]; description: string; type: string }>>([]);
+  const [manualMarkers, setManualMarkers] = useState<Array<{ id: string; coordinates: [number, number]; description: string; type: string; icon?: string }>>([]);
   const [addressSearch, setAddressSearch] = useState("");
   const [isGeocoding, setIsGeocoding] = useState(false);
   const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
@@ -257,7 +257,8 @@ export default function EditNotification() {
       id: `marker-${Date.now()}`,
       coordinates: marker.coordinates,
       description: marker.description || 'Marker',
-      type: marker.type
+      type: marker.type,
+      icon: marker.type // Ensure backwards compatibility
     };
     setManualMarkers(prev => [...prev, newMarker]);
     console.log('Added manual marker:', newMarker);
