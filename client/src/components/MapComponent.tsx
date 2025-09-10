@@ -159,13 +159,18 @@ function MapClickHandler({
 
   useMapEvents({
     click(e: any) {
+      // Prevent event bubbling
+      e.originalEvent?.preventDefault();
+      e.originalEvent?.stopPropagation();
+      
       if (isPlacingMarker && onMarkerAdd && selectedMarkerType) {
+        console.log('Placing marker at:', e.latlng.lat, e.latlng.lng, 'type:', selectedMarkerType);
         onMarkerAdd({
           coordinates: [e.latlng.lat, e.latlng.lng],
           type: selectedMarkerType,
           description: MARKER_TYPES[selectedMarkerType as keyof typeof MARKER_TYPES]?.name || 'Marker'
         });
-      } else if (onMapClick) {
+      } else if (onMapClick && !isPlacingMarker) {
         onMapClick({ lat: e.latlng.lat, lng: e.latlng.lng });
       }
     },
@@ -374,10 +379,17 @@ export default function MapComponent({
 
           {/* Map click handler */}
           <MapClickHandler 
-            onMapClick={isDrawingLine || isPlacingMarker ? undefined : onMapClick}
+            onMapClick={onMapClick}
             isPlacingMarker={isPlacingMarker}
             selectedMarkerType={selectedMarkerType}
-            onMarkerAdd={onMarkerAdd}
+            onMarkerAdd={(marker) => {
+              console.log('MapClickHandler calling onMarkerAdd with:', marker);
+              if (onMarkerAdd) {
+                onMarkerAdd(marker);
+                // Auto-disable placement mode after adding a marker
+                setIsPlacingMarker(false);
+              }
+            }}
             onZoomChange={setCurrentZoom}
           />
 
