@@ -56,10 +56,11 @@ export default function Dashboard() {
       return await response.json();
     },
     onSuccess: (data) => {
-      if (data.updated > 0) {
+      const totalUpdated = (data.updated || 0) + (data.activated || 0);
+      if (totalUpdated > 0) {
         toast({
           title: "Automatische Update",
-          description: data.message || `${data.updated} melding${data.updated === 1 ? '' : 'en'} automatisch voltooid`,
+          description: data.message || `${totalUpdated} melding${totalUpdated === 1 ? '' : 'en'} automatisch bijgewerkt`,
         });
       }
       // Always refresh data to get current state
@@ -69,7 +70,7 @@ export default function Dashboard() {
     onError: (error) => {
       toast({
         title: "Fout",
-        description: "Kon verlopen meldingen niet bijwerken: " + error.message,
+        description: "Kon meldingen niet automatisch bijwerken: " + error.message,
         variant: "destructive",
       });
     },
