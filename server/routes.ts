@@ -82,6 +82,12 @@ export async function registerRoutes(app: Express) {
 
       const validatedData = insertNotificationSchema.parse(processedData);
       const newNotification = await storage.createNotification(validatedData);
+      
+      // Clear any cache headers to ensure feeds are refreshed
+      res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.set('Pragma', 'no-cache');
+      res.set('Expires', '0');
+      
       res.status(201).json(newNotification);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -115,6 +121,12 @@ export async function registerRoutes(app: Express) {
 
       const updateData = insertNotificationSchema.partial().parse(processedData);
       const updatedNotification = await storage.updateNotification(id, updateData);
+      
+      // Clear any cache headers to ensure feeds are refreshed
+      res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.set('Pragma', 'no-cache');
+      res.set('Expires', '0');
+      
       res.json(updatedNotification);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -138,6 +150,12 @@ export async function registerRoutes(app: Express) {
       }
 
       await storage.deleteNotification(id);
+      
+      // Clear any cache headers to ensure feeds are refreshed
+      res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.set('Pragma', 'no-cache');
+      res.set('Expires', '0');
+      
       res.json({ message: 'Notification deleted successfully' });
     } catch (error) {
       console.error(`Error deleting notification with id ${id}:`, error);
@@ -731,8 +749,12 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
         notifications: scriptableData
       };
 
+      // Disable caching to ensure fresh data
       res.set('Content-Type', 'application/json; charset=utf-8');
       res.set('Access-Control-Allow-Origin', '*');
+      res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.set('Pragma', 'no-cache');
+      res.set('Expires', '0');
       res.json(response);
     } catch (error) {
       console.error('Scriptable feed error:', error);
@@ -762,6 +784,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
       res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
       res.setHeader('Pragma', 'no-cache');
       res.setHeader('Expires', '0');
+      res.setHeader('Last-Modified', new Date().toUTCString());
 
       res.send(icsContent);
     } catch (error) {
@@ -780,6 +803,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
       res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
       res.setHeader('Pragma', 'no-cache');
       res.setHeader('Expires', '0');
+      res.setHeader('Last-Modified', new Date().toUTCString());
 
       res.send(icsContent);
     } catch (error) {
@@ -799,6 +823,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
       res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
       res.setHeader('Pragma', 'no-cache');
       res.setHeader('Expires', '0');
+      res.setHeader('Last-Modified', new Date().toUTCString());
 
       res.send(icsContent);
     } catch (error) {
@@ -915,6 +940,9 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
       
       res.set('Content-Type', 'application/json; charset=utf-8');
       res.set('Access-Control-Allow-Origin', '*');
+      res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.set('Pragma', 'no-cache');
+      res.set('Expires', '0');
       res.json(response);
     } catch (error) {
       console.error('Scriptable tomorrow feed error:', error);
