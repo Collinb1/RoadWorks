@@ -188,10 +188,14 @@ function MapClickHandler({
 // Component voor lijn tekenen
 function LineDrawer({ 
   isDrawing, 
-  onLineComplete 
+  onLineComplete,
+  onUndoLastPoint,
+  currentLineLength
 }: { 
   isDrawing: boolean; 
   onLineComplete?: (coordinates: [number, number][]) => void;
+  onUndoLastPoint?: () => void;
+  currentLineLength?: number;
 }) {
   const [currentLine, setCurrentLine] = useState<[number, number][]>([]);
   const map = useMap();
@@ -208,8 +212,31 @@ function LineDrawer({
         onLineComplete?.(currentLine);
         setCurrentLine([]);
       }
+    },
+    keydown(e: any) {
+      // Undo laatste punt met Ctrl+Z of Backspace
+      if (isDrawing && (e.originalEvent.key === 'Backspace' || (e.originalEvent.ctrlKey && e.originalEvent.key === 'z'))) {
+        if (currentLine.length > 0) {
+          setCurrentLine(prev => prev.slice(0, -1));
+        }
+      }
     }
   });
+
+  // Synchronize with parent component undo
+  const handleUndo = () => {
+    if (currentLine.length > 0) {
+      setCurrentLine(prev => prev.slice(0, -1));
+    }
+  };
+
+  // Call parent undo function when needed
+  React.useEffect(() => {
+    if (onUndoLastPoint) {
+      // Expose undo function to parent
+      (window as any).lineDrawerUndo = handleUndo;
+    }
+  }, [onUndoLastPoint, currentLine]);
 
   return currentLine.length > 0 ? (
     <Polyline 
@@ -242,6 +269,7 @@ export default function MapComponent({
   const [isPlacingMarker, setIsPlacingMarker] = useState(false);
   const [selectedMarkerType, setSelectedMarkerType] = useState<string>('prohibition_start');
   const [currentZoom, setCurrentZoom] = useState(13);
+  const [currentLinePoints, setCurrentLinePoints] = useState<[number, number][]>([]);
 
   // Fetch notifications for map markers if not provided
   const { data: mapNotifications } = useQuery<Notification[]>({
@@ -399,8 +427,13 @@ export default function MapComponent({
               isDrawing={isDrawingLine} 
               onLineComplete={(coords) => {
                 setIsDrawingLine(false);
+                setCurrentLinePoints([]);
                 onLineComplete?.(coords);
-              }} 
+              }}
+              onUndoLastPoint={() => {
+                setCurrentLinePoints(prev => prev.slice(0, -1));
+              }}
+              currentLineLength={currentLinePoints.length}
             />
           )}
 
@@ -589,14 +622,36 @@ export default function MapComponent({
         <div className="absolute top-4 right-4 bg-white rounded-lg shadow-lg z-[1000]">
           <div className="flex flex-col">
             {enableLineDrawing && (
-              <button 
-                className={`p-2 hover:bg-gray-100 border-b ${isDrawingLine ? 'bg-blue-100 text-blue-600' : ''}`}
-                onClick={() => setIsDrawingLine(!isDrawingLine)}
-                title={isDrawingLine ? "Stop met tekenen" : "Lijn tekenen"}
-                data-testid="button-draw-line"
-              >
-                <i className={`fas ${isDrawingLine ? 'fa-stop' : 'fa-pencil-alt'} text-gray-600`}></i>
-              </button>
+              <>
+                <button 
+                  className={`p-2 hover:bg-gray-100 border-b ${isDrawingLine ? 'bg-blue-100 text-blue-600' : ''}`}
+                  onClick={() => {
+                    setIsDrawingLine(!isDrawingLine);
+                    if (!isDrawingLine) {
+                      setCurrentLinePoints([]);
+                    }
+                  }}
+                  title={isDrawingLine ? "Stop met tekenen" : "Lijn tekenen"}
+                  data-testid="button-draw-line"
+                >
+                  <i className={`fas ${isDrawingLine ? 'fa-stop' : 'fa-pencil-alt'} text-gray-600`}></i>
+                </button>
+                {isDrawingLine && (
+                  <button 
+                    className="p-2 hover:bg-gray-100 border-b bg-orange-50 text-orange-600"
+                    onClick={() => {
+                      if ((window as any).lineDrawerUndo) {
+                        (window as any).lineDrawerUndo();
+                      }
+                    }}
+                    title="Laatste punt ongedaan maken (Ctrl+Z)"
+                    data-testid="button-undo-point"
+                    disabled={currentLinePoints.length === 0}
+                  >
+                    <i className="fas fa-undo text-gray-600"></i>
+                  </button>
+                )}
+              </>
             )}
             {enableManualMarkers && (
               <>
@@ -657,8 +712,16 @@ export default function MapComponent({
         {/* Line drawing instructions */}
         {isDrawingLine && (
           <div className="absolute bottom-2 left-2 text-xs text-gray-600 bg-blue-50 px-3 py-2 rounded-lg shadow z-[1000] border border-blue-200">
-            <i className="fas fa-pencil-alt mr-1 text-blue-600"></i>
-            Klik om punten toe te voegen, dubbelklik om te voltooien
+            <div className="flex flex-col space-y-1">
+              <div>
+                <i className="fas fa-pencil-alt mr-1 text-blue-600"></i>
+                Klik om punten toe te voegen, dubbelklik om te voltooien
+              </div>
+              <div>
+                <i className="fas fa-undo mr-1 text-orange-600"></i>
+                Ctrl+Z of Backspace om laatste punt ongedaan te maken
+              </div>
+            </div>
           </div>
         )}
       </div>
