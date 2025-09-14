@@ -291,6 +291,18 @@ Geef alleen het JSON object terug zonder extra tekst.`;
         }
       }
 
+      // Generate WhatsApp template
+      const whatsappTemplate = this.generateWhatsAppTemplate({
+        title: parsedData.title || 'Wegwerkzaamheden',
+        location: parsedData.location && parsedData.location !== 'null' ? parsedData.location : null,
+        startDate,
+        endDate,
+        workType: parsedData.workType || 'overig',
+        alternativeRoute: parsedData.alternativeRoute && parsedData.alternativeRoute !== 'null' ? parsedData.alternativeRoute : null,
+        specialNotes: parsedData.specialNotes && parsedData.specialNotes !== 'null' ? parsedData.specialNotes : null,
+        emergencyServicesAccess: parsedData.emergencyServicesAccess && parsedData.emergencyServicesAccess !== 'null' ? parsedData.emergencyServicesAccess : null,
+      });
+
       return {
         title: parsedData.title || 'Wegwerkzaamheden',
         description: parsedData.description || 'Geen beschrijving beschikbaar',
@@ -303,6 +315,7 @@ Geef alleen het JSON object terug zonder extra tekst.`;
         emergencyServicesAccess: parsedData.emergencyServicesAccess && parsedData.emergencyServicesAccess !== 'null' ? parsedData.emergencyServicesAccess : null,
         latitude: coordinates?.lat?.toString() || null,
         longitude: coordinates?.lng?.toString() || null,
+        whatsappTemplate: whatsappTemplate,
       };
     } catch (error) {
       console.error('Error processing email text with AI:', error);
@@ -465,6 +478,46 @@ ${text}
     // Use the same logic as processText but don't save - just return the structured data
     console.log('previewText called with text length:', text.length);
     return this.processEmailText(text);
+  }
+
+  private generateWhatsAppTemplate(data: {
+    title: string;
+    location: string | null;
+    startDate: Date;
+    endDate: Date;
+    workType: string;
+    alternativeRoute: string | null;
+    specialNotes: string | null;
+    emergencyServicesAccess: string | null;
+  }): string {
+    const formatDateTime = (date: Date) => {
+      const dateStr = date.toLocaleDateString('nl-NL', { 
+        day: 'numeric', 
+        month: 'long', 
+        year: 'numeric' 
+      });
+      const timeStr = date.toLocaleTimeString('nl-NL', { 
+        hour: '2-digit', 
+        minute: '2-digit' 
+      });
+      return `${dateStr} om ${timeStr}`;
+    };
+
+    const startDateTime = formatDateTime(data.startDate);
+    const endDateTime = formatDateTime(data.endDate);
+
+    const template = `*Werkzaamheden ${data.location || '[locatie]'} ${data.startDate.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}*
+
+Van ${startDateTime} tot ${endDateTime} vinden er ${data.workType} plaats aan ${data.location || '[locatie]'}.
+Hierdoor is de weg richting [bestemming] afgesloten. Het verkeer kan via ${data.alternativeRoute || '[alternatieve route/omleiding]'} zijn weg vervolgen.
+
+Bijzonderheden: ${data.specialNotes || '[bijvoorbeeld: éénrichtingsafsluiting, alleen voor fietsers toegankelijk, hinder voor OV, etc.]'}
+
+_Specifiek voor hulpdiensten: ${data.emergencyServicesAccess || 'De Nood- en hulpdiensten kunnen onder OGS gebruik [wel/niet] blijven maken van de normale route.'}_
+
+Voor meer info: [link wordt automatisch toegevoegd]`;
+
+    return template;
   }
 }
 

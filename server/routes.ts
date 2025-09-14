@@ -879,16 +879,28 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
           : '';
 
         // FIX: Corrected date formatting in the template to Dutch style
-        const whatsappTemplate = `*Werkzaamheden ${notification.location} ${new Date(notification.startDate || Date.now()).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}*
+        // Use stored WhatsApp template from AI processing, or generate fallback
+        let whatsappTemplate = notification.whatsappTemplate;
+        
+        if (!whatsappTemplate) {
+          // Fallback template generation for non-AI notifications
+          whatsappTemplate = `*Werkzaamheden ${notification.location} ${new Date(notification.startDate || Date.now()).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}*
 
 Van ${startDateTime} tot ${endDateTime} vinden er ${notification.workType} plaats aan ${notification.location}.
 Hierdoor is de weg richting [bestemming] afgesloten. Het verkeer kan via ${notification.alternativeRoute || '[alternatieve route/omleiding]'} zijn weg vervolgen.
 
-Bijzonderheden: ${notification.specialNotes || '[bijvoorbeeld: éénrichtingsafsluiting, alleen voor fietsers toegankelijk, hinder voor OV, etc.]'}${documentSection}
+Bijzonderheden: ${notification.specialNotes || '[bijvoorbeeld: éénrichtingsafsluiting, alleen voor fietsers toegankelijk, hinder voor OV, etc.]'}
 
 _Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'De Nood- en hulpdiensten kunnen onder OGS gebruik [wel/niet] blijven maken van de normale route.'}_
 
 Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
+        }
+
+        // Add document section and update link
+        whatsappTemplate = whatsappTemplate.replace('[link wordt automatisch toegevoegd]', `${baseUrl}/public/notification/${notification.id}`);
+        if (documentSection) {
+          whatsappTemplate += documentSection;
+        }
 
         return {
           id: notification.id,

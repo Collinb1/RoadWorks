@@ -594,6 +594,20 @@ export default function AITextProcessor() {
                 <p className="mt-1 text-sm">{previewData.emergencyServicesAccess}</p>
               </div>
             )}
+
+            {previewData.whatsappTemplate && (
+              <div className="mt-6 border-t pt-6">
+                <label className="text-sm font-medium text-muted-foreground">
+                  <i className="fab fa-whatsapp mr-2 text-green-500"></i>
+                  WhatsApp Template (AI gegenereerd)
+                </label>
+                <div className="mt-2 p-3 bg-green-50 border border-green-200 rounded-md">
+                  <pre className="whitespace-pre-wrap text-sm text-gray-800 font-mono">
+                    {previewData.whatsappTemplate}
+                  </pre>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="flex gap-2 pt-4 border-t">

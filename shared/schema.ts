@@ -51,6 +51,7 @@ export const notifications = pgTable("notifications", {
   alternativeRoute: text("alternative_route"),
   specialNotes: text("special_notes"),
   emergencyServicesAccess: text("emergency_services_access"),
+  whatsappTemplate: text("whatsapp_template"),
   latitude: decimal("latitude", { precision: 10, scale: 8 }),
   longitude: decimal("longitude", { precision: 11, scale: 8 }),
   source: varchar("source", { length: 50 }).default('manual'), // manual, ndw, ai
