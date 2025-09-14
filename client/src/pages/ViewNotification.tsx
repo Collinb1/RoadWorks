@@ -652,76 +652,18 @@ export default function ViewNotification() {
                         </div>
                       </div>
 
-                      {/* Template Content */}
-                      <div className="bg-gray-50 border-l-4 border-green-500 p-4 rounded-r-md">
-                        <pre className="whitespace-pre-wrap font-mono text-sm leading-relaxed text-gray-800">
-                          {(() => {
-                            // Format dates in Dutch
-                            const formatDateTime = (dateStr: string | null) => {
-                              if (!dateStr) return '[datum/tijd niet opgegeven]';
-                              const date = new Date(dateStr);
-                              const dateStr_nl = date.toLocaleDateString('nl-NL', { 
-                                day: 'numeric', 
-                                month: 'long', 
-                                year: 'numeric' 
-                              });
-                              const timeStr = date.toLocaleTimeString('nl-NL', { 
-                                hour: '2-digit', 
-                                minute: '2-digit' 
-                              });
-                              return `${dateStr_nl} om ${timeStr}`;
-                            };
-
-                            const formatDate = (dateStr: string | null) => {
-                              if (!dateStr) return '[datum niet opgegeven]';
-                              const date = new Date(dateStr);
-                              return date.toLocaleDateString('nl-NL', { 
-                                day: 'numeric', 
-                                month: 'long' 
-                              });
-                            };
-
-                            const formatTime = (dateStr: string | null) => {
-                              if (!dateStr) return '[tijd niet opgegeven]';
-                              const date = new Date(dateStr);
-                              return date.toLocaleTimeString('nl-NL', { 
-                                hour: '2-digit', 
-                                minute: '2-digit' 
-                              });
-                            };
-
-                            // Build document links
-                            let documentSection = '';
-                            if (documents && documents.length > 0) {
-                              documentSection = '\n\nDocumenten:\n';
-                              documents.forEach((doc: any) => {
-                                const documentUrl = `${window.location.protocol}//${window.location.host}/d/${doc.id}`;
-                                documentSection += `• ${doc.originalName || doc.name} → ${documentUrl}\n`;
-                              });
-                            } else {
-                              documentSection = '\n\nDocumenten:\n• [Geen documenten beschikbaar]\n';
-                            }
-
-                            // Create filled template
-                            return `*Werkzaamheden ${notification.location || '[locatie niet opgegeven]'} ${formatDate(notification.startDate)} ${formatTime(notification.startDate)}*
-
-Van ${formatDateTime(notification.startDate)} tot ${formatDateTime(notification.endDate)} vinden er ${notification.workType || 'werkzaamheden'} plaats aan ${notification.location || '[locatie niet opgegeven]'}.
-Hierdoor is de weg richting [bestemming] afgesloten. Het verkeer kan via ${notification.alternativeRoute || '[alternatieve route/omleiding]'} zijn weg vervolgen.
-
-Bijzonderheden: ${notification.specialNotes || '[bijvoorbeeld: éénrichtingsafsluiting, alleen voor fietsers toegankelijk, hinder voor OV, etc.]'}${documentSection}
-
-_Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'De Nood- en hulpdiensten kunnen onder OGS gebruik [wel/niet] blijven maken van de normale route.'}_`;
-                          })()}
-                        </pre>
-                      </div>
-
-                      {/* Action Buttons */}
-                      <div className="flex flex-col sm:flex-row gap-3">
-                        <Button 
-                          className="flex-1 bg-green-600 hover:bg-green-700 text-white"
-                          onClick={() => {
-                            const templateText = (() => {
-                              // Format dates in Dutch (same logic as above)
+                      {/* Editable Template */}
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between">
+                          <h4 className="font-medium text-green-800">
+                            <i className="fas fa-edit mr-1"></i>
+                            Bewerkbare template:
+                          </h4>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              // Reset to default template
                               const formatDateTime = (dateStr: string | null) => {
                                 if (!dateStr) return '[datum/tijd niet opgegeven]';
                                 const date = new Date(dateStr);
@@ -737,46 +679,51 @@ _Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'De Nood
                                 return `${dateStr_nl} om ${timeStr}`;
                               };
 
-                              const formatDate = (dateStr: string | null) => {
-                                if (!dateStr) return '[datum niet opgegeven]';
-                                const date = new Date(dateStr);
-                                return date.toLocaleDateString('nl-NL', { 
-                                  day: 'numeric', 
-                                  month: 'long' 
-                                });
-                              };
+                              const startDateTime = formatDateTime(notification.startDate);
+                              const endDateTime = formatDateTime(notification.endDate);
 
-                              const formatTime = (dateStr: string | null) => {
-                                if (!dateStr) return '[tijd niet opgegeven]';
-                                const date = new Date(dateStr);
-                                return date.toLocaleTimeString('nl-NL', { 
-                                  hour: '2-digit', 
-                                  minute: '2-digit' 
-                                });
-                              };
+                              const documentSection = documents && documents.length > 0 
+                                ? `\n\nDocumenten:\n${documents.map(doc => 
+                                    `• ${doc.originalName || doc.name} → ${window.location.origin}/d/${doc.id}`
+                                  ).join('\n')}`
+                                : '';
 
-                              let documentSection = '';
-                              if (documents && documents.length > 0) {
-                                documentSection = '\n\nDocumenten:\n';
-                                documents.forEach((doc: any) => {
-                                  const documentUrl = `${window.location.protocol}//${window.location.host}/d/${doc.id}`;
-                                  documentSection += `• ${doc.originalName || doc.name} → ${documentUrl}\n`;
-                                });
-                              } else {
-                                documentSection = '\n\nDocumenten:\n• [Geen documenten beschikbaar]\n';
-                              }
+                              const defaultTemplate = `*Werkzaamheden ${notification.location} ${new Date(notification.startDate).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}*
 
-                              return `*Werkzaamheden ${notification.location || '[locatie niet opgegeven]'} ${formatDate(notification.startDate)} ${formatTime(notification.startDate)}*
-
-Van ${formatDateTime(notification.startDate)} tot ${formatDateTime(notification.endDate)} vinden er ${notification.workType || 'werkzaamheden'} plaats aan ${notification.location || '[locatie niet opgegeven]'}.
+Van ${startDateTime} tot ${endDateTime} vinden er ${notification.workType} plaats aan ${notification.location}.
 Hierdoor is de weg richting [bestemming] afgesloten. Het verkeer kan via ${notification.alternativeRoute || '[alternatieve route/omleiding]'} zijn weg vervolgen.
 
 Bijzonderheden: ${notification.specialNotes || '[bijvoorbeeld: éénrichtingsafsluiting, alleen voor fietsers toegankelijk, hinder voor OV, etc.]'}${documentSection}
 
 _Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'De Nood- en hulpdiensten kunnen onder OGS gebruik [wel/niet] blijven maken van de normale route.'}_`;
-                            })();
 
-                            navigator.clipboard.writeText(templateText).then(() => {
+                              setEditableTemplate(defaultTemplate);
+                            }}
+                          >
+                            <i className="fas fa-undo mr-1"></i>
+                            Reset
+                          </Button>
+                        </div>
+
+                        <textarea
+                          value={editableTemplate}
+                          onChange={(e) => setEditableTemplate(e.target.value)}
+                          className="w-full h-64 p-3 border border-gray-300 rounded-md font-mono text-sm resize-y"
+                          placeholder="WhatsApp template..."
+                        />
+
+                        <div className="text-xs text-gray-500">
+                          <i className="fas fa-info-circle mr-1"></i>
+                          Je kunt de template hier aanpassen. Gebruik [tekst] voor velden die later handmatig ingevuld moeten worden.
+                        </div>
+                      </div>
+
+                      {/* Action Buttons */}
+                      <div className="flex flex-col sm:flex-row gap-3">
+                        <Button 
+                          className="flex-1 bg-green-600 hover:bg-green-700 text-white"
+                          onClick={() => {
+                            navigator.clipboard.writeText(editableTemplate).then(() => {
                               toast({
                                 title: "Template gekopieerd!",
                                 description: "WhatsApp template is naar het klembord gekopieerd.",
@@ -797,63 +744,7 @@ _Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'De Nood
                         <Button 
                           className="flex-1 bg-green-700 hover:bg-green-800 text-white"
                           onClick={() => {
-                            const templateText = (() => {
-                              // Same template generation logic
-                              const formatDateTime = (dateStr: string | null) => {
-                                if (!dateStr) return '[datum/tijd niet opgegeven]';
-                                const date = new Date(dateStr);
-                                const dateStr_nl = date.toLocaleDateString('nl-NL', { 
-                                  day: 'numeric', 
-                                  month: 'long', 
-                                  year: 'numeric' 
-                                });
-                                const timeStr = date.toLocaleTimeString('nl-NL', { 
-                                  hour: '2-digit', 
-                                  minute: '2-digit' 
-                                });
-                                return `${dateStr_nl} om ${timeStr}`;
-                              };
-
-                              const formatDate = (dateStr: string | null) => {
-                                if (!dateStr) return '[datum niet opgegeven]';
-                                const date = new Date(dateStr);
-                                return date.toLocaleDateString('nl-NL', { 
-                                  day: 'numeric', 
-                                  month: 'long' 
-                                });
-                              };
-
-                              const formatTime = (dateStr: string | null) => {
-                                if (!dateStr) return '[tijd niet opgegeven]';
-                                const date = new Date(dateStr);
-                                return date.toLocaleTimeString('nl-NL', { 
-                                  hour: '2-digit', 
-                                  minute: '2-digit' 
-                                });
-                              };
-
-                              let documentSection = '';
-                              if (documents && documents.length > 0) {
-                                documentSection = '\n\nDocumenten:\n';
-                                documents.forEach((doc: any) => {
-                                  const documentUrl = `${window.location.protocol}//${window.location.host}/d/${doc.id}`;
-                                  documentSection += `• ${doc.originalName || doc.name} → ${documentUrl}\n`;
-                                });
-                              } else {
-                                documentSection = '\n\nDocumenten:\n• [Geen documenten beschikbaar]\n';
-                              }
-
-                              return `*Werkzaamheden ${notification.location || '[locatie niet opgegeven]'} ${formatDate(notification.startDate)} ${formatTime(notification.startDate)}*
-
-Van ${formatDateTime(notification.startDate)} tot ${formatDateTime(notification.endDate)} vinden er ${notification.workType || 'werkzaamheden'} plaats aan ${notification.location || '[locatie niet opgegeven]'}.
-Hierdoor is de weg richting [bestemming] afgesloten. Het verkeer kan via ${notification.alternativeRoute || '[alternatieve route/omleiding]'} zijn weg vervolgen.
-
-Bijzonderheden: ${notification.specialNotes || '[bijvoorbeeld: éénrichtingsafsluiting, alleen voor fietsers toegankelijk, hinder voor OV, etc.]'}${documentSection}
-
-_Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'De Nood- en hulpdiensten kunnen onder OGS gebruik [wel/niet] blijven maken van de normale route.'}_`;
-                            })();
-
-                            const encodedMessage = encodeURIComponent(templateText);
+                            const encodedMessage = encodeURIComponent(editableTemplate);
                             const whatsappUrl = `https://wa.me/?text=${encodedMessage}`;
                             window.open(whatsappUrl, '_blank');
                           }}
