@@ -396,6 +396,20 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
       const newNotification = await storage.createNotification(validatedData);
 
+      // Update the WhatsApp template with the actual notification ID and public URL
+      const updatedTemplate = processedResult.whatsappTemplate?.replace(
+        'Meer informatie beschikbaar via de wegbeheer app',
+        `${req.protocol}://${req.get('host')}/public/notification/${newNotification.id}`
+      );
+
+      if (updatedTemplate && updatedTemplate !== processedResult.whatsappTemplate) {
+        await storage.updateNotification(newNotification.id, {
+          whatsappTemplate: updatedTemplate
+        });
+        // Update the returned notification object
+        newNotification.whatsappTemplate = updatedTemplate;
+      }
+
       res.json({
         success: true,
         data: result,
@@ -442,6 +456,20 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
       const validatedData = insertNotificationSchema.parse(processedData);
       const newNotification = await storage.createNotification(validatedData);
+
+      // Update the WhatsApp template with the actual notification ID and public URL
+      const updatedTemplate = processedData.whatsappTemplate?.replace(
+        'Meer informatie beschikbaar via de wegbeheer app',
+        `${req.protocol}://${req.get('host')}/public/notification/${newNotification.id}`
+      );
+
+      if (updatedTemplate && updatedTemplate !== processedData.whatsappTemplate) {
+        await storage.updateNotification(newNotification.id, {
+          whatsappTemplate: updatedTemplate
+        });
+        // Update the returned notification object
+        newNotification.whatsappTemplate = updatedTemplate;
+      }
 
       // Upload and save document if fileInfo is provided
       let documentUploaded = false;
@@ -878,26 +906,39 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
             ).join('\n')}`
           : '';
 
-        // FIX: Corrected date formatting in the template to Dutch style
-        // Use stored WhatsApp template from AI processing, or generate fallback
+        // Use stored WhatsApp template from AI processing, or generate complete fallback
         let whatsappTemplate = notification.whatsappTemplate;
         
         if (!whatsappTemplate) {
-          // Fallback template generation for non-AI notifications
+          // Generate complete fallback template for non-AI notifications
+          const workTypeStr = notification.workType === 'overig' ? 'werkzaamheden' : notification.workType;
+          const alternativeText = notification.alternativeRoute ? 
+            `Het verkeer kan ${notification.alternativeRoute}.` : 
+            'Verkeer wordt omgeleid via alternatieve routes.';
+          const specialNotesText = notification.specialNotes || 
+            'Weggebruikers worden verzocht rekening te houden met mogelijke vertraging.';
+          const emergencyText = notification.emergencyServicesAccess || 
+            'Nood- en hulpdiensten kunnen gebruik maken van alternatieve routes.';
+
           whatsappTemplate = `*Werkzaamheden ${notification.location} ${new Date(notification.startDate || Date.now()).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}*
 
-Van ${startDateTime} tot ${endDateTime} vinden er ${notification.workType} plaats aan ${notification.location}.
-Hierdoor is de weg richting [bestemming] afgesloten. Het verkeer kan via ${notification.alternativeRoute || '[alternatieve route/omleiding]'} zijn weg vervolgen.
+Van ${startDateTime} tot ${endDateTime} vinden er ${workTypeStr} plaats aan ${notification.location}.
+Hierdoor is de weg afgesloten. ${alternativeText}
 
-Bijzonderheden: ${notification.specialNotes || '[bijvoorbeeld: éénrichtingsafsluiting, alleen voor fietsers toegankelijk, hinder voor OV, etc.]'}
+Bijzonderheden: ${specialNotesText}
 
-_Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'De Nood- en hulpdiensten kunnen onder OGS gebruik [wel/niet] blijven maken van de normale route.'}_
+_Specifiek voor hulpdiensten: ${emergencyText}_
 
 Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
         }
 
-        // Add document section and update link
-        whatsappTemplate = whatsappTemplate.replace('[link wordt automatisch toegevoegd]', `${baseUrl}/public/notification/${notification.id}`);
+        // Ensure public URL is included in template
+        if (!whatsappTemplate.includes(baseUrl)) {
+          whatsappTemplate = whatsappTemplate.replace(
+            /Voor meer info:.*$/,
+            `Voor meer info: ${baseUrl}/public/notification/${notification.id}`
+          );
+        }
         if (documentSection) {
           whatsappTemplate += documentSection;
         }

@@ -291,7 +291,7 @@ Geef alleen het JSON object terug zonder extra tekst.`;
         }
       }
 
-      // Generate WhatsApp template
+      // Generate WhatsApp template - will be updated with actual notification ID after creation
       const whatsappTemplate = this.generateWhatsAppTemplate({
         title: parsedData.title || 'Wegwerkzaamheden',
         location: parsedData.location && parsedData.location !== 'null' ? parsedData.location : null,
@@ -489,7 +489,7 @@ ${text}
     alternativeRoute: string | null;
     specialNotes: string | null;
     emergencyServicesAccess: string | null;
-  }): string {
+  }, notificationId?: string): string {
     const formatDateTime = (date: Date) => {
       const dateStr = date.toLocaleDateString('nl-NL', { 
         day: 'numeric', 
@@ -506,16 +506,47 @@ ${text}
     const startDateTime = formatDateTime(data.startDate);
     const endDateTime = formatDateTime(data.endDate);
 
-    const template = `*Werkzaamheden ${data.location || '[locatie]'} ${data.startDate.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}*
+    // Generate more complete template without placeholders
+    const locationStr = data.location || 'locatie onbekend';
+    const workTypeStr = data.workType === 'overig' ? 'werkzaamheden' : data.workType;
+    
+    // Create more natural alternative route text
+    let alternativeText = '';
+    if (data.alternativeRoute) {
+      alternativeText = `Het verkeer kan ${data.alternativeRoute}.`;
+    } else {
+      alternativeText = 'Verkeer wordt omgeleid via alternatieve routes.';
+    }
 
-Van ${startDateTime} tot ${endDateTime} vinden er ${data.workType} plaats aan ${data.location || '[locatie]'}.
-Hierdoor is de weg richting [bestemming] afgesloten. Het verkeer kan via ${data.alternativeRoute || '[alternatieve route/omleiding]'} zijn weg vervolgen.
+    // Create more natural emergency services text  
+    let emergencyText = '';
+    if (data.emergencyServicesAccess) {
+      emergencyText = data.emergencyServicesAccess;
+    } else {
+      emergencyText = 'Nood- en hulpdiensten kunnen gebruik maken van alternatieve routes.';
+    }
 
-Bijzonderheden: ${data.specialNotes || '[bijvoorbeeld: éénrichtingsafsluiting, alleen voor fietsers toegankelijk, hinder voor OV, etc.]'}
+    // Create more natural special notes
+    let specialNotesText = '';
+    if (data.specialNotes) {
+      specialNotesText = data.specialNotes;
+    } else {
+      specialNotesText = 'Weggebruikers worden verzocht rekening te houden met mogelijke vertraging.';
+    }
 
-_Specifiek voor hulpdiensten: ${data.emergencyServicesAccess || 'De Nood- en hulpdiensten kunnen onder OGS gebruik [wel/niet] blijven maken van de normale route.'}_
+    // Generate public URL if notification ID is available
+    const publicUrl = notificationId ? `https://wegbeheer.replit.app/public/notification/${notificationId}` : 'Meer informatie beschikbaar via de wegbeheer app';
 
-Voor meer info: [link wordt automatisch toegevoegd]`;
+    const template = `*Werkzaamheden ${locationStr} ${data.startDate.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}*
+
+Van ${startDateTime} tot ${endDateTime} vinden er ${workTypeStr} plaats aan ${locationStr}.
+Hierdoor is de weg afgesloten. ${alternativeText}
+
+Bijzonderheden: ${specialNotesText}
+
+_Specifiek voor hulpdiensten: ${emergencyText}_
+
+Voor meer info: ${publicUrl}`;
 
     return template;
   }
