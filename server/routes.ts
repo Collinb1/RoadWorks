@@ -878,7 +878,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
             ).join('\n')}`
           : '';
 
-        const whatsappTemplate = `*Werkzaamheden ${notification.location} ${new Date(notification.startDate || Date.now()).toLocaleDateString('nl-NL', { day: 'numeric', month, 'long', year: 'numeric' })}*
+        const whatsappTemplate = `*Werkzaamheden ${notification.location} ${new Date(notification.startDate || Date.now()).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}*
 
 Van ${startDateTime} tot ${endDateTime} vinden er ${notification.workType} plaats aan ${notification.location}.
 Hierdoor is de weg richting [bestemming] afgesloten. Het verkeer kan via ${notification.alternativeRoute || '[alternatieve route/omleiding]'} zijn weg vervolgen.
