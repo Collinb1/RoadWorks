@@ -85,45 +85,19 @@ export default function ViewNotification() {
     }
   }, [notification, toast]);
 
-  // Initialize WhatsApp template when notification and documents are loaded
+  // Query to fetch WhatsApp template from JSON feed API
+  const { data: jsonFeedTemplate, refetch: refetchTemplate } = useQuery({
+    queryKey: [`/api/public/notifications/${id}/whatsapp`],
+    enabled: !!id,
+    staleTime: 0, // Always refetch to ensure fresh data
+  });
+
+  // Initialize WhatsApp template from JSON feed API
   useEffect(() => {
-    if (notification && !editableTemplate) {
-      const formatDateTime = (dateStr: string | null) => {
-        if (!dateStr) return '[datum/tijd niet opgegeven]';
-        const date = new Date(dateStr);
-        const dateStr_nl = date.toLocaleDateString('nl-NL', { 
-          day: 'numeric', 
-          month: 'long', 
-          year: 'numeric' 
-        });
-        const timeStr = date.toLocaleTimeString('nl-NL', { 
-          hour: '2-digit', 
-          minute: '2-digit' 
-        });
-        return `${dateStr_nl} om ${timeStr}`;
-      };
-
-      const startDateTime = formatDateTime(notification.startDate);
-      const endDateTime = formatDateTime(notification.endDate);
-
-      const documentSection = documents && documents.length > 0 
-        ? `\n\nDocumenten:\n${documents.map(doc => 
-            `• ${doc.originalName || doc.name} → ${window.location.origin}/d/${doc.id}`
-          ).join('\n')}`
-        : '';
-
-      const defaultTemplate = `*Werkzaamheden ${notification.location} ${new Date(notification.startDate || Date.now()).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}*
-
-Van ${startDateTime} tot ${endDateTime} vinden er ${notification.workType} plaats aan ${notification.location}.
-Hierdoor is de weg richting [bestemming] afgesloten. Het verkeer kan via ${notification.alternativeRoute || '[alternatieve route/omleiding]'} zijn weg vervolgen.
-
-Bijzonderheden: ${notification.specialNotes || '[bijvoorbeeld: éénrichtingsafsluiting, alleen voor fietsers toegankelijk, hinder voor OV, etc.]'}${documentSection}
-
-_Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'De Nood- en hulpdiensten kunnen onder OGS gebruik [wel/niet] blijven maken van de normale route.'}_`;
-
-      setEditableTemplate(defaultTemplate);
+    if (jsonFeedTemplate && jsonFeedTemplate.message && !editableTemplate) {
+      setEditableTemplate(jsonFeedTemplate.message);
     }
-  }, [notification, documents, editableTemplate]);
+  }, [jsonFeedTemplate, editableTemplate]);
 
   // Update manualAddress state and trigger geocoding on input change
   const handleAddressChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -630,43 +604,15 @@ _Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'De Nood
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => {
-                          const formatDateTime = (dateStr: string | null) => {
-                            if (!dateStr) return '[datum/tijd niet opgegeven]';
-                            const date = new Date(dateStr);
-                            const dateStr_nl = date.toLocaleDateString('nl-NL', { 
-                              day: 'numeric', 
-                              month: 'long', 
-                              year: 'numeric' 
+                        onClick={async () => {
+                          await refetchTemplate();
+                          if (jsonFeedTemplate && jsonFeedTemplate.message) {
+                            setEditableTemplate(jsonFeedTemplate.message);
+                            toast({
+                              title: "Template vernieuwd",
+                              description: "WhatsApp template is opgehaald uit de JSON feed.",
                             });
-                            const timeStr = date.toLocaleTimeString('nl-NL', { 
-                              hour: '2-digit', 
-                              minute: '2-digit' 
-                            });
-                            return `${dateStr_nl} om ${timeStr}`;
-                          };
-
-                          const startDateTime = formatDateTime(notification.startDate);
-                          const endDateTime = formatDateTime(notification.endDate);
-
-                          const documentSection = documents && documents.length > 0 
-                            ? `\n\nDocumenten:\n${documents.map(doc => 
-                                `• ${doc.originalName || doc.name} → ${window.location.origin}/d/${doc.id}`
-                              ).join('\n')}`
-                            : '';
-
-                          const defaultTemplate = `*Werkzaamheden ${notification.location} ${new Date(notification.startDate || Date.now()).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}*
-
-Van ${startDateTime} tot ${endDateTime} vinden er ${notification.workType} plaats aan ${notification.location}.
-Hierdoor is de weg richting [bestemming] afgesloten. Het verkeer kan via ${notification.alternativeRoute || '[alternatieve route/omleiding]'} zijn weg vervolgen.
-
-Bijzonderheden: ${notification.specialNotes || '[bijvoorbeeld: éénrichtingsafsluiting, alleen voor fietsers toegankelijk, hinder voor OV, etc.]'}${documentSection}
-
-_Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'De Nood- en hulpdiensten kunnen onder OGS gebruik [wel/niet] blijven maken van de normale route.'}_
-
-Voor meer info: ${window.location.origin}/public/notification/${notification.id}`;
-
-                          setEditableTemplate(defaultTemplate);
+                          }
                         }}
                       >
                         <i className="fas fa-sync mr-1"></i>
@@ -806,42 +752,15 @@ Voor meer info: ${window.location.origin}/public/notification/${notification.id}
                           <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => {
-                              // Reset to default template
-                              const formatDateTime = (dateStr: string | null) => {
-                                if (!dateStr) return '[datum/tijd niet opgegeven]';
-                                const date = new Date(dateStr);
-                                const dateStr_nl = date.toLocaleDateString('nl-NL', { 
-                                  day: 'numeric', 
-                                  month: 'long', 
-                                  year: 'numeric' 
+                            onClick={async () => {
+                              await refetchTemplate();
+                              if (jsonFeedTemplate && jsonFeedTemplate.message) {
+                                setEditableTemplate(jsonFeedTemplate.message);
+                                toast({
+                                  title: "Template gereset",
+                                  description: "WhatsApp template is teruggezet naar de JSON feed versie.",
                                 });
-                                const timeStr = date.toLocaleTimeString('nl-NL', { 
-                                  hour: '2-digit', 
-                                  minute: '2-digit' 
-                                });
-                                return `${dateStr_nl} om ${timeStr}`;
-                              };
-
-                              const startDateTime = formatDateTime(notification.startDate);
-                              const endDateTime = formatDateTime(notification.endDate);
-
-                              const documentSection = documents && documents.length > 0 
-                                ? `\n\nDocumenten:\n${documents.map(doc => 
-                                    `• ${doc.originalName || doc.name} → ${window.location.origin}/d/${doc.id}`
-                                  ).join('\n')}`
-                                : '';
-
-                              const defaultTemplate = `*Werkzaamheden ${notification.location} ${new Date(notification.startDate).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}*
-
-Van ${startDateTime} tot ${endDateTime} vinden er ${notification.workType} plaats aan ${notification.location}.
-Hierdoor is de weg richting [bestemming] afgesloten. Het verkeer kan via ${notification.alternativeRoute || '[alternatieve route/omleiding]'} zijn weg vervolgen.
-
-Bijzonderheden: ${notification.specialNotes || '[bijvoorbeeld: éénrichtingsafsluiting, alleen voor fietsers toegankelijk, hinder voor OV, etc.]'}${documentSection}
-
-_Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'De Nood- en hulpdiensten kunnen onder OGS gebruik [wel/niet] blijven maken van de normale route.'}_`;
-
-                              setEditableTemplate(defaultTemplate);
+                              }
                             }}
                           >
                             <i className="fas fa-undo mr-1"></i>
@@ -858,7 +777,7 @@ _Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'De Nood
 
                         <div className="text-xs text-gray-500">
                           <i className="fas fa-info-circle mr-1"></i>
-                          Je kunt de template hier aanpassen. Gebruik [tekst] voor velden die later handmatig ingevuld moeten worden.
+                          Deze template wordt gesynchroniseerd met de JSON feed. Je kunt de template hier aanpassen. Gebruik [tekst] voor velden die later handmatig ingevuld moeten worden.
                         </div>
                       </div>
 
