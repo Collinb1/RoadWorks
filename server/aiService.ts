@@ -131,6 +131,8 @@ DATUM EXTRACTIE REGELS:
 - Als alleen een startdatum gevonden wordt, probeer een einddatum af te leiden uit context
 - Als tijden worden genoemd zonder datum, combineer met gevonden datum
 - Let op werkdagen vs weekenden ("werkdagen", "ma t/m vr")
+- BELANGRIJK: Als geen jaartal wordt genoemd in de tekst, gebruik dan ALTIJD het huidige jaar ${new Date().getFullYear()}
+- Gebruik NOOIT 2023 of andere jaren die niet expliciet in de tekst staan
 
 Geef een JSON object terug met deze exacte structuur:
 {
@@ -273,8 +275,14 @@ Geef alleen het JSON object terug zonder extra tekst.`;
 
         // Validate that the year is reasonable - if not, use current year
         const parsedYear = parsedDate.getFullYear();
-        if (parsedYear < 1900 || parsedYear > currentYear + 10) {
+        if (parsedYear < currentYear - 1 || parsedYear > currentYear + 10) {
           console.warn(`Invalid year detected: ${parsedYear}, replacing with current year ${currentYear}`);
+          parsedDate.setFullYear(currentYear);
+        }
+        
+        // Extra check: never allow 2023 to be used unless it's actually 2023
+        if (parsedYear === 2023 && currentYear !== 2023) {
+          console.warn(`Detected hardcoded year 2023, replacing with current year ${currentYear}`);
           parsedDate.setFullYear(currentYear);
         }
 
