@@ -29,6 +29,7 @@ export default function ViewNotification() {
   const [geocodedCoordinates, setGeocodedCoordinates] = useState<{ lat: number; lng: number } | null>(null);
   const [isGeocoding, setIsGeocoding] = useState(false);
   const [manualMarkers, setManualMarkers] = useState<ManualMarker[]>([]);
+  const [editableTemplate, setEditableTemplate] = useState("");
 
   const { data: notification, isLoading, error } = useQuery<Notification>({
     queryKey: [`/api/notifications/${id}`],
@@ -83,6 +84,46 @@ export default function ViewNotification() {
       fetchGeocodedAddress();
     }
   }, [notification, toast]);
+
+  // Initialize WhatsApp template when notification and documents are loaded
+  useEffect(() => {
+    if (notification && !editableTemplate) {
+      const formatDateTime = (dateStr: string | null) => {
+        if (!dateStr) return '[datum/tijd niet opgegeven]';
+        const date = new Date(dateStr);
+        const dateStr_nl = date.toLocaleDateString('nl-NL', { 
+          day: 'numeric', 
+          month: 'long', 
+          year: 'numeric' 
+        });
+        const timeStr = date.toLocaleTimeString('nl-NL', { 
+          hour: '2-digit', 
+          minute: '2-digit' 
+        });
+        return `${dateStr_nl} om ${timeStr}`;
+      };
+
+      const startDateTime = formatDateTime(notification.startDate);
+      const endDateTime = formatDateTime(notification.endDate);
+
+      const documentSection = documents && documents.length > 0 
+        ? `\n\nDocumenten:\n${documents.map(doc => 
+            `• ${doc.originalName || doc.name} → ${window.location.origin}/d/${doc.id}`
+          ).join('\n')}`
+        : '';
+
+      const defaultTemplate = `*Werkzaamheden ${notification.location} ${new Date(notification.startDate || Date.now()).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}*
+
+Van ${startDateTime} tot ${endDateTime} vinden er ${notification.workType} plaats aan ${notification.location}.
+Hierdoor is de weg richting [bestemming] afgesloten. Het verkeer kan via ${notification.alternativeRoute || '[alternatieve route/omleiding]'} zijn weg vervolgen.
+
+Bijzonderheden: ${notification.specialNotes || '[bijvoorbeeld: éénrichtingsafsluiting, alleen voor fietsers toegankelijk, hinder voor OV, etc.]'}${documentSection}
+
+_Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'De Nood- en hulpdiensten kunnen onder OGS gebruik [wel/niet] blijven maken van de normale route.'}_`;
+
+      setEditableTemplate(defaultTemplate);
+    }
+  }, [notification, documents, editableTemplate]);
 
   // Update manualAddress state and trigger geocoding on input change
   const handleAddressChange = (event: React.ChangeEvent<HTMLInputElement>) => {
