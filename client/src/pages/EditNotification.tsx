@@ -436,6 +436,7 @@ export default function EditNotification() {
               <MapComponent
                 onMapClick={handleMapClick}
                 selectedCoordinates={selectedCoordinates}
+                notifications={notification ? [notification] : []}
                 enableLineDrawing={true}
                 enableManualMarkers={true}
                 enableJsonExport={true}
