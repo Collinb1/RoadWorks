@@ -222,6 +222,7 @@ Geef alleen het JSON object terug zonder extra tekst.`;
         }
 
         let parsedDate: Date;
+        const currentYear = new Date().getFullYear();
 
         // Try different Dutch date formats
         if (dateStr.includes('T') || dateStr.includes(' ')) {
@@ -238,11 +239,18 @@ Geef alleen het JSON object terug zonder extra tekst.`;
           const year = parseInt(parts[2]);
           const fullYear = year < 100 ? 2000 + year : year;
           parsedDate = new Date(fullYear, month, day, defaultHour, 0, 0, 0);
+        } else if (dateStr.match(/^\d{1,2}[-/]\d{1,2}$/)) {
+          // DD-MM format without year - use current year
+          const parts = dateStr.split(/[-/]/);
+          const day = parseInt(parts[0]);
+          const month = parseInt(parts[1]) - 1; // Month is 0-indexed
+          parsedDate = new Date(currentYear, month, day, defaultHour, 0, 0, 0);
+          console.log(`Date without year detected: ${dateStr}, using current year ${currentYear}`);
         } else {
           // Try to parse as-is and fallback
           parsedDate = new Date(dateStr);
           if (isNaN(parsedDate.getTime())) {
-            console.warn(`Could not parse date: ${dateStr}, using current date`);
+            console.warn(`Could not parse date: ${dateStr}, using current date with current year ${currentYear}`);
             parsedDate = new Date();
             parsedDate.setHours(defaultHour, 0, 0, 0);
           }
@@ -261,6 +269,13 @@ Geef alleen het JSON object terug zonder extra tekst.`;
         } else if (!dateStr.includes('T') && !dateStr.includes(' ')) {
           // Set default time if no time was specified
           parsedDate.setHours(defaultHour, 0, 0, 0);
+        }
+
+        // Validate that the year is reasonable - if not, use current year
+        const parsedYear = parsedDate.getFullYear();
+        if (parsedYear < 1900 || parsedYear > currentYear + 10) {
+          console.warn(`Invalid year detected: ${parsedYear}, replacing with current year ${currentYear}`);
+          parsedDate.setFullYear(currentYear);
         }
 
         return parsedDate;
