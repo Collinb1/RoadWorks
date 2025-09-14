@@ -847,8 +847,45 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
       const plannedNotifications = notifications.filter(n => n.status === 'planned');
       console.log(`Planned notifications: ${plannedNotifications.length}`);
 
-      const scriptableData = plannedNotifications.map(notification => {
+      const scriptableData = await Promise.all(plannedNotifications.map(async notification => {
         const baseUrl = `${req.protocol}://${req.get('host')}`;
+
+        // Get documents for this notification
+        const documents = await storage.getDocumentsByNotificationId(notification.id);
+
+        // Generate WhatsApp template
+        const formatDateTime = (dateStr: string | null) => {
+          if (!dateStr) return '[datum/tijd niet opgegeven]';
+          const date = new Date(dateStr);
+          const dateStr_nl = date.toLocaleDateString('nl-NL', { 
+            day: 'numeric', 
+            month: 'long', 
+            year: 'numeric' 
+          });
+          const timeStr = date.toLocaleTimeString('nl-NL', { 
+            hour: '2-digit', 
+            minute: '2-digit' 
+          });
+          return `${dateStr_nl} om ${timeStr}`;
+        };
+
+        const startDateTime = formatDateTime(notification.startDate?.toISOString() || null);
+        const endDateTime = formatDateTime(notification.endDate?.toISOString() || null);
+
+        const documentSection = documents && documents.length > 0 
+          ? `\n\nDocumenten:\n${documents.map(doc => 
+              `• ${doc.originalName || doc.name} → ${baseUrl}/d/${doc.id}`
+            ).join('\n')}`
+          : '';
+
+        const whatsappTemplate = `*Werkzaamheden ${notification.location} ${new Date(notification.startDate || Date.now()).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}*
+
+Van ${startDateTime} tot ${endDateTime} vinden er ${notification.workType} plaats aan ${notification.location}.
+Hierdoor is de weg richting [bestemming] afgesloten. Het verkeer kan via ${notification.alternativeRoute || '[alternatieve route/omleiding]'} zijn weg vervolgen.
+
+Bijzonderheden: ${notification.specialNotes || '[bijvoorbeeld: éénrichtingsafsluiting, alleen voor fietsers toegankelijk, hinder voor OV, etc.]'}${documentSection}
+
+_Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'De Nood- en hulpdiensten kunnen onder OGS gebruik [wel/niet] blijven maken van de normale route.'}_`;
 
         return {
           id: notification.id,
@@ -866,9 +903,12 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
           publicUrl: `${baseUrl}/public/notification/${notification.id}`,
           whatsappUrl: `${baseUrl}/public/whatsapp/${notification.id}`,
           whatsappPlainUrl: `${baseUrl}/public/whatsapp/${notification.id}/plain`,
+          whatsappTemplate: whatsappTemplate,
+          whatsappTemplateEncoded: encodeURIComponent(whatsappTemplate),
+          documentsCount: documents.length,
           createdAt: notification.createdAt?.toISOString() || ''
         };
-      });
+      }));
 
       const response = {
         success: true,
