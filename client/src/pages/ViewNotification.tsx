@@ -92,12 +92,19 @@ export default function ViewNotification() {
     staleTime: 0, // Always refetch to ensure fresh data
   });
 
-  // Initialize WhatsApp template from JSON feed API
+  // Initialize WhatsApp template - prefer stored template from notification, fallback to JSON feed
   useEffect(() => {
-    if (jsonFeedTemplate && jsonFeedTemplate.message && !editableTemplate) {
-      setEditableTemplate(jsonFeedTemplate.message);
+    if (notification && !editableTemplate) {
+      // First try to use the stored whatsappTemplate from the notification
+      if (notification.whatsappTemplate) {
+        setEditableTemplate(notification.whatsappTemplate);
+      }
+      // Fallback to JSON feed template if no stored template
+      else if (jsonFeedTemplate && jsonFeedTemplate.message) {
+        setEditableTemplate(jsonFeedTemplate.message);
+      }
     }
-  }, [jsonFeedTemplate, editableTemplate]);
+  }, [notification, jsonFeedTemplate, editableTemplate]);
 
   // Update manualAddress state and trigger geocoding on input change
   const handleAddressChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -605,13 +612,22 @@ export default function ViewNotification() {
                         variant="outline"
                         size="sm"
                         onClick={async () => {
-                          await refetchTemplate();
-                          if (jsonFeedTemplate && jsonFeedTemplate.message) {
-                            setEditableTemplate(jsonFeedTemplate.message);
+                          // First try stored template, then JSON feed
+                          if (notification?.whatsappTemplate) {
+                            setEditableTemplate(notification.whatsappTemplate);
                             toast({
                               title: "Template vernieuwd",
-                              description: "WhatsApp template is opgehaald uit de JSON feed.",
+                              description: "WhatsApp template is vernieuwd vanuit de opgeslagen AI template.",
                             });
+                          } else {
+                            await refetchTemplate();
+                            if (jsonFeedTemplate && jsonFeedTemplate.message) {
+                              setEditableTemplate(jsonFeedTemplate.message);
+                              toast({
+                                title: "Template vernieuwd",
+                                description: "WhatsApp template is opgehaald uit de JSON feed.",
+                              });
+                            }
                           }
                         }}
                       >
@@ -753,13 +769,22 @@ export default function ViewNotification() {
                             variant="outline"
                             size="sm"
                             onClick={async () => {
-                              await refetchTemplate();
-                              if (jsonFeedTemplate && jsonFeedTemplate.message) {
-                                setEditableTemplate(jsonFeedTemplate.message);
+                              // Reset to stored template if available, otherwise JSON feed
+                              if (notification?.whatsappTemplate) {
+                                setEditableTemplate(notification.whatsappTemplate);
                                 toast({
                                   title: "Template gereset",
-                                  description: "WhatsApp template is teruggezet naar de JSON feed versie.",
+                                  description: "WhatsApp template is teruggezet naar de AI gegenereerde versie.",
                                 });
+                              } else {
+                                await refetchTemplate();
+                                if (jsonFeedTemplate && jsonFeedTemplate.message) {
+                                  setEditableTemplate(jsonFeedTemplate.message);
+                                  toast({
+                                    title: "Template gereset",
+                                    description: "WhatsApp template is teruggezet naar de JSON feed versie.",
+                                  });
+                                }
                               }
                             }}
                           >
