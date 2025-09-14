@@ -82,12 +82,12 @@ export async function registerRoutes(app: Express) {
 
       const validatedData = insertNotificationSchema.parse(processedData);
       const newNotification = await storage.createNotification(validatedData);
-      
+
       // Clear any cache headers to ensure feeds are refreshed
       res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
       res.set('Pragma', 'no-cache');
       res.set('Expires', '0');
-      
+
       res.status(201).json(newNotification);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -121,12 +121,12 @@ export async function registerRoutes(app: Express) {
 
       const updateData = insertNotificationSchema.partial().parse(processedData);
       const updatedNotification = await storage.updateNotification(id, updateData);
-      
+
       // Clear any cache headers to ensure feeds are refreshed
       res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
       res.set('Pragma', 'no-cache');
       res.set('Expires', '0');
-      
+
       res.json(updatedNotification);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -150,12 +150,12 @@ export async function registerRoutes(app: Express) {
       }
 
       await storage.deleteNotification(id);
-      
+
       // Clear any cache headers to ensure feeds are refreshed
       res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
       res.set('Pragma', 'no-cache');
       res.set('Expires', '0');
-      
+
       res.json({ message: 'Notification deleted successfully' });
     } catch (error) {
       console.error(`Error deleting notification with id ${id}:`, error);
@@ -878,6 +878,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
             ).join('\n')}`
           : '';
 
+        // FIX: Corrected date formatting in the template to Dutch style
         const whatsappTemplate = `*Werkzaamheden ${notification.location} ${new Date(notification.startDate || Date.now()).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}*
 
 Van ${startDateTime} tot ${endDateTime} vinden er ${notification.workType} plaats aan ${notification.location}.
@@ -931,7 +932,7 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
       };
 
       console.log(`=== RESULT: ${scriptableData.length} planned notifications returned ===`);
-      
+
       res.set('Content-Type', 'application/json; charset=utf-8');
       res.set('Access-Control-Allow-Origin', '*');
       res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
@@ -1274,7 +1275,7 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
     try {
       // Basic email status check
       const hasEmailConfig = !!(process.env.EMAIL_USER && process.env.EMAIL_PASS);
-      
+
       res.json({
         configured: hasEmailConfig,
         status: hasEmailConfig ? 'ready' : 'not_configured',
@@ -1294,7 +1295,7 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
   app.get('/api/settings/ai', async (req: Request, res: Response) => {
     try {
       const hasOpenAIKey = !!process.env.OPENAI_API_KEY;
-      
+
       res.json({
         configured: hasOpenAIKey,
         status: hasOpenAIKey ? 'ready' : 'not_configured'
@@ -1317,7 +1318,7 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
         text: 'Extract road work information from text',
         file: 'Extract road work information from document'
       };
-      
+
       res.json(defaultPrompts);
     } catch (error) {
       console.error('Error fetching AI prompts:', error);
