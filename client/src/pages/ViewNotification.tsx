@@ -718,18 +718,7 @@ Voor meer info: ${window.location.origin}/public/notification/${notification.id}
                       </Button>
                     </div>
 
-                    <div className="bg-blue-50 border-l-4 border-blue-400 p-3 rounded-r-md">
-                      <h5 className="font-medium text-blue-800 mb-1">
-                        <i className="fas fa-info-circle mr-1"></i>
-                        Template aanpassingen:
-                      </h5>
-                      <ul className="text-sm text-blue-700 space-y-1">
-                        <li>• Vervang [bestemming] door de gewenste bestemming</li>
-                        <li>• Velden tussen [ ] zijn handmatig aan te passen</li>
-                        <li>• Template wordt automatisch bijgewerkt bij wijzigingen</li>
-                        <li>• Documentlinks worden automatisch toegevoegd</li>
-                      </ul>
-                    </div>
+                    
                   </div>
                 </div>
               </CardContent>
