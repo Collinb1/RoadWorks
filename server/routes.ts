@@ -80,6 +80,21 @@ export async function registerRoutes(app: Express) {
         processedData.endDate = new Date(processedData.endDate);
       }
 
+      // Automatically set status to 'planned' if start date is in the future
+      if (processedData.startDate && !processedData.status) {
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const startDate = new Date(processedData.startDate);
+        const startDateOnly = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+        
+        if (startDateOnly > today) {
+          processedData.status = 'planned';
+          console.log(`Setting status to 'planned' for notification with future start date: ${startDate.toLocaleDateString()}`);
+        } else {
+          processedData.status = processedData.status || 'active';
+        }
+      }
+
       const validatedData = insertNotificationSchema.parse(processedData);
       const newNotification = await storage.createNotification(validatedData);
 
@@ -391,6 +406,21 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
         createdById: null // Use null as creator for AI generated notifications
       };
 
+      // Automatically set status to 'planned' if start date is in the future
+      if (!processedResult.status) {
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const startDate = new Date(processedResult.startDate);
+        const startDateOnly = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+        
+        if (startDateOnly > today) {
+          processedResult.status = 'planned';
+          console.log(`AI: Setting status to 'planned' for notification with future start date: ${startDate.toLocaleDateString()}`);
+        } else {
+          processedResult.status = 'active';
+        }
+      }
+
       // Save the notification directly
       const validatedData = insertNotificationSchema.parse(processedResult);
 
@@ -453,6 +483,21 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
         longitude: data.longitude ? String(data.longitude) : null,
         createdById: null // Use null for AI-generated notifications
       };
+
+      // Automatically set status to 'planned' if start date is in the future
+      if (!processedData.status) {
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const startDate = new Date(processedData.startDate);
+        const startDateOnly = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+        
+        if (startDateOnly > today) {
+          processedData.status = 'planned';
+          console.log(`AI Save: Setting status to 'planned' for notification with future start date: ${startDate.toLocaleDateString()}`);
+        } else {
+          processedData.status = 'active';
+        }
+      }
 
       const validatedData = insertNotificationSchema.parse(processedData);
       const newNotification = await storage.createNotification(validatedData);
@@ -656,6 +701,21 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
         longitude: result.longitude ? String(result.longitude) : null,
         createdById: null
       };
+
+      // Automatically set status to 'planned' if start date is in the future
+      if (!processedResult.status) {
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const startDate = new Date(processedResult.startDate);
+        const startDateOnly = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+        
+        if (startDateOnly > today) {
+          processedResult.status = 'planned';
+          console.log(`AI File: Setting status to 'planned' for notification with future start date: ${startDate.toLocaleDateString()}`);
+        } else {
+          processedResult.status = 'active';
+        }
+      }
 
       const validatedData = insertNotificationSchema.parse(processedResult);
 
