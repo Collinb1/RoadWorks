@@ -618,6 +618,120 @@ _Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'De Nood
                     <p>Geen documenten beschikbaar</p>
                   </div>
                 )}
+
+                {/* WhatsApp Template Example */}
+                <div className="mt-6 border-t pt-6">
+                  <div className="flex items-center justify-between mb-3">
+                    <h4 className="font-medium text-green-600">
+                      <i className="fab fa-whatsapp mr-2"></i>
+                      WhatsApp Template Voorbeeld
+                    </h4>
+                    <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          const formatDateTime = (dateStr: string | null) => {
+                            if (!dateStr) return '[datum/tijd niet opgegeven]';
+                            const date = new Date(dateStr);
+                            const dateStr_nl = date.toLocaleDateString('nl-NL', { 
+                              day: 'numeric', 
+                              month: 'long', 
+                              year: 'numeric' 
+                            });
+                            const timeStr = date.toLocaleTimeString('nl-NL', { 
+                              hour: '2-digit', 
+                              minute: '2-digit' 
+                            });
+                            return `${dateStr_nl} om ${timeStr}`;
+                          };
+
+                          const startDateTime = formatDateTime(notification.startDate);
+                          const endDateTime = formatDateTime(notification.endDate);
+
+                          const documentSection = documents && documents.length > 0 
+                            ? `\n\nDocumenten:\n${documents.map(doc => 
+                                `• ${doc.originalName || doc.name} → ${window.location.origin}/d/${doc.id}`
+                              ).join('\n')}`
+                            : '';
+
+                          const defaultTemplate = `*Werkzaamheden ${notification.location} ${new Date(notification.startDate || Date.now()).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}*
+
+Van ${startDateTime} tot ${endDateTime} vinden er ${notification.workType} plaats aan ${notification.location}.
+Hierdoor is de weg richting [bestemming] afgesloten. Het verkeer kan via ${notification.alternativeRoute || '[alternatieve route/omleiding]'} zijn weg vervolgen.
+
+Bijzonderheden: ${notification.specialNotes || '[bijvoorbeeld: éénrichtingsafsluiting, alleen voor fietsers toegankelijk, hinder voor OV, etc.]'}${documentSection}
+
+_Specifiek voor hulpdiensten: ${notification.emergencyServicesAccess || 'De Nood- en hulpdiensten kunnen onder OGS gebruik [wel/niet] blijven maken van de normale route.'}_
+
+Voor meer info: ${window.location.origin}/public/notification/${notification.id}`;
+
+                          setEditableTemplate(defaultTemplate);
+                        }}
+                      >
+                        <i className="fas fa-sync mr-1"></i>
+                        Vernieuwen
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    <textarea
+                      value={editableTemplate}
+                      onChange={(e) => setEditableTemplate(e.target.value)}
+                      className="w-full h-48 p-3 border border-gray-300 rounded-md font-mono text-sm resize-y bg-gray-50"
+                      placeholder="WhatsApp template wordt geladen..."
+                    />
+
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <Button 
+                        className="flex-1 bg-green-600 hover:bg-green-700 text-white"
+                        onClick={() => {
+                          navigator.clipboard.writeText(editableTemplate).then(() => {
+                            toast({
+                              title: "Template gekopieerd!",
+                              description: "WhatsApp template is naar het klembord gekopieerd.",
+                            });
+                          }).catch(() => {
+                            toast({
+                              title: "Fout",
+                              description: "Kon template niet kopiëren naar klembord.",
+                              variant: "destructive",
+                            });
+                          });
+                        }}
+                      >
+                        <i className="fas fa-copy mr-2"></i>
+                        Kopieer Template
+                      </Button>
+
+                      <Button 
+                        className="flex-1 bg-green-700 hover:bg-green-800 text-white"
+                        onClick={() => {
+                          const encodedMessage = encodeURIComponent(editableTemplate);
+                          const whatsappUrl = `https://wa.me/?text=${encodedMessage}`;
+                          window.open(whatsappUrl, '_blank');
+                        }}
+                      >
+                        <i className="fab fa-whatsapp mr-2"></i>
+                        Open in WhatsApp
+                      </Button>
+                    </div>
+
+                    <div className="bg-blue-50 border-l-4 border-blue-400 p-3 rounded-r-md">
+                      <h5 className="font-medium text-blue-800 mb-1">
+                        <i className="fas fa-info-circle mr-1"></i>
+                        Template aanpassingen:
+                      </h5>
+                      <ul className="text-sm text-blue-700 space-y-1">
+                        <li>• Vervang [bestemming] door de gewenste bestemming</li>
+                        <li>• Velden tussen [ ] zijn handmatig aan te passen</li>
+                        <li>• Template wordt automatisch bijgewerkt bij wijzigingen</li>
+                        <li>• Documentlinks worden automatisch toegevoegd</li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
               </CardContent>
             </Card>
           </div>
