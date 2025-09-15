@@ -32,44 +32,36 @@ export default function TodoOverview() {
     },
   });
 
-  // Extract all todos from notifications (simulated - in real app this would come from backend)
-  const getAllTodos = (): TodoItem[] => {
-    const todos: TodoItem[] = [];
-    
-    // Since todos are currently stored in component state, we'll show a placeholder
-    // In a real implementation, todos would be stored in the database
-    notifications.forEach(notification => {
-      // Simulate some example todos for demonstration
-      if (notification.id === '7f6267cf-163e-4ff7-8722-3f03c56d5cda') {
-        todos.push(
-          {
-            id: 'demo-1',
-            text: 'Verkeersborden plaatsen',
-            completed: false,
-            createdAt: new Date().toISOString(),
-            notificationId: notification.id,
+  // Fetch all todos for future notifications
+  const { data: allTodos = [] } = useQuery<TodoItem[]>({
+    queryKey: ["/api/todos/future"],
+    queryFn: async () => {
+      const todoPromises = notifications.map(async (notification) => {
+        try {
+          const response = await fetch(`/api/notifications/${notification.id}/todos`);
+          if (!response.ok) return [];
+          const todos = await response.json();
+          return todos.map((todo: any) => ({
+            ...todo,
             notificationTitle: notification.title,
             notificationLocation: notification.location,
             startDate: notification.startDate
-          },
-          {
-            id: 'demo-2',
-            text: 'Omleiding inrichten',
-            completed: true,
-            createdAt: new Date().toISOString(),
-            notificationId: notification.id,
-            notificationTitle: notification.title,
-            notificationLocation: notification.location,
-            startDate: notification.startDate
-          }
-        );
-      }
-    });
-    
-    return todos.sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
-  };
+          }));
+        } catch (error) {
+          console.error(`Error fetching todos for notification ${notification.id}:`, error);
+          return [];
+        }
+      });
 
-  const allTodos = getAllTodos();
+      const allTodoArrays = await Promise.all(todoPromises);
+      const flatTodos = allTodoArrays.flat();
+      
+      return flatTodos.sort((a: TodoItem, b: TodoItem) => 
+        new Date(a.startDate).getTime() - new Date(b.startDate).getTime()
+      );
+    },
+    enabled: notifications.length > 0,
+  });
   const pendingTodos = allTodos.filter(todo => !todo.completed);
   const completedTodos = allTodos.filter(todo => todo.completed);
 

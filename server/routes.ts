@@ -1457,6 +1457,71 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
     }
   });
 
+  // Todo endpoints
+  app.get('/api/notifications/:id/todos', async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const todos = await storage.getTodosByNotificationId(id);
+      res.json(todos);
+    } catch (error) {
+      console.error(`Error fetching todos for notification ${req.params.id}:`, error);
+      res.status(500).json({ message: 'Failed to fetch todos' });
+    }
+  });
+
+  app.post('/api/notifications/:id/todos', async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const { text } = req.body;
+
+      if (!text || typeof text !== 'string') {
+        return res.status(400).json({ message: 'Text is required' });
+      }
+
+      // Check if notification exists
+      const notification = await storage.getNotificationById(id);
+      if (!notification) {
+        return res.status(404).json({ message: 'Notification not found' });
+      }
+
+      const todo = await storage.createTodo({
+        notificationId: id,
+        text: text.trim(),
+        completed: false,
+        createdById: null
+      });
+
+      res.status(201).json(todo);
+    } catch (error) {
+      console.error('Error creating todo:', error);
+      res.status(500).json({ message: 'Failed to create todo' });
+    }
+  });
+
+  app.put('/api/todos/:id', async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const { text, completed } = req.body;
+
+      const todo = await storage.updateTodo(id, { text, completed });
+      res.json(todo);
+    } catch (error) {
+      console.error('Error updating todo:', error);
+      res.status(500).json({ message: 'Failed to update todo' });
+    }
+  });
+
+  app.delete('/api/todos/:id', async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteTodo(id);
+      res.json({ message: 'Todo deleted successfully' });
+    } catch (error) {
+      console.error('Error deleting todo:', error);
+      res.status(500).json({ message: 'Failed to delete todo' });
+    }
+  });
+
   // Test endpoint
   app.get("/api/test", (req, res) => {
     res.json({ message: "API is working!" });

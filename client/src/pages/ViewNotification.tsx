@@ -92,10 +92,106 @@ export default function ViewNotification() {
   }, [notification, toast]);
 
   // Query to fetch WhatsApp template from JSON feed API
-  const { data: jsonFeedTemplate, refetch: refetchTemplate } = useQuery({
+  const { data: whatsappData, isLoading: whatsappLoading } = useQuery({
     queryKey: [`/api/public/notifications/${id}/whatsapp`],
+    enabled: !!notification,
+  });
+
+  // Fetch todos
+  const { data: todos = [], isLoading: todosLoading } = useQuery<Array<{
+    id: string;
+    text: string;
+    completed: boolean;
+    createdAt: string;
+    notificationId: string;
+  }>>({
+    queryKey: [`/api/notifications/${id}/todos`],
     enabled: !!id,
-    staleTime: 0, // Always refetch to ensure fresh data
+  });
+
+  // Create todo mutation
+  const createTodoMutation = useMutation({
+    mutationFn: async (text: string) => {
+      const response = await fetch(`/api/notifications/${id}/todos`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ text }),
+      });
+      if (!response.ok) {
+        throw new Error('Failed to create todo');
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/notifications/${id}/todos`] });
+      toast({
+        title: "Taak toegevoegd",
+        description: "Taak is succesvol opgeslagen.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Fout",
+        description: "Kon taak niet opslaan: " + error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Update todo mutation
+  const updateTodoMutation = useMutation({
+    mutationFn: async ({ id: todoId, completed }: { id: string; completed: boolean }) => {
+      const response = await fetch(`/api/todos/${todoId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ completed }),
+      });
+      if (!response.ok) {
+        throw new Error('Failed to update todo');
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/notifications/${id}/todos`] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Fout",
+        description: "Kon taak niet bijwerken: " + error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Delete todo mutation
+  const deleteTodoMutation = useMutation({
+    mutationFn: async (todoId: string) => {
+      const response = await fetch(`/api/todos/${todoId}`, {
+        method: 'DELETE',
+      });
+      if (!response.ok) {
+        throw new Error('Failed to delete todo');
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/notifications/${id}/todos`] });
+      toast({
+        title: "Taak verwijderd",
+        description: "Taak is succesvol verwijderd.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Fout",
+        description: "Kon taak niet verwijderen: " + error.message,
+        variant: "destructive",
+      });
+    },
   });
 
   // Initialize WhatsApp template - prefer stored template from notification, fallback to JSON feed
@@ -106,11 +202,11 @@ export default function ViewNotification() {
         setEditableTemplate(notification.whatsappTemplate);
       }
       // Fallback to JSON feed template if no stored template
-      else if (jsonFeedTemplate && jsonFeedTemplate.message) {
-        setEditableTemplate(jsonFeedTemplate.message);
+      else if (whatsappData && whatsappData.message) {
+        setEditableTemplate(whatsappData.message);
       }
     }
-  }, [notification, jsonFeedTemplate, editableTemplate]);
+  }, [notification, whatsappData, editableTemplate]);
 
   // Update manualAddress state and trigger geocoding on input change
   const handleAddressChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -394,7 +490,7 @@ export default function ViewNotification() {
               Terug naar Dashboard
             </Button>
             <div className="flex items-center space-x-2">
-              <Button 
+              <Button
                 variant="outline"
                 onClick={() => {
                   const publicUrl = `${window.location.protocol}//${window.location.host}/public/notification/${notification.id}`;
@@ -588,8 +684,8 @@ export default function ViewNotification() {
                             </div>
                           </div>
                         </div>
-                        <Button 
-                          variant="outline" 
+                        <Button
+                          variant="outline"
                           size="sm"
                           onClick={() => window.open(`/d/${document.id}`, '_blank')}
                         >
@@ -627,8 +723,8 @@ export default function ViewNotification() {
                             });
                           } else {
                             await refetchTemplate();
-                            if (jsonFeedTemplate && jsonFeedTemplate.message) {
-                              setEditableTemplate(jsonFeedTemplate.message);
+                            if (whatsappData && whatsappData.message) {
+                              setEditableTemplate(whatsappData.message);
                               toast({
                                 title: "Template vernieuwd",
                                 description: "WhatsApp template is opgehaald uit de JSON feed.",
@@ -652,7 +748,7 @@ export default function ViewNotification() {
                     />
 
                     <div className="flex flex-col sm:flex-row gap-2">
-                      <Button 
+                      <Button
                         className="flex-1 bg-green-600 hover:bg-green-700 text-white"
                         onClick={() => {
                           navigator.clipboard.writeText(editableTemplate).then(() => {
@@ -673,7 +769,7 @@ export default function ViewNotification() {
                         Kopieer Template
                       </Button>
 
-                      <Button 
+                      <Button
                         className="flex-1 bg-green-700 hover:bg-green-800 text-white"
                         onClick={() => {
                           const encodedMessage = encodeURIComponent(editableTemplate);
@@ -686,7 +782,7 @@ export default function ViewNotification() {
                       </Button>
                     </div>
 
-                    
+
                   </div>
 
                   {/* Todo List Section */}
@@ -702,17 +798,7 @@ export default function ViewNotification() {
                         onClick={() => {
                           const newTask = prompt("Nieuwe taak:");
                           if (newTask && newTask.trim()) {
-                            const newTodoItem = {
-                              id: `todo-${Date.now()}-${Math.random()}`,
-                              text: newTask.trim(),
-                              completed: false,
-                              createdAt: new Date().toISOString()
-                            };
-                            setTodoList(prev => [...prev, newTodoItem]);
-                            toast({
-                              title: "Taak toegevoegd",
-                              description: `"${newTask.trim()}" is toegevoegd aan de to-do lijst.`,
-                            });
+                            createTodoMutation.mutate(newTask.trim());
                           }
                         }}
                       >
@@ -722,25 +808,21 @@ export default function ViewNotification() {
                     </div>
 
                     <div className="space-y-2">
-                      {todoList.length > 0 ? (
-                        todoList.map((todo) => (
+                      {todos.length > 0 ? (
+                        todos.map((todo) => (
                           <div key={todo.id} className="flex items-center gap-3 p-3 border border-gray-200 rounded-md bg-gray-50">
                             <input
                               type="checkbox"
                               checked={todo.completed}
                               onChange={(e) => {
-                                setTodoList(prev => prev.map(item => 
-                                  item.id === todo.id 
-                                    ? { ...item, completed: e.target.checked }
-                                    : item
-                                ));
+                                updateTodoMutation.mutate({ id: todo.id, completed: e.target.checked });
                               }}
                               className="h-4 w-4 text-orange-600 focus:ring-orange-500 border-gray-300 rounded"
                             />
-                            <span 
+                            <span
                               className={`flex-1 text-sm ${
-                                todo.completed 
-                                  ? 'line-through text-gray-500' 
+                                todo.completed
+                                  ? 'line-through text-gray-500'
                                   : 'text-gray-900'
                               }`}
                             >
@@ -751,11 +833,7 @@ export default function ViewNotification() {
                               size="sm"
                               onClick={() => {
                                 if (window.confirm(`Weet je zeker dat je "${todo.text}" wilt verwijderen?`)) {
-                                  setTodoList(prev => prev.filter(item => item.id !== todo.id));
-                                  toast({
-                                    title: "Taak verwijderd",
-                                    description: `"${todo.text}" is verwijderd van de to-do lijst.`,
-                                  });
+                                  deleteTodoMutation.mutate(todo.id);
                                 }
                               }}
                               className="text-red-500 hover:text-red-700 h-8 w-8 p-0"
@@ -773,30 +851,24 @@ export default function ViewNotification() {
                           </p>
                         </div>
                       )}
-                      
-                      {todoList.length > 0 && (
+
+                      {todos.length > 0 && (
                         <div className="mt-3 pt-3 border-t border-gray-200">
                           <div className="flex justify-between items-center text-xs text-gray-500">
                             <span>
-                              {todoList.filter(t => t.completed).length} van {todoList.length} taken voltooid
+                              {todos.filter(t => t.completed).length} van {todos.length} taken voltooid
                             </span>
                             <Button
                               variant="ghost"
                               size="sm"
                               onClick={() => {
                                 if (window.confirm("Weet je zeker dat je alle voltooide taken wilt verwijderen?")) {
-                                  const completedCount = todoList.filter(t => t.completed).length;
-                                  setTodoList(prev => prev.filter(item => !item.completed));
-                                  if (completedCount > 0) {
-                                    toast({
-                                      title: "Voltooide taken verwijderd",
-                                      description: `${completedCount} voltooide ${completedCount === 1 ? 'taak' : 'taken'} verwijderd.`,
-                                    });
-                                  }
+                                  const completedTodos = todos.filter(t => t.completed);
+                                  completedTodos.forEach(todo => deleteTodoMutation.mutate(todo.id));
                                 }
                               }}
                               className="text-gray-400 hover:text-gray-600 text-xs h-6"
-                              disabled={todoList.filter(t => t.completed).length === 0}
+                              disabled={todos.filter(t => t.completed).length === 0}
                             >
                               <i className="fas fa-broom mr-1"></i>
                               Voltooide wissen
@@ -838,15 +910,15 @@ export default function ViewNotification() {
                     </SelectContent>
                   </Select>
                 </div>
-                <Button 
-                  className="w-full" 
+                <Button
+                  className="w-full"
                   variant="outline"
                   onClick={() => setLocation(`/notifications/${id}/edit`)}
                 >
                   <i className="fas fa-edit mr-2"></i>
                   Bewerken
                 </Button>
-                
+
                 <Button className="w-full" variant="outline">
                   <i className="fas fa-file-pdf mr-2"></i>
                   PDF Export

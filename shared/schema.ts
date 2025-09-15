@@ -129,11 +129,23 @@ export const workTypeCategories = pgTable("work_type_categories", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Todo items for notifications
+export const todos = pgTable("todos", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  notificationId: uuid("notification_id").references(() => notifications.id, { onDelete: 'cascade' }).notNull(),
+  text: varchar("text", { length: 500 }).notNull(),
+  completed: boolean("completed").default(false),
+  createdById: varchar("created_by_id").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Define relations
 export const notificationsRelations = relations(notifications, ({ many, one }) => ({
   documents: many(documents),
   communicationMessages: many(communicationMessages),
   markers: many(markers),
+  todos: many(todos),
   createdBy: one(users, {
     fields: [notifications.createdById],
     references: [users.id],
@@ -191,6 +203,17 @@ export const workTypeCategoriesRelations = relations(workTypeCategories, ({ one 
   }),
 }));
 
+export const todosRelations = relations(todos, ({ one }) => ({
+  notification: one(notifications, {
+    fields: [todos.notificationId],
+    references: [notifications.id],
+  }),
+  createdBy: one(users, {
+    fields: [todos.createdById],
+    references: [users.id],
+  }),
+}));
+
 // Insert schemas
 export const insertNotificationSchema = createInsertSchema(notifications).omit({
   id: true,
@@ -226,6 +249,12 @@ export const insertWorkTypeCategorySchema = createInsertSchema(workTypeCategorie
   updatedAt: true,
 });
 
+export const insertTodoSchema = createInsertSchema(todos).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Insert schemas for short URLs
 export const insertShortUrlSchema = createInsertSchema(shortUrls);
 export const selectShortUrlSchema = createSelectSchema(shortUrls);
@@ -245,5 +274,7 @@ export type InsertMarker = z.infer<typeof insertMarkerSchema>;
 export type Marker = typeof markers.$inferSelect;
 export type InsertWorkTypeCategory = z.infer<typeof insertWorkTypeCategorySchema>;
 export type WorkTypeCategory = typeof workTypeCategories.$inferSelect;
+export type InsertTodo = z.infer<typeof insertTodoSchema>;
+export type Todo = typeof todos.$inferSelect;
 export type InsertShortUrl = z.infer<typeof insertShortUrlSchema>;
 export type ShortUrl = typeof shortUrls.$inferSelect;

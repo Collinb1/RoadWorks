@@ -7,6 +7,7 @@ import {
   markers,
   shortUrls,
   workTypeCategories,
+  todos,
   type User,
   type UpsertUser,
   type Notification,
@@ -23,6 +24,8 @@ import {
   type InsertShortUrl,
   type InsertWorkTypeCategory,
   type WorkTypeCategory,
+  type InsertTodo,
+  type Todo,
 } from "@shared/schema";
 import { eq, desc, and, or, gte, lt, ne, count, sql, inArray } from "drizzle-orm";
 import { randomUUID } from "crypto";
@@ -105,6 +108,12 @@ export interface IStorage {
   getWorkTypeCategories(): Promise<WorkTypeCategory[]>;
   updateWorkTypeCategory(id: string, category: Partial<InsertWorkTypeCategory>): Promise<WorkTypeCategory>;
   deleteWorkTypeCategory(id: string): Promise<void>;
+
+  // Todo operations
+  getTodosByNotificationId(notificationId: string): Promise<Todo[]>;
+  createTodo(todoData: InsertTodo): Promise<Todo>;
+  updateTodo(id: string, updates: Partial<InsertTodo>): Promise<Todo>;
+  deleteTodo(id: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -751,39 +760,34 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getWorkTypeCategories(): Promise<WorkTypeCategory[]> {
-    return await getDb()
-      .select()
-      .from(workTypeCategories)
-      .orderBy(desc(workTypeCategories.name));
+    return await this.db.select().from(workTypeCategories).orderBy(workTypeCategories.name);
   }
 
-  async updateWorkTypeCategory(id: string, category: Partial<InsertWorkTypeCategory>): Promise<WorkTypeCategory> {
-    const [updated] = await getDb()
-      .update(workTypeCategories)
-      .set(category)
-      .where(eq(workTypeCategories.id, id))
+  // Todo CRUD operations
+  async getTodosByNotificationId(notificationId: string): Promise<Todo[]> {
+    return await this.db
+      .select()
+      .from(todos)
+      .where(eq(todos.notificationId, notificationId))
+      .orderBy(todos.createdAt);
+  }
+
+  async createTodo(todoData: InsertTodo): Promise<Todo> {
+    const [todo] = await this.db.insert(todos).values(todoData).returning();
+    return todo;
+  }
+
+  async updateTodo(id: string, updates: Partial<InsertTodo>): Promise<Todo> {
+    const [todo] = await this.db
+      .update(todos)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(todos.id, id))
       .returning();
-    return updated;
+    return todo;
   }
 
-  async deleteWorkTypeCategory(id: string): Promise<void> {
-    const existingCategory = await this.db
-      .select()
-      .from(workTypeCategories)
-      .where(eq(workTypeCategories.id, id))
-      .get();
-
-    if (!existingCategory) {
-      throw new Error('Categorie niet gevonden');
-    }
-
-    if (existingCategory.isDefault) {
-      throw new Error('Standaard categorieën kunnen niet worden verwijderd');
-    }
-
-    await this.db
-      .delete(workTypeCategories)
-      .where(eq(workTypeCategories.id, id));
+  async deleteTodo(id: string): Promise<void> {
+    await this.db.delete(todos).where(eq(todos.id, id));
   }
 }
 
