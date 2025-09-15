@@ -30,6 +30,12 @@ export default function ViewNotification() {
   const [isGeocoding, setIsGeocoding] = useState(false);
   const [manualMarkers, setManualMarkers] = useState<ManualMarker[]>([]);
   const [editableTemplate, setEditableTemplate] = useState("");
+  const [todoList, setTodoList] = useState<Array<{
+    id: string;
+    text: string;
+    completed: boolean;
+    createdAt: string;
+  }>>([]);
 
   const { data: notification, isLoading, error } = useQuery<Notification>({
     queryKey: [`/api/notifications/${id}`],
@@ -681,6 +687,124 @@ export default function ViewNotification() {
                     </div>
 
                     
+                  </div>
+
+                  {/* Todo List Section */}
+                  <div className="mt-6 border-t pt-6">
+                    <div className="flex items-center justify-between mb-3">
+                      <h4 className="font-medium text-orange-600">
+                        <i className="fas fa-tasks mr-2"></i>
+                        To-Do Lijst voor deze melding
+                      </h4>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          const newTask = prompt("Nieuwe taak:");
+                          if (newTask && newTask.trim()) {
+                            const newTodoItem = {
+                              id: `todo-${Date.now()}-${Math.random()}`,
+                              text: newTask.trim(),
+                              completed: false,
+                              createdAt: new Date().toISOString()
+                            };
+                            setTodoList(prev => [...prev, newTodoItem]);
+                            toast({
+                              title: "Taak toegevoegd",
+                              description: `"${newTask.trim()}" is toegevoegd aan de to-do lijst.`,
+                            });
+                          }
+                        }}
+                      >
+                        <i className="fas fa-plus mr-1"></i>
+                        Taak Toevoegen
+                      </Button>
+                    </div>
+
+                    <div className="space-y-2">
+                      {todoList.length > 0 ? (
+                        todoList.map((todo) => (
+                          <div key={todo.id} className="flex items-center gap-3 p-3 border border-gray-200 rounded-md bg-gray-50">
+                            <input
+                              type="checkbox"
+                              checked={todo.completed}
+                              onChange={(e) => {
+                                setTodoList(prev => prev.map(item => 
+                                  item.id === todo.id 
+                                    ? { ...item, completed: e.target.checked }
+                                    : item
+                                ));
+                              }}
+                              className="h-4 w-4 text-orange-600 focus:ring-orange-500 border-gray-300 rounded"
+                            />
+                            <span 
+                              className={`flex-1 text-sm ${
+                                todo.completed 
+                                  ? 'line-through text-gray-500' 
+                                  : 'text-gray-900'
+                              }`}
+                            >
+                              {todo.text}
+                            </span>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => {
+                                if (window.confirm(`Weet je zeker dat je "${todo.text}" wilt verwijderen?`)) {
+                                  setTodoList(prev => prev.filter(item => item.id !== todo.id));
+                                  toast({
+                                    title: "Taak verwijderd",
+                                    description: `"${todo.text}" is verwijderd van de to-do lijst.`,
+                                  });
+                                }
+                              }}
+                              className="text-red-500 hover:text-red-700 h-8 w-8 p-0"
+                            >
+                              <i className="fas fa-trash text-xs"></i>
+                            </Button>
+                          </div>
+                        ))
+                      ) : (
+                        <div className="text-center py-6 text-gray-500">
+                          <i className="fas fa-clipboard-list text-2xl mb-2"></i>
+                          <p className="text-sm">Geen taken toegevoegd</p>
+                          <p className="text-xs text-gray-400 mt-1">
+                            Klik op "Taak Toevoegen" om een nieuwe taak toe te voegen
+                          </p>
+                        </div>
+                      )}
+                      
+                      {todoList.length > 0 && (
+                        <div className="mt-3 pt-3 border-t border-gray-200">
+                          <div className="flex justify-between items-center text-xs text-gray-500">
+                            <span>
+                              {todoList.filter(t => t.completed).length} van {todoList.length} taken voltooid
+                            </span>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => {
+                                if (window.confirm("Weet je zeker dat je alle voltooide taken wilt verwijderen?")) {
+                                  const completedCount = todoList.filter(t => t.completed).length;
+                                  setTodoList(prev => prev.filter(item => !item.completed));
+                                  if (completedCount > 0) {
+                                    toast({
+                                      title: "Voltooide taken verwijderd",
+                                      description: `${completedCount} voltooide ${completedCount === 1 ? 'taak' : 'taken'} verwijderd.`,
+                                    });
+                                  }
+                                }
+                              }}
+                              className="text-gray-400 hover:text-gray-600 text-xs h-6"
+                              disabled={todoList.filter(t => t.completed).length === 0}
+                            >
+                              <i className="fas fa-broom mr-1"></i>
+                              Voltooide wissen
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
               </CardContent>
