@@ -212,6 +212,9 @@ export default function Dashboard() {
               <AITextProcessor />
             </div>
 
+            {/* Todo Overview for Future Notifications */}
+            <TodoOverview />
+
             {/* Map Overview */}
             <Card>
               <CardHeader>
@@ -317,9 +320,6 @@ export default function Dashboard() {
                 </div>
               </CardContent>
             </Card>
-
-            {/* Todo Overview for Future Notifications */}
-            <TodoOverview />
 
             {/* Feeds & Export */}
             <Card>
