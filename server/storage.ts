@@ -24,7 +24,7 @@ import {
   type InsertWorkTypeCategory,
   type WorkTypeCategory,
 } from "@shared/schema";
-import { eq, desc, and, or, gte, lt, ne, count, sql } from "drizzle-orm";
+import { eq, desc, and, or, gte, lt, ne, count, sql, inArray } from "drizzle-orm";
 import { randomUUID } from "crypto";
 
 // Import database connection
@@ -323,118 +323,131 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateExpiredNotifications() {
-    // Check if auto-expiration is enabled
-    const autoExpirationEnabled = await this.getAutoExpirationSetting();
-    if (!autoExpirationEnabled) {
-      return {
-        updated: 0,
-        activated: 0,
-        notifications: [],
-        activatedNotifications: [],
-        message: 'Automatische vervaldatum updates zijn uitgeschakeld'
-      };
-    }
+    try {
+      // Check if auto-expiration is enabled
+      const autoExpirationEnabled = await this.getAutoExpirationSetting();
+      if (!autoExpirationEnabled) {
+        return {
+          updated: 0,
+          activated: 0,
+          notifications: [],
+          activatedNotifications: [],
+          message: 'Automatische vervaldatum updates zijn uitgeschakeld'
+        };
+      }
 
-    const now = new Date();
-    // Only expire notifications that ended at least 1 day ago
-    const oneDayAgo = new Date(now.getTime() - (24 * 60 * 60 * 1000));
+      const now = new Date();
+      // Only expire notifications that ended at least 1 day ago
+      const oneDayAgo = new Date(now.getTime() - (24 * 60 * 60 * 1000));
 
-    // Get today's date in Amsterdam timezone for comparison
-    const todayAmsterdam = getAmsterdamDateString(now);
+      // Get today's date in Amsterdam timezone for comparison
+      const todayAmsterdam = getAmsterdamDateString(now);
 
-    console.log(`Checking for expired notifications. Current time: ${now.toISOString()}, cutoff: ${oneDayAgo.toISOString()}`);
-    console.log(`Today in Amsterdam timezone: ${todayAmsterdam}`);
+      console.log(`Checking for expired notifications. Current time: ${now.toISOString()}, cutoff: ${oneDayAgo.toISOString()}`);
+      console.log(`Today in Amsterdam timezone: ${todayAmsterdam}`);
 
-    // First, get the notifications that should be expired (ended more than 1 day ago)
-    const expiredNotifications = await getDb()
-      .select()
-      .from(notifications)
-      .where(
-        and(
-          eq(notifications.status, 'active'),
-          lt(notifications.endDate, oneDayAgo)
-        )
-      );
-
-    console.log(`Found ${expiredNotifications.length} notifications that should be expired (ended before ${oneDayAgo.toISOString()})`);
-
-    // Get planned notifications that should start today
-    const plannedNotifications = await getDb()
-      .select()
-      .from(notifications)
-      .where(eq(notifications.status, 'planned'));
-
-    const plannedToActivate = plannedNotifications.filter(notification => {
-      const startDateAmsterdam = getAmsterdamDateString(notification.startDate);
-      return startDateAmsterdam === todayAmsterdam;
-    });
-
-    console.log(`Found ${plannedToActivate.length} planned notifications that should be activated today`);
-
-    let expiredResult: any[] = [];
-    let activatedResult: any[] = [];
-
-    // Update expired notifications to completed
-    if (expiredNotifications.length > 0) {
-      expiredResult = await getDb()
-        .update(notifications)
-        .set({ 
-          status: 'completed',
-          updatedAt: now 
-        })
+      // First, get the notifications that should be expired (ended more than 1 day ago)
+      const expiredNotifications = await getDb()
+        .select()
+        .from(notifications)
         .where(
           and(
             eq(notifications.status, 'active'),
             lt(notifications.endDate, oneDayAgo)
           )
-        )
-        .returning();
+        );
 
-      console.log(`Successfully updated ${expiredResult.length} expired notifications to completed`);
-    }
+      console.log(`Found ${expiredNotifications.length} notifications that should be expired (ended before ${oneDayAgo.toISOString()})`);
 
-    // Update planned notifications to active
-    if (plannedToActivate.length > 0) {
-      const plannedIds = plannedToActivate.map(n => n.id);
-      activatedResult = await getDb()
-        .update(notifications)
-        .set({ 
-          status: 'active',
-          updatedAt: now 
-        })
-        .where(
-          and(
-            eq(notifications.status, 'planned'),
-            sql`${notifications.id} = ANY(${plannedIds})`
+      // Get planned notifications that should start today
+      const plannedNotifications = await getDb()
+        .select()
+        .from(notifications)
+        .where(eq(notifications.status, 'planned'));
+
+      const plannedToActivate = plannedNotifications.filter(notification => {
+        const startDateAmsterdam = getAmsterdamDateString(notification.startDate);
+        return startDateAmsterdam === todayAmsterdam;
+      });
+
+      console.log(`Found ${plannedToActivate.length} planned notifications that should be activated today`);
+
+      let expiredResult: any[] = [];
+      let activatedResult: any[] = [];
+
+      // Update expired notifications to completed
+      if (expiredNotifications.length > 0) {
+        expiredResult = await getDb()
+          .update(notifications)
+          .set({ 
+            status: 'completed',
+            updatedAt: now 
+          })
+          .where(
+            and(
+              eq(notifications.status, 'active'),
+              lt(notifications.endDate, oneDayAgo)
+            )
           )
-        )
-        .returning();
+          .returning();
 
-      console.log(`Successfully updated ${activatedResult.length} planned notifications to active`);
+        console.log(`Successfully updated ${expiredResult.length} expired notifications to completed`);
+      }
+
+      // Update planned notifications to active
+      if (plannedToActivate.length > 0) {
+        const plannedIds = plannedToActivate.map(n => n.id);
+        activatedResult = await getDb()
+          .update(notifications)
+          .set({ 
+            status: 'active',
+            updatedAt: now 
+          })
+          .where(
+            and(
+              eq(notifications.status, 'planned'),
+              inArray(notifications.id, plannedIds)
+            )
+          )
+          .returning();
+
+        console.log(`Successfully updated ${activatedResult.length} planned notifications to active`);
+      }
+
+      const totalUpdated = expiredResult.length + activatedResult.length;
+      const messages = [];
+
+      if (expiredResult.length > 0) {
+        messages.push(`${expiredResult.length} verlopen melding${expiredResult.length === 1 ? '' : 'en'} automatisch op voltooid gezet`);
+      }
+
+      if (activatedResult.length > 0) {
+        messages.push(`${activatedResult.length} geplande melding${activatedResult.length === 1 ? '' : 'en'} automatisch geactiveerd`);
+      }
+
+      if (totalUpdated === 0) {
+        messages.push('Geen meldingen om automatisch bij te werken');
+      }
+
+      return {
+        updated: expiredResult.length,
+        activated: activatedResult.length,
+        notifications: expiredResult,
+        activatedNotifications: activatedResult,
+        message: messages.join(', ')
+      };
+    } catch (error) {
+      console.error('Error updating expired notifications:', error);
+      // Rethrow or handle the error as appropriate for your application
+      // For now, let's return an error message similar to the successful case
+      return {
+        updated: 0,
+        activated: 0,
+        notifications: [],
+        activatedNotifications: [],
+        message: `Fout bij het bijwerken van verlopen meldingen: ${error instanceof Error ? error.message : String(error)}`
+      };
     }
-
-    const totalUpdated = expiredResult.length + activatedResult.length;
-    const messages = [];
-
-    if (expiredResult.length > 0) {
-      messages.push(`${expiredResult.length} verlopen melding${expiredResult.length === 1 ? '' : 'en'} automatisch op voltooid gezet`);
-    }
-
-    if (activatedResult.length > 0) {
-      messages.push(`${activatedResult.length} geplande melding${activatedResult.length === 1 ? '' : 'en'} automatisch geactiveerd`);
-    }
-
-    if (totalUpdated === 0) {
-      messages.push('Geen meldingen om automatisch bij te werken');
-    }
-
-    return {
-      updated: expiredResult.length,
-      activated: activatedResult.length,
-      notifications: expiredResult,
-      activatedNotifications: activatedResult,
-      message: messages.join(', ')
-    };
   }
 
   async getAutoExpirationSetting(): Promise<boolean> {
