@@ -113,24 +113,8 @@ export default function NewNotification() {
   });
 
   const onSubmit = (data: z.infer<typeof notificationSchema>) => {
-    // Auto-determine status based on start date if not explicitly set
-    const submissionData = { ...data };
-    
-    if (submissionData.startDate) {
-      const now = new Date();
-      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const startDate = new Date(submissionData.startDate);
-      const startDateOnly = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
-      
-      if (startDateOnly > today) {
-        submissionData.status = 'planned';
-        console.log('Setting status to planned for future start date:', startDate.toLocaleDateString());
-      } else {
-        submissionData.status = 'active';
-      }
-    }
-    
-    createNotificationMutation.mutate(submissionData);
+    // Let the backend handle status determination based on start date
+    createNotificationMutation.mutate(data);
   };
 
   const handleMapClick = (coordinates: { lat: number; lng: number }) => {

@@ -81,18 +81,25 @@ export async function registerRoutes(app: Express) {
       }
 
       // Automatically set status to 'planned' if start date is in the future
-      if (processedData.startDate && !processedData.status) {
+      if (processedData.startDate) {
         const now = new Date();
         const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         const startDate = new Date(processedData.startDate);
         const startDateOnly = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
         
-        if (startDateOnly > today) {
-          processedData.status = 'planned';
-          console.log(`Setting status to 'planned' for notification with future start date: ${startDate.toLocaleDateString()}`);
-        } else {
-          processedData.status = processedData.status || 'active';
+        // Only auto-set status if not explicitly provided
+        if (!processedData.status) {
+          if (startDateOnly > today) {
+            processedData.status = 'planned';
+            console.log(`Auto-setting status to 'planned' for notification with future start date: ${startDate.toLocaleDateString()}`);
+          } else {
+            processedData.status = 'active';
+            console.log(`Auto-setting status to 'active' for notification starting today or in the past: ${startDate.toLocaleDateString()}`);
+          }
         }
+      } else {
+        // Default status if no start date
+        processedData.status = processedData.status || 'active';
       }
 
       const validatedData = insertNotificationSchema.parse(processedData);
@@ -407,7 +414,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
       };
 
       // Automatically set status to 'planned' if start date is in the future
-      if (!processedResult.status) {
+      if (!processedResult.status && processedResult.startDate) {
         const now = new Date();
         const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         const startDate = new Date(processedResult.startDate);
@@ -415,10 +422,13 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
         
         if (startDateOnly > today) {
           processedResult.status = 'planned';
-          console.log(`AI: Setting status to 'planned' for notification with future start date: ${startDate.toLocaleDateString()}`);
+          console.log(`AI: Auto-setting status to 'planned' for notification with future start date: ${startDate.toLocaleDateString()}`);
         } else {
           processedResult.status = 'active';
+          console.log(`AI: Auto-setting status to 'active' for notification starting today or in the past: ${startDate.toLocaleDateString()}`);
         }
+      } else if (!processedResult.status) {
+        processedResult.status = 'active';
       }
 
       // Save the notification directly
@@ -485,7 +495,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
       };
 
       // Automatically set status to 'planned' if start date is in the future
-      if (!processedData.status) {
+      if (!processedData.status && processedData.startDate) {
         const now = new Date();
         const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         const startDate = new Date(processedData.startDate);
@@ -493,10 +503,13 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
         
         if (startDateOnly > today) {
           processedData.status = 'planned';
-          console.log(`AI Save: Setting status to 'planned' for notification with future start date: ${startDate.toLocaleDateString()}`);
+          console.log(`AI Save: Auto-setting status to 'planned' for notification with future start date: ${startDate.toLocaleDateString()}`);
         } else {
           processedData.status = 'active';
+          console.log(`AI Save: Auto-setting status to 'active' for notification starting today or in the past: ${startDate.toLocaleDateString()}`);
         }
+      } else if (!processedData.status) {
+        processedData.status = 'active';
       }
 
       const validatedData = insertNotificationSchema.parse(processedData);
@@ -703,7 +716,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
       };
 
       // Automatically set status to 'planned' if start date is in the future
-      if (!processedResult.status) {
+      if (!processedResult.status && processedResult.startDate) {
         const now = new Date();
         const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         const startDate = new Date(processedResult.startDate);
@@ -711,10 +724,13 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
         
         if (startDateOnly > today) {
           processedResult.status = 'planned';
-          console.log(`AI File: Setting status to 'planned' for notification with future start date: ${startDate.toLocaleDateString()}`);
+          console.log(`AI File: Auto-setting status to 'planned' for notification with future start date: ${startDate.toLocaleDateString()}`);
         } else {
           processedResult.status = 'active';
+          console.log(`AI File: Auto-setting status to 'active' for notification starting today or in the past: ${startDate.toLocaleDateString()}`);
         }
+      } else if (!processedResult.status) {
+        processedResult.status = 'active';
       }
 
       const validatedData = insertNotificationSchema.parse(processedResult);
