@@ -760,12 +760,38 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getWorkTypeCategories(): Promise<WorkTypeCategory[]> {
-    return await this.db.select().from(workTypeCategories).orderBy(workTypeCategories.name);
+    return await getDb().select().from(workTypeCategories).orderBy(workTypeCategories.name);
+  }
+
+  async updateWorkTypeCategory(id: string, category: Partial<InsertWorkTypeCategory>): Promise<WorkTypeCategory> {
+    const [updated] = await getDb()
+      .update(workTypeCategories)
+      .set({
+        ...category,
+        updatedAt: new Date(),
+      })
+      .where(eq(workTypeCategories.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteWorkTypeCategory(id: string): Promise<void> {
+    // Check if it's a default category
+    const [category] = await getDb()
+      .select()
+      .from(workTypeCategories)
+      .where(eq(workTypeCategories.id, id));
+
+    if (category && category.isDefault) {
+      throw new Error('Standaard categorieën kunnen niet worden verwijderd');
+    }
+
+    await getDb().delete(workTypeCategories).where(eq(workTypeCategories.id, id));
   }
 
   // Todo CRUD operations
   async getTodosByNotificationId(notificationId: string): Promise<Todo[]> {
-    return await this.db
+    return await getDb()
       .select()
       .from(todos)
       .where(eq(todos.notificationId, notificationId))
@@ -773,12 +799,12 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createTodo(todoData: InsertTodo): Promise<Todo> {
-    const [todo] = await this.db.insert(todos).values(todoData).returning();
+    const [todo] = await getDb().insert(todos).values(todoData).returning();
     return todo;
   }
 
   async updateTodo(id: string, updates: Partial<InsertTodo>): Promise<Todo> {
-    const [todo] = await this.db
+    const [todo] = await getDb()
       .update(todos)
       .set({ ...updates, updatedAt: new Date() })
       .where(eq(todos.id, id))
@@ -787,7 +813,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteTodo(id: string): Promise<void> {
-    await this.db.delete(todos).where(eq(todos.id, id));
+    await getDb().delete(todos).where(eq(todos.id, id));
   }
 }
 
