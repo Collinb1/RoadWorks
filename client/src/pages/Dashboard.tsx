@@ -2,7 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import StatsCard from "@/components/StatsCard";
 import NotificationCard from "@/components/NotificationCard";
 import AITextProcessor from "@/components/AITextProcessor";
-import CommunicationTemplate from "@/components/CommunicationTemplate";
+import TodoOverview from "@/components/TodoOverview";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/hooks/useAuth";
@@ -318,8 +318,8 @@ export default function Dashboard() {
               </CardContent>
             </Card>
 
-            {/* Communication Template Preview */}
-            <CommunicationTemplate />
+            {/* Todo Overview for Future Notifications */}
+            <TodoOverview />
 
             {/* Feeds & Export */}
             <Card>
