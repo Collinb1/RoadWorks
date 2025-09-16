@@ -188,12 +188,12 @@ export default function PublicNarrowCasting() {
                         </div>
 
                         {notification.alternativeRoute && (
-                          <div className={`mt-4 p-3 rounded-md border ${isNightMode ? 'bg-green-900 border-green-700' : 'bg-green-50 border-green-100'}`}>
+                          <div className={`mt-4 p-3 rounded-md border ${isNightMode ? 'bg-gray-800 border-gray-600' : 'bg-green-50 border-green-100'}`}>
                             <div className="flex items-start">
-                              <i className={`fas fa-route text-green-600 w-4 mr-3 mt-0.5 ${isNightMode ? 'text-green-400' : 'text-green-600'}`}></i>
+                              <i className={`fas fa-route w-4 mr-3 mt-0.5 ${isNightMode ? 'text-gray-300' : 'text-green-600'}`}></i>
                               <div>
-                                <div className={`font-medium mb-1 ${isNightMode ? 'text-green-300' : 'text-green-700'}`}>Alternatieve route:</div>
-                                <div className={`text-sm ${isNightMode ? 'text-green-400' : 'text-green-600'}`}>{notification.alternativeRoute}</div>
+                                <div className={`font-medium mb-1 ${isNightMode ? 'text-gray-200' : 'text-green-700'}`}>Alternatieve route:</div>
+                                <div className={`text-sm ${isNightMode ? 'text-gray-300' : 'text-green-600'}`}>{notification.alternativeRoute}</div>
                               </div>
                             </div>
                           </div>
@@ -203,8 +203,8 @@ export default function PublicNarrowCasting() {
                   ))
                 ) : (
                   <div className="py-12 text-center">
-                    <div className={`w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4 ${isNightMode ? 'bg-green-900' : 'bg-green-100'}`}>
-                      <i className={`fas fa-check ${isNightMode ? 'text-green-400' : 'text-green-600'}`}></i>
+                    <div className={`w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4 ${isNightMode ? 'bg-gray-700' : 'bg-green-100'}`}>
+                      <i className={`fas fa-check ${isNightMode ? 'text-gray-300' : 'text-green-600'}`}></i>
                     </div>
                     <h3 className={`font-medium mb-1 ${isNightMode ? 'text-gray-100' : 'text-gray-900'}`}>Geen actieve werkzaamheden</h3>
                     <p className={`text-sm ${isNightMode ? 'text-gray-400' : 'text-gray-500'}`}>Alle wegen zijn vrij berijdbaar</p>
