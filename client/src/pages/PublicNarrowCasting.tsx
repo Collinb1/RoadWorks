@@ -34,13 +34,7 @@ export default function PublicNarrowCasting() {
     return { activeNotifications: active, plannedNotifications: planned };
   }, [notifications]);
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'active': return 'bg-red-500';
-      case 'planned': return 'bg-blue-500';
-      default: return 'bg-gray-400';
-    }
-  };
+  
 
   const getStatusText = (status: string) => {
     switch (status) {
@@ -71,35 +65,37 @@ export default function PublicNarrowCasting() {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-gray-900 text-white flex items-center justify-center p-8">
-        <div className="text-center">
-          <div className="text-6xl mb-4">⚠️</div>
-          <h1 className="text-3xl font-bold mb-2">Verbindingsfout</h1>
-          <p className="text-xl">Kan wegwerkzaamheden niet laden</p>
-          <p className="text-sm text-gray-400 mt-4">Automatisch herlaad over enkele minuten</p>
+      <div className="min-h-screen bg-gray-100 text-gray-800 flex items-center justify-center p-8">
+        <div className="text-center bg-white p-12 rounded-lg border border-gray-200 shadow-sm max-w-md">
+          <div className="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-6">
+            <div className="text-2xl">⚠️</div>
+          </div>
+          <h1 className="text-2xl font-medium text-gray-700 mb-2">Verbindingsfout</h1>
+          <p className="text-gray-600 mb-4">Kan wegwerkzaamheden niet laden</p>
+          <p className="text-sm text-gray-500">Automatisch herlaad over enkele minuten</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white overflow-hidden">
+    <div className="min-h-screen bg-gray-100 text-gray-800 overflow-hidden">
       {/* Header */}
-      <div className="bg-gradient-to-r from-blue-800 to-blue-600 py-6 px-8 shadow-lg">
+      <div className="bg-blue-50 py-8 px-8 border-b border-blue-100">
         <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-6">
+          <div className="flex items-center space-x-8">
             <img 
               src="/IMG_0009_1756028454690.png" 
               alt="RAV FL&GV Logo" 
               className="h-16 w-auto"
             />
             <div>
-              <h1 className="text-4xl font-bold">Wegwerkzaamheden</h1>
-              <p className="text-xl opacity-90">Gooi en Vechtstreek</p>
+              <h1 className="text-3xl font-medium text-blue-800">Wegwerkzaamheden</h1>
+              <p className="text-lg text-blue-600 mt-1">Gooi en Vechtstreek</p>
             </div>
           </div>
           <div className="text-right">
-            <div className="text-lg opacity-90">
+            <div className="text-base text-blue-700">
               {new Date().toLocaleDateString('nl-NL', { 
                 weekday: 'long', 
                 year: 'numeric', 
@@ -107,7 +103,7 @@ export default function PublicNarrowCasting() {
                 day: 'numeric' 
               })}
             </div>
-            <div className="text-2xl font-bold">
+            <div className="text-xl font-medium text-blue-800 mt-1">
               {new Date().toLocaleTimeString('nl-NL', { 
                 hour: '2-digit', 
                 minute: '2-digit' 
@@ -118,62 +114,64 @@ export default function PublicNarrowCasting() {
       </div>
 
       {/* Content */}
-      <div className="p-8 max-h-[calc(100vh-120px)] overflow-hidden">
+      <div className="p-12 max-h-[calc(100vh-140px)] overflow-hidden">
         {isLoading ? (
           <div className="flex items-center justify-center h-full">
             <div className="text-center">
-              <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-blue-500 mx-auto mb-4"></div>
-              <p className="text-xl">Wegwerkzaamheden laden...</p>
+              <div className="rounded-full h-12 w-12 border-2 border-blue-300 border-t-blue-500 mx-auto mb-6" style={{
+                animation: 'spin 2s linear infinite'
+              }}></div>
+              <p className="text-lg text-gray-600">Wegwerkzaamheden laden...</p>
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 h-full">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 h-full">
             {/* Active Works */}
-            <div className="space-y-6">
-              <div className="flex items-center space-x-3 mb-6">
-                <div className="w-4 h-4 bg-red-500 rounded-full"></div>
-                <h2 className="text-2xl font-bold">ACTIEVE WERKZAAMHEDEN</h2>
-                <Badge className="bg-red-500 text-white text-lg px-3 py-1">
+            <div className="space-y-8">
+              <div className="flex items-center space-x-4 mb-8">
+                <div className="w-3 h-3 bg-red-400 rounded-full"></div>
+                <h2 className="text-xl font-medium text-gray-700">Actieve Werkzaamheden</h2>
+                <Badge className="bg-red-100 text-red-700 text-sm px-3 py-1 border border-red-200">
                   {activeNotifications.length}
                 </Badge>
               </div>
               
-              <div className="space-y-4 max-h-[calc(100vh-250px)] overflow-y-auto pr-4">
+              <div className="space-y-6 max-h-[calc(100vh-280px)] overflow-y-auto pr-4">
                 {activeNotifications.length > 0 ? (
                   activeNotifications.map((notification: any) => (
-                    <Card key={notification.id} className="bg-gray-800 border-red-500 border-l-4">
-                      <CardContent className="p-6">
-                        <div className="flex justify-between items-start mb-4">
-                          <h3 className="text-xl font-bold text-white pr-4">
+                    <Card key={notification.id} className="bg-white border border-red-100 border-l-4 border-l-red-300 shadow-sm">
+                      <CardContent className="p-8">
+                        <div className="flex justify-between items-start mb-6">
+                          <h3 className="text-lg font-medium text-gray-800 pr-4">
                             {notification.title}
                           </h3>
-                          <Badge className={`${getStatusColor(notification.status)} text-white whitespace-nowrap`}>
+                          <Badge className="bg-red-50 text-red-700 border border-red-200 whitespace-nowrap">
                             {getStatusText(notification.status)}
                           </Badge>
                         </div>
                         
-                        <div className="space-y-3 text-gray-300">
-                          <div className="flex items-center text-lg">
-                            <i className="fas fa-map-marker-alt mr-3 text-red-400 w-5"></i>
+                        <div className="space-y-4 text-gray-600">
+                          <div className="flex items-center">
+                            <div className="w-4 h-4 bg-red-300 rounded-full mr-4 flex-shrink-0"></div>
                             <span className="font-medium">{notification.location}</span>
                           </div>
                           
                           <div className="flex items-center">
-                            <i className="fas fa-calendar mr-3 text-blue-400 w-5"></i>
+                            <div className="w-4 h-4 bg-blue-300 rounded-full mr-4 flex-shrink-0"></div>
                             <span>{formatDateRange(notification.startDate, notification.endDate)}</span>
                           </div>
                           
                           <div className="flex items-center">
-                            <i className="fas fa-tools mr-3 text-orange-400 w-5"></i>
+                            <div className="w-4 h-4 bg-orange-300 rounded-full mr-4 flex-shrink-0"></div>
                             <span>{notification.workType}</span>
                           </div>
 
                           {notification.alternativeRoute && (
-                            <div className="flex items-start mt-4 p-3 bg-gray-700 rounded">
-                              <i className="fas fa-route mr-3 text-green-400 w-5 mt-0.5"></i>
+                            <div className="flex items-start mt-6 p-4 bg-green-50 rounded-lg border border-green-100">
+                              <div className="w-4 h-4 bg-green-300 rounded-full mr-4 flex-shrink-0 mt-0.5"></div>
                               <div>
-                                <div className="font-medium text-green-400 mb-1">Alternatieve route:</div>
-                                <div className="text-sm">{notification.alternativeRoute}</div>
+                                <div className="font-medium text-green-700 mb-1">Alternatieve route:</div>
+                                <div className="text-sm text-green-600">{notification.alternativeRoute}</div>
                               </div>
                             </div>
                           )}
@@ -182,11 +180,13 @@ export default function PublicNarrowCasting() {
                     </Card>
                   ))
                 ) : (
-                  <Card className="bg-gray-800">
-                    <CardContent className="py-12 text-center">
-                      <i className="fas fa-check-circle text-6xl text-green-500 mb-4"></i>
-                      <h3 className="text-2xl font-bold text-white mb-2">Geen actieve werkzaamheden</h3>
-                      <p className="text-gray-400">Alle wegen zijn vrij berijdbaar</p>
+                  <Card className="bg-white border border-green-100 shadow-sm">
+                    <CardContent className="py-16 text-center">
+                      <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                        <div className="w-8 h-8 bg-green-400 rounded-full"></div>
+                      </div>
+                      <h3 className="text-xl font-medium text-gray-700 mb-2">Geen actieve werkzaamheden</h3>
+                      <p className="text-gray-500">Alle wegen zijn vrij berijdbaar</p>
                     </CardContent>
                   </Card>
                 )}
@@ -194,50 +194,50 @@ export default function PublicNarrowCasting() {
             </div>
 
             {/* Planned Works */}
-            <div className="space-y-6">
-              <div className="flex items-center space-x-3 mb-6">
-                <div className="w-4 h-4 bg-blue-500 rounded-full"></div>
-                <h2 className="text-2xl font-bold">GEPLANDE WERKZAAMHEDEN</h2>
-                <Badge className="bg-blue-500 text-white text-lg px-3 py-1">
+            <div className="space-y-8">
+              <div className="flex items-center space-x-4 mb-8">
+                <div className="w-3 h-3 bg-blue-400 rounded-full"></div>
+                <h2 className="text-xl font-medium text-gray-700">Geplande Werkzaamheden</h2>
+                <Badge className="bg-blue-100 text-blue-700 text-sm px-3 py-1 border border-blue-200">
                   {plannedNotifications.length}
                 </Badge>
               </div>
               
-              <div className="space-y-4 max-h-[calc(100vh-250px)] overflow-y-auto pr-4">
+              <div className="space-y-6 max-h-[calc(100vh-280px)] overflow-y-auto pr-4">
                 {plannedNotifications.length > 0 ? (
                   plannedNotifications.map((notification: any) => (
-                    <Card key={notification.id} className="bg-gray-800 border-blue-500 border-l-4">
-                      <CardContent className="p-6">
-                        <div className="flex justify-between items-start mb-4">
-                          <h3 className="text-xl font-bold text-white pr-4">
+                    <Card key={notification.id} className="bg-white border border-blue-100 border-l-4 border-l-blue-300 shadow-sm">
+                      <CardContent className="p-8">
+                        <div className="flex justify-between items-start mb-6">
+                          <h3 className="text-lg font-medium text-gray-800 pr-4">
                             {notification.title}
                           </h3>
-                          <Badge className={`${getStatusColor(notification.status)} text-white whitespace-nowrap`}>
+                          <Badge className="bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">
                             {getStatusText(notification.status)}
                           </Badge>
                         </div>
                         
-                        <div className="space-y-3 text-gray-300">
-                          <div className="flex items-center text-lg">
-                            <i className="fas fa-map-marker-alt mr-3 text-red-400 w-5"></i>
+                        <div className="space-y-4 text-gray-600">
+                          <div className="flex items-center">
+                            <div className="w-4 h-4 bg-red-300 rounded-full mr-4 flex-shrink-0"></div>
                             <span className="font-medium">{notification.location}</span>
                           </div>
                           
                           <div className="flex items-center">
-                            <i className="fas fa-calendar mr-3 text-blue-400 w-5"></i>
+                            <div className="w-4 h-4 bg-blue-300 rounded-full mr-4 flex-shrink-0"></div>
                             <span>{formatDateRange(notification.startDate, notification.endDate)}</span>
                           </div>
                           
                           <div className="flex items-center">
-                            <i className="fas fa-tools mr-3 text-orange-400 w-5"></i>
+                            <div className="w-4 h-4 bg-orange-300 rounded-full mr-4 flex-shrink-0"></div>
                             <span>{notification.workType}</span>
                           </div>
 
                           {notification.description && (
-                            <div className="flex items-start mt-4 p-3 bg-gray-700 rounded">
-                              <i className="fas fa-info-circle mr-3 text-blue-400 w-5 mt-0.5"></i>
+                            <div className="flex items-start mt-6 p-4 bg-blue-50 rounded-lg border border-blue-100">
+                              <div className="w-4 h-4 bg-blue-300 rounded-full mr-4 flex-shrink-0 mt-0.5"></div>
                               <div>
-                                <div className="text-sm line-clamp-3">{notification.description}</div>
+                                <div className="text-sm text-blue-600 line-clamp-3">{notification.description}</div>
                               </div>
                             </div>
                           )}
@@ -246,11 +246,13 @@ export default function PublicNarrowCasting() {
                     </Card>
                   ))
                 ) : (
-                  <Card className="bg-gray-800">
-                    <CardContent className="py-12 text-center">
-                      <i className="fas fa-calendar-check text-6xl text-blue-500 mb-4"></i>
-                      <h3 className="text-2xl font-bold text-white mb-2">Geen geplande werkzaamheden</h3>
-                      <p className="text-gray-400">Geen werkzaamheden gepland voor de komende periode</p>
+                  <Card className="bg-white border border-blue-100 shadow-sm">
+                    <CardContent className="py-16 text-center">
+                      <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                        <div className="w-8 h-8 bg-blue-400 rounded-full"></div>
+                      </div>
+                      <h3 className="text-xl font-medium text-gray-700 mb-2">Geen geplande werkzaamheden</h3>
+                      <p className="text-gray-500">Geen werkzaamheden gepland voor de komende periode</p>
                     </CardContent>
                   </Card>
                 )}
@@ -261,8 +263,8 @@ export default function PublicNarrowCasting() {
       </div>
 
       {/* Footer */}
-      <div className="fixed bottom-0 left-0 right-0 bg-gray-800 py-2 px-8 text-center border-t border-gray-700">
-        <div className="flex justify-between items-center text-sm text-gray-400">
+      <div className="fixed bottom-0 left-0 right-0 bg-white py-3 px-8 text-center border-t border-gray-200">
+        <div className="flex justify-between items-center text-xs text-gray-500">
           <span>RAV Flevoland & Gooi en Vechtstreek - Bereikbaarheid</span>
           <span>
             Laatste update: {new Date().toLocaleTimeString('nl-NL')} | 
