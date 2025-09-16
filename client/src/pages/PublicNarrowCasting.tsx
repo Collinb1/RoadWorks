@@ -34,7 +34,13 @@ export default function PublicNarrowCasting() {
     return { activeNotifications: active, plannedNotifications: planned };
   }, [notifications]);
 
-  
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'active': return 'bg-red-100 text-red-800 border-red-200';
+      case 'planned': return 'bg-blue-100 text-blue-800 border-blue-200';
+      default: return 'bg-gray-100 text-gray-800 border-gray-200';
+    }
+  };
 
   const getStatusText = (status: string) => {
     switch (status) {
@@ -65,196 +71,196 @@ export default function PublicNarrowCasting() {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-gray-100 text-gray-800 flex items-center justify-center p-8">
-        <div className="text-center bg-white p-12 rounded-lg border border-gray-200 shadow-sm max-w-md">
-          <div className="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-6">
-            <div className="text-2xl">⚠️</div>
-          </div>
-          <h1 className="text-2xl font-medium text-gray-700 mb-2">Verbindingsfout</h1>
-          <p className="text-gray-600 mb-4">Kan wegwerkzaamheden niet laden</p>
-          <p className="text-sm text-gray-500">Automatisch herlaad over enkele minuten</p>
-        </div>
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-8">
+        <Card className="max-w-md">
+          <CardContent className="py-12 text-center">
+            <div className="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-6">
+              <i className="fas fa-exclamation-triangle text-2xl text-orange-500"></i>
+            </div>
+            <h1 className="text-xl font-medium text-gray-700 mb-2">Verbindingsfout</h1>
+            <p className="text-gray-600 mb-4">Kan wegwerkzaamheden niet laden</p>
+            <p className="text-sm text-gray-500">Automatisch herlaad over enkele minuten</p>
+          </CardContent>
+        </Card>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-100 text-gray-800 overflow-hidden">
+    <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <div className="bg-blue-50 py-8 px-8 border-b border-blue-100">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-8">
-            <img 
-              src="/IMG_0009_1756028454690.png" 
-              alt="RAV FL&GV Logo" 
-              className="h-16 w-auto"
-            />
-            <div>
-              <h1 className="text-3xl font-medium text-blue-800">Wegwerkzaamheden</h1>
-              <p className="text-lg text-blue-600 mt-1">Gooi en Vechtstreek</p>
+      <div className="bg-white shadow-sm border-b">
+        <div className="max-w-7xl mx-auto px-6 py-6">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-6">
+              <img 
+                src="/IMG_0009_1756028454690.png" 
+                alt="RAV FL&GV Logo" 
+                className="h-12 w-auto"
+              />
+              <div>
+                <h1 className="text-2xl font-bold text-gray-900">Wegwerkzaamheden</h1>
+                <p className="text-gray-600 mt-1">Gooi en Vechtstreek</p>
+              </div>
             </div>
-          </div>
-          <div className="text-right">
-            <div className="text-base text-blue-700">
-              {new Date().toLocaleDateString('nl-NL', { 
-                weekday: 'long', 
-                year: 'numeric', 
-                month: 'long', 
-                day: 'numeric' 
-              })}
-            </div>
-            <div className="text-xl font-medium text-blue-800 mt-1">
-              {new Date().toLocaleTimeString('nl-NL', { 
-                hour: '2-digit', 
-                minute: '2-digit' 
-              })}
+            <div className="text-right">
+              <div className="text-sm text-gray-600">
+                {new Date().toLocaleDateString('nl-NL', { 
+                  weekday: 'long', 
+                  year: 'numeric', 
+                  month: 'long', 
+                  day: 'numeric' 
+                })}
+              </div>
+              <div className="text-lg font-semibold text-gray-900 mt-1">
+                {new Date().toLocaleTimeString('nl-NL', { 
+                  hour: '2-digit', 
+                  minute: '2-digit' 
+                })}
+              </div>
             </div>
           </div>
         </div>
       </div>
 
       {/* Content */}
-      <div className="p-12 max-h-[calc(100vh-140px)] overflow-hidden">
+      <div className="max-w-7xl mx-auto px-6 py-8">
         {isLoading ? (
-          <div className="flex items-center justify-center h-full">
+          <div className="flex items-center justify-center py-16">
             <div className="text-center">
-              <div className="rounded-full h-12 w-12 border-2 border-blue-300 border-t-blue-500 mx-auto mb-6" style={{
-                animation: 'spin 2s linear infinite'
-              }}></div>
-              <p className="text-lg text-gray-600">Wegwerkzaamheden laden...</p>
+              <div className="rounded-full h-12 w-12 border-2 border-blue-300 border-t-blue-600 mx-auto mb-4 animate-spin"></div>
+              <p className="text-gray-600">Wegwerkzaamheden laden...</p>
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 h-full">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             {/* Active Works */}
-            <div className="space-y-8">
-              <div className="flex items-center space-x-4 mb-8">
-                <div className="w-3 h-3 bg-red-400 rounded-full"></div>
-                <h2 className="text-xl font-medium text-gray-700">Actieve Werkzaamheden</h2>
-                <Badge className="bg-red-100 text-red-700 text-sm px-3 py-1 border border-red-200">
+            <div>
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-xl font-semibold text-gray-900 flex items-center">
+                  <div className="w-3 h-3 bg-red-500 rounded-full mr-3"></div>
+                  Actieve Werkzaamheden
+                </h2>
+                <Badge variant="secondary" className="bg-red-100 text-red-700 border-red-200">
                   {activeNotifications.length}
                 </Badge>
               </div>
               
-              <div className="space-y-6 max-h-[calc(100vh-280px)] overflow-y-auto pr-4">
+              <div className="space-y-0 bg-white rounded-lg shadow-sm border overflow-hidden">
                 {activeNotifications.length > 0 ? (
-                  activeNotifications.map((notification: any) => (
-                    <Card key={notification.id} className="bg-white border border-red-100 border-l-4 border-l-red-300 shadow-sm">
-                      <CardContent className="p-8">
-                        <div className="flex justify-between items-start mb-6">
-                          <h3 className="text-lg font-medium text-gray-800 pr-4">
-                            {notification.title}
-                          </h3>
-                          <Badge className="bg-red-50 text-red-700 border border-red-200 whitespace-nowrap">
-                            {getStatusText(notification.status)}
-                          </Badge>
+                  activeNotifications.map((notification: any, index: number) => (
+                    <div key={notification.id} className={`p-6 ${index !== activeNotifications.length - 1 ? 'border-b border-gray-100' : ''}`}>
+                      <div className="flex justify-between items-start mb-4">
+                        <h3 className="font-medium text-gray-900 pr-4">
+                          {notification.title}
+                        </h3>
+                        <Badge className={getStatusColor(notification.status)}>
+                          {getStatusText(notification.status)}
+                        </Badge>
+                      </div>
+                      
+                      <div className="space-y-2 text-sm text-gray-600">
+                        <div className="flex items-center">
+                          <i className="fas fa-map-marker-alt w-4 text-gray-400 mr-3"></i>
+                          <span>{notification.location}</span>
                         </div>
                         
-                        <div className="space-y-4 text-gray-600">
-                          <div className="flex items-center">
-                            <div className="w-4 h-4 bg-red-300 rounded-full mr-4 flex-shrink-0"></div>
-                            <span className="font-medium">{notification.location}</span>
-                          </div>
-                          
-                          <div className="flex items-center">
-                            <div className="w-4 h-4 bg-blue-300 rounded-full mr-4 flex-shrink-0"></div>
-                            <span>{formatDateRange(notification.startDate, notification.endDate)}</span>
-                          </div>
-                          
-                          <div className="flex items-center">
-                            <div className="w-4 h-4 bg-orange-300 rounded-full mr-4 flex-shrink-0"></div>
-                            <span>{notification.workType}</span>
-                          </div>
+                        <div className="flex items-center">
+                          <i className="fas fa-calendar w-4 text-gray-400 mr-3"></i>
+                          <span>{formatDateRange(notification.startDate, notification.endDate)}</span>
+                        </div>
+                        
+                        <div className="flex items-center">
+                          <i className="fas fa-tools w-4 text-gray-400 mr-3"></i>
+                          <span>{notification.workType}</span>
+                        </div>
 
-                          {notification.alternativeRoute && (
-                            <div className="flex items-start mt-6 p-4 bg-green-50 rounded-lg border border-green-100">
-                              <div className="w-4 h-4 bg-green-300 rounded-full mr-4 flex-shrink-0 mt-0.5"></div>
+                        {notification.alternativeRoute && (
+                          <div className="mt-4 p-3 bg-green-50 rounded-md border border-green-100">
+                            <div className="flex items-start">
+                              <i className="fas fa-route text-green-600 w-4 mr-3 mt-0.5"></i>
                               <div>
                                 <div className="font-medium text-green-700 mb-1">Alternatieve route:</div>
                                 <div className="text-sm text-green-600">{notification.alternativeRoute}</div>
                               </div>
                             </div>
-                          )}
-                        </div>
-                      </CardContent>
-                    </Card>
+                          </div>
+                        )}
+                      </div>
+                    </div>
                   ))
                 ) : (
-                  <Card className="bg-white border border-green-100 shadow-sm">
-                    <CardContent className="py-16 text-center">
-                      <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
-                        <div className="w-8 h-8 bg-green-400 rounded-full"></div>
-                      </div>
-                      <h3 className="text-xl font-medium text-gray-700 mb-2">Geen actieve werkzaamheden</h3>
-                      <p className="text-gray-500">Alle wegen zijn vrij berijdbaar</p>
-                    </CardContent>
-                  </Card>
+                  <div className="py-12 text-center">
+                    <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                      <i className="fas fa-check text-green-600"></i>
+                    </div>
+                    <h3 className="font-medium text-gray-900 mb-1">Geen actieve werkzaamheden</h3>
+                    <p className="text-gray-500 text-sm">Alle wegen zijn vrij berijdbaar</p>
+                  </div>
                 )}
               </div>
             </div>
 
             {/* Planned Works */}
-            <div className="space-y-8">
-              <div className="flex items-center space-x-4 mb-8">
-                <div className="w-3 h-3 bg-blue-400 rounded-full"></div>
-                <h2 className="text-xl font-medium text-gray-700">Geplande Werkzaamheden</h2>
-                <Badge className="bg-blue-100 text-blue-700 text-sm px-3 py-1 border border-blue-200">
+            <div>
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-xl font-semibold text-gray-900 flex items-center">
+                  <div className="w-3 h-3 bg-blue-500 rounded-full mr-3"></div>
+                  Geplande Werkzaamheden
+                </h2>
+                <Badge variant="secondary" className="bg-blue-100 text-blue-700 border-blue-200">
                   {plannedNotifications.length}
                 </Badge>
               </div>
               
-              <div className="space-y-6 max-h-[calc(100vh-280px)] overflow-y-auto pr-4">
+              <div className="space-y-0 bg-white rounded-lg shadow-sm border overflow-hidden">
                 {plannedNotifications.length > 0 ? (
-                  plannedNotifications.map((notification: any) => (
-                    <Card key={notification.id} className="bg-white border border-blue-100 border-l-4 border-l-blue-300 shadow-sm">
-                      <CardContent className="p-8">
-                        <div className="flex justify-between items-start mb-6">
-                          <h3 className="text-lg font-medium text-gray-800 pr-4">
-                            {notification.title}
-                          </h3>
-                          <Badge className="bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">
-                            {getStatusText(notification.status)}
-                          </Badge>
+                  plannedNotifications.map((notification: any, index: number) => (
+                    <div key={notification.id} className={`p-6 ${index !== plannedNotifications.length - 1 ? 'border-b border-gray-100' : ''}`}>
+                      <div className="flex justify-between items-start mb-4">
+                        <h3 className="font-medium text-gray-900 pr-4">
+                          {notification.title}
+                        </h3>
+                        <Badge className={getStatusColor(notification.status)}>
+                          {getStatusText(notification.status)}
+                        </Badge>
+                      </div>
+                      
+                      <div className="space-y-2 text-sm text-gray-600">
+                        <div className="flex items-center">
+                          <i className="fas fa-map-marker-alt w-4 text-gray-400 mr-3"></i>
+                          <span>{notification.location}</span>
                         </div>
                         
-                        <div className="space-y-4 text-gray-600">
-                          <div className="flex items-center">
-                            <div className="w-4 h-4 bg-red-300 rounded-full mr-4 flex-shrink-0"></div>
-                            <span className="font-medium">{notification.location}</span>
-                          </div>
-                          
-                          <div className="flex items-center">
-                            <div className="w-4 h-4 bg-blue-300 rounded-full mr-4 flex-shrink-0"></div>
-                            <span>{formatDateRange(notification.startDate, notification.endDate)}</span>
-                          </div>
-                          
-                          <div className="flex items-center">
-                            <div className="w-4 h-4 bg-orange-300 rounded-full mr-4 flex-shrink-0"></div>
-                            <span>{notification.workType}</span>
-                          </div>
-
-                          {notification.description && (
-                            <div className="flex items-start mt-6 p-4 bg-blue-50 rounded-lg border border-blue-100">
-                              <div className="w-4 h-4 bg-blue-300 rounded-full mr-4 flex-shrink-0 mt-0.5"></div>
-                              <div>
-                                <div className="text-sm text-blue-600 line-clamp-3">{notification.description}</div>
-                              </div>
-                            </div>
-                          )}
+                        <div className="flex items-center">
+                          <i className="fas fa-calendar w-4 text-gray-400 mr-3"></i>
+                          <span>{formatDateRange(notification.startDate, notification.endDate)}</span>
                         </div>
-                      </CardContent>
-                    </Card>
+                        
+                        <div className="flex items-center">
+                          <i className="fas fa-tools w-4 text-gray-400 mr-3"></i>
+                          <span>{notification.workType}</span>
+                        </div>
+
+                        {notification.description && (
+                          <div className="mt-4 p-3 bg-blue-50 rounded-md border border-blue-100">
+                            <div className="flex items-start">
+                              <i className="fas fa-info-circle text-blue-600 w-4 mr-3 mt-0.5"></i>
+                              <div className="text-sm text-blue-700 leading-relaxed">{notification.description}</div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
                   ))
                 ) : (
-                  <Card className="bg-white border border-blue-100 shadow-sm">
-                    <CardContent className="py-16 text-center">
-                      <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-6">
-                        <div className="w-8 h-8 bg-blue-400 rounded-full"></div>
-                      </div>
-                      <h3 className="text-xl font-medium text-gray-700 mb-2">Geen geplande werkzaamheden</h3>
-                      <p className="text-gray-500">Geen werkzaamheden gepland voor de komende periode</p>
-                    </CardContent>
-                  </Card>
+                  <div className="py-12 text-center">
+                    <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                      <i className="fas fa-calendar text-blue-600"></i>
+                    </div>
+                    <h3 className="font-medium text-gray-900 mb-1">Geen geplande werkzaamheden</h3>
+                    <p className="text-gray-500 text-sm">Geen werkzaamheden gepland voor de komende periode</p>
+                  </div>
                 )}
               </div>
             </div>
@@ -263,13 +269,15 @@ export default function PublicNarrowCasting() {
       </div>
 
       {/* Footer */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white py-3 px-8 text-center border-t border-gray-200">
-        <div className="flex justify-between items-center text-xs text-gray-500">
-          <span>RAV Flevoland & Gooi en Vechtstreek - Bereikbaarheid</span>
-          <span>
-            Laatste update: {new Date().toLocaleTimeString('nl-NL')} | 
-            Automatische verversing elke 5 minuten
-          </span>
+      <div className="bg-white border-t mt-12">
+        <div className="max-w-7xl mx-auto px-6 py-4">
+          <div className="flex justify-between items-center text-sm text-gray-500">
+            <span>RAV Flevoland & Gooi en Vechtstreek - Bereikbaarheid</span>
+            <span>
+              Laatste update: {new Date().toLocaleTimeString('nl-NL')} | 
+              Automatische verversing elke 5 minuten
+            </span>
+          </div>
         </div>
       </div>
     </div>
