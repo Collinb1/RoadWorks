@@ -302,6 +302,28 @@ export default function Settings() {
                 </div>
               </div>
 
+              <div className="space-y-2">
+                <Label>Narrow Casting Pagina</Label>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => window.open('/public/narrowcasting', '_blank')}
+                    className="flex-1"
+                  >
+                    <i className="fas fa-tv mr-2"></i>
+                    Open Narrow Casting Pagina
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => copyToClipboard(`${window.location.origin}/public/narrowcasting`)}
+                    className="flex-shrink-0"
+                  >
+                    <i className="fas fa-copy mr-2"></i>
+                    Kopieer Link
+                  </Button>
+                </div>
+              </div>
+
               <div className="bg-muted/50 p-4 rounded-lg">
                 <h4 className="font-medium mb-2">Feed Beschrijving</h4>
                 <p className="text-sm text-muted-foreground">
