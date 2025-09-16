@@ -21,12 +21,14 @@ import PublicWhatsApp from "@/pages/PublicWhatsApp";
 import PublicWhatsAppPlain from "@/pages/PublicWhatsAppPlain";
 import WorkTypeCategories from './pages/WorkTypeCategories';
 import PublicOverview from './pages/PublicOverview';
+import PublicNarrowCasting from './pages/PublicNarrowCasting';
 
 function Router() {
   return (
     <Switch>
       {/* Public routes - accessible without authentication */}
       <Route path="/public/overview" component={PublicOverview} />
+      <Route path="/public/narrowcasting" component={PublicNarrowCasting} />
       <Route path="/public/notification/:id" component={PublicNotification} />
       <Route path="/public/whatsapp/:id" component={PublicWhatsApp} />
       <Route path="/public/whatsapp/:id/plain" component={PublicWhatsAppPlain} />

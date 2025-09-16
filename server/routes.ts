@@ -205,6 +205,50 @@ export async function registerRoutes(app: Express) {
     }
   });
 
+  // Public API endpoint for narrow casting (active and planned notifications)
+  app.get('/api/public/notifications/narrowcasting', async (req: Request, res: Response) => {
+    try {
+      const notifications = await storage.getNotifications();
+
+      // Filter for active notifications that haven't ended yet and planned notifications
+      const now = new Date();
+      const narrowcastingNotifications = notifications.filter(notification => {
+        if (notification.status === 'active') {
+          return notification.endDate && new Date(notification.endDate) >= now;
+        }
+        if (notification.status === 'planned') {
+          // Include planned notifications that start within the next 30 days
+          const thirtyDaysFromNow = new Date(now.getTime() + (30 * 24 * 60 * 60 * 1000));
+          return notification.startDate && new Date(notification.startDate) <= thirtyDaysFromNow;
+        }
+        return false;
+      });
+
+      // Sort by status (active first, then planned) and then by start date
+      narrowcastingNotifications.sort((a, b) => {
+        // Status priority: active first, then planned
+        if (a.status !== b.status) {
+          if (a.status === 'active') return -1;
+          if (b.status === 'active') return 1;
+        }
+        
+        // Then sort by start date
+        const dateA = new Date(a.startDate).getTime();
+        const dateB = new Date(b.startDate).getTime();
+        return dateA - dateB;
+      });
+
+      res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.set('Pragma', 'no-cache');
+      res.set('Expires', '0');
+      
+      res.json(narrowcastingNotifications);
+    } catch (error) {
+      console.error('Error fetching narrow casting notifications:', error);
+      res.status(500).json({ message: 'Failed to fetch narrow casting notifications' });
+    }
+  });
+
   // Public API endpoint to get notification details
   app.get('/api/public/notifications/:id', async (req: Request, res: Response) => {
     const id = req.params.id;
