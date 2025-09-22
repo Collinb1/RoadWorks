@@ -324,6 +324,31 @@ export default function Settings() {
                 </div>
               </div>
 
+              <div className="space-y-2">
+                <Label>Iframe Widget</Label>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => window.open('/public/iframe', '_blank')}
+                    className="flex-1"
+                  >
+                    <i className="fas fa-code mr-2"></i>
+                    Open Iframe Pagina
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => copyToClipboard(`<iframe src="${window.location.origin}/public/iframe" width="100%" height="600" frameborder="0"></iframe>`)}
+                    className="flex-shrink-0"
+                  >
+                    <i className="fas fa-copy mr-2"></i>
+                    Kopieer HTML Code
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Compact overzicht voor inbedding op externe websites
+                </p>
+              </div>
+
               <div className="bg-muted/50 p-4 rounded-lg">
                 <h4 className="font-medium mb-2">Feed Beschrijving</h4>
                 <p className="text-sm text-muted-foreground">
