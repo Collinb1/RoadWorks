@@ -151,6 +151,10 @@ export default function Settings() {
   const saveAiPromptsMutation = useMutation({
     mutationFn: async (prompts: typeof aiPrompts) => {
       const response = await apiRequest("PUT", "/api/settings/ai-prompts", prompts);
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || errorData.message || 'Onbekende fout');
+      }
       return response.json();
     },
     onSuccess: () => {
@@ -161,6 +165,7 @@ export default function Settings() {
       queryClient.invalidateQueries({ queryKey: ["/api/settings/ai-prompts"] });
     },
     onError: (error) => {
+      console.error('AI prompts save error:', error);
       toast({
         title: "Fout bij opslaan",
         description: "Kon AI prompts niet opslaan: " + error.message,
@@ -174,6 +179,16 @@ export default function Settings() {
   };
 
   const handleSaveAiPrompts = () => {
+    // Validate required fields
+    if (!aiPrompts.email.trim() || !aiPrompts.text.trim() || !aiPrompts.file.trim()) {
+      toast({
+        title: "Validatiefout",
+        description: "Email, tekst en bestand prompts zijn verplicht",
+        variant: "destructive",
+      });
+      return;
+    }
+
     saveAiPromptsMutation.mutate(aiPrompts);
   };
 
@@ -451,11 +466,23 @@ export default function Settings() {
                 </div>
               </div>
               <div className="flex justify-end">
-                <Button onClick={handleSaveAiPrompts}>
-                  <i className="fas fa-save mr-2"></i>
-                  AI Prompts Opslaan
+                <Button 
+                  onClick={handleSaveAiPrompts}
+                  disabled={saveAiPromptsMutation.isPending}
+                >
+                  {saveAiPromptsMutation.isPending ? (
+                    <>
+                      <i className="fas fa-spinner fa-spin mr-2"></i>
+                      Opslaan...
+                    </>
+                  ) : (
+                    <>
+                      <i className="fas fa-save mr-2"></i>
+                      AI Prompts Opslaan
+                    </>
+                  )}
                 </Button>
-              </div>
+              </div></div>
             </CardContent>
           </Card>
         </TabsContent>

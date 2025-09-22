@@ -1544,7 +1544,7 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
 
       if (!email || !text || !file) {
         return res.status(400).json({ 
-          error: 'All prompt fields (email, text, file) are required' 
+          error: 'Email, text en file prompts zijn verplicht' 
         });
       }
 
