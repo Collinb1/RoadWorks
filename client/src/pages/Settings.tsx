@@ -193,11 +193,11 @@ export default function Settings() {
         const aiPromptsResponse = await apiRequest("GET", "/api/settings/ai-prompts");
         const aiPromptsData = await aiPromptsResponse.json();
         if (aiPromptsData) {
-          setAiPrompts({
-            email: aiPromptsData.email || '',
-            text: aiPromptsData.text || '',
-            file: aiPromptsData.file || '',
-            whatsapp: aiPromptsData.whatsapp || ''
+          setAiPrompts(aiPromptsData || {
+            email: '',
+            text: '',
+            file: '',
+            whatsapp: 'Maak Wegbeheer melding voor whatsapp'
           });
         }
       } catch (error) {
@@ -449,13 +449,17 @@ export default function Settings() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="ai-whatsapp-prompt">AI Prompt voor WhatsApp</Label>
-                  <Input
+                  <Label htmlFor="ai-whatsapp-prompt">WhatsApp Template</Label>
+                  <textarea
                     id="ai-whatsapp-prompt"
                     value={aiPrompts.whatsapp}
                     onChange={(e) => setAiPrompts({...aiPrompts, whatsapp: e.target.value})}
-                    placeholder="Verwerk dit WhatsApp bericht met de volgende instructies: ..."
+                    placeholder="Maak Wegbeheer melding voor whatsapp"
+                    className="min-h-32 w-full p-2 border border-gray-300 rounded-md text-sm"
                   />
+                  <p className="text-xs text-muted-foreground">
+                    Tip: Je kunt deze template gebruiken als basis voor je WhatsApp berichten
+                  </p>
                 </div>
               </div>
               <div className="flex justify-between items-center">

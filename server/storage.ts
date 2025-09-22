@@ -542,7 +542,7 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async getAiPrompts(): Promise<{ email: string; text: string; file: string; whatsapp?: string } | null> {
+  async getAiPrompts() {
     try {
       // For simplicity, store as JSON in a simple key-value approach
       // You could create a dedicated table for settings if needed
