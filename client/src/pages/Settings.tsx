@@ -171,10 +171,6 @@ export default function Settings() {
     },
   });
 
-  const handleSaveEmailSettings = () => {
-    saveEmailSettingsMutation.mutate(emailSettings);
-  };
-
   const handleSaveAiPrompts = () => {
     // Validate required fields
     if (!aiPrompts.email.trim() || !aiPrompts.text.trim() || !aiPrompts.file.trim()) {
@@ -462,7 +458,39 @@ export default function Settings() {
                   />
                 </div>
               </div>
-              <div className="flex justify-end">
+              <div className="flex justify-between items-center">
+                <Button 
+                  onClick={async () => {
+                    try {
+                      const response = await fetch('/api/settings/cleanup-ai-prompts', {
+                        method: 'DELETE'
+                      });
+                      const result = await response.json();
+
+                      if (result.success) {
+                        toast({
+                          title: "Opgeruimd",
+                          description: result.message,
+                        });
+                        queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
+                      } else {
+                        throw new Error(result.message);
+                      }
+                    } catch (error) {
+                      toast({
+                        title: "Fout",
+                        description: "Kon AI prompt notificaties niet opruimen",
+                        variant: "destructive",
+                      });
+                    }
+                  }}
+                  variant="outline"
+                  size="sm"
+                >
+                  <i className="fas fa-trash mr-2"></i>
+                  Ruim AI Prompt Meldingen Op
+                </Button>
+
                 <Button 
                   onClick={handleSaveAiPrompts}
                   disabled={saveAiPromptsMutation.isPending}

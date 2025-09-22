@@ -70,6 +70,7 @@ export interface IStorage {
   getNotificationById(id: string): Promise<Notification | undefined>;
   updateNotification(id: string, notification: Partial<InsertNotification>): Promise<Notification>;
   deleteNotification(id: string): Promise<void>;
+  deleteNotificationsByTitle(title: string): Promise<{ deletedCount: number }>;
   getNotificationStats(userId?: string): Promise<{
     activeWorks: number;
     pendingReview: number;
@@ -220,7 +221,29 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteNotification(id: string): Promise<void> {
-    await getDb().delete(notifications).where(eq(notifications.id, id));
+    try {
+      await getDb().delete(notifications).where(eq(notifications.id, id));
+    } catch (error) {
+      console.error(`Error deleting notification with ID ${id}:`, error);
+      throw error;
+    }
+  }
+
+  async deleteNotificationsByTitle(title: string): Promise<{ deletedCount: number }> {
+    try {
+      const toDelete = await getDb().select({ id: notifications.id })
+        .from(notifications)
+        .where(eq(notifications.title, title));
+
+      if (toDelete.length > 0) {
+        await getDb().delete(notifications).where(eq(notifications.title, title));
+      }
+
+      return { deletedCount: toDelete.length };
+    } catch (error) {
+      console.error(`Error deleting notifications with title ${title}:`, error);
+      throw error;
+    }
   }
 
   async getNotificationsByStatus(status: string): Promise<Notification[]> {
@@ -558,16 +581,7 @@ export class DatabaseStorage implements IStorage {
           })
           .where(eq(notifications.title, '__AI_PROMPTS_SETTINGS__'));
       } else {
-        // Create a default user if not exists for system operations
-        const defaultUserId = 'default-user';
-        let user = await this.upsertUser({
-          id: defaultUserId,
-          firstName: 'Default',
-          lastName: 'User',
-          email: 'default@example.com',
-        });
-
-        // Create new settings record
+        // Create a new settings table for AI prompts
         await getDb().insert(notifications).values({
           id: randomUUID(),
           title: '__AI_PROMPTS_SETTINGS__',
@@ -581,7 +595,7 @@ export class DatabaseStorage implements IStorage {
           source: 'system',
           createdAt: new Date(),
           updatedAt: new Date(),
-          createdById: defaultUserId,
+          createdById: null, // Assuming this is a system-level setting
         });
       }
     } catch (error) {

@@ -1628,6 +1628,26 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
     }
   });
 
+  // Cleanup fake AI prompts notifications
+  app.delete('/api/settings/cleanup-ai-prompts', async (req: Request, res: Response) => {
+    try {
+      // Delete all fake notifications created by AI prompts system
+      const result = await storage.deleteNotificationsByTitle('__AI_PROMPTS_SETTINGS__');
+      
+      res.json({ 
+        success: true,
+        message: `${result.deletedCount || 0} AI prompt notificaties opgeruimd`,
+        deletedCount: result.deletedCount || 0
+      });
+    } catch (error) {
+      console.error('Error cleaning up AI prompts notifications:', error);
+      res.status(500).json({ 
+        success: false,
+        message: 'Kon AI prompt notificaties niet opruimen' 
+      });
+    }
+  });
+
   // Test endpoint
   app.get("/api/test", (req, res) => {
     res.json({ message: "API is working!" });
