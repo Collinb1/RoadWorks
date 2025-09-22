@@ -74,8 +74,14 @@ app.get('/health', (req, res) => {
     environment: process.env.NODE_ENV || 'development',
     database: !!process.env.DATABASE_URL,
     port: process.env.PORT || '5000',
-    node_version: process.version
+    node_version: process.version,
+    memory: process.memoryUsage()
   });
+});
+
+// Simple ping endpoint
+app.get('/ping', (req, res) => {
+  res.status(200).send('pong');
 });
 
 // Readiness check endpoint for deployment platforms
@@ -210,6 +216,10 @@ function cleanupAndExit() {
 
     // Step 1: Validate environment variables
     console.log('📋 Validating environment variables...');
+    console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
+    console.log(`Port: ${process.env.PORT || '5000'}`);
+    console.log(`Database configured: ${!!process.env.DATABASE_URL}`);
+    
     validateRequiredEnvVars();
     validateOptionalEnvVars();
     console.log('✓ Environment variables validated');
@@ -298,13 +308,18 @@ function cleanupAndExit() {
     }
 
     console.log('🌐 Starting server on port', port, '...');
+    console.log(`📍 Environment: ${process.env.NODE_ENV || 'development'}`);
+    console.log(`🆔 Process ID: ${process.pid}`);
 
-    // Check if port is available before trying to listen
+    // Start server with proper error handling
     const server = app.listen(port, '0.0.0.0', () => {
       console.log(`✅ Server successfully started on http://0.0.0.0:${port}`);
       console.log(`🌍 Server ready and accepting connections`);
-      console.log(`📍 Environment: ${process.env.NODE_ENV || 'development'}`);
-      console.log(`🆔 Process ID: ${process.pid}`);
+      
+      // Send ready signal for health checks
+      if (process.send) {
+        process.send('ready');
+      }
     });
 
     server.on('error', (error: any) => {
