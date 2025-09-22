@@ -307,7 +307,7 @@ export default function Settings() {
                 <div className="flex gap-2">
                   <Button
                     variant="outline"
-                    onClick={() => window.open('/public/narrowcasting', '_blank')}
+                    onClick={() => window.open('/narrowcasting', '_blank')}
                     className="flex-1"
                   >
                     <i className="fas fa-tv mr-2"></i>
@@ -315,7 +315,7 @@ export default function Settings() {
                   </Button>
                   <Button
                     variant="outline"
-                    onClick={() => copyToClipboard(`${window.location.origin}/public/narrowcasting`)}
+                    onClick={() => copyToClipboard(`${window.location.origin}/narrowcasting`)}
                     className="flex-shrink-0"
                   >
                     <i className="fas fa-copy mr-2"></i>
