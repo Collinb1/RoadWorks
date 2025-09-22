@@ -134,27 +134,35 @@ export default function Settings() {
 
   // Update AI prompts when data changes
   useEffect(() => {
+    console.log('AI prompts data changed:', aiPromptsData);
     if (aiPromptsData) {
-      setAiPrompts({
+      const newPrompts = {
         email: aiPromptsData.email || '',
         text: aiPromptsData.text || '',
         file: aiPromptsData.file || '',
-        whatsapp: aiPromptsData.whatsapp || ''
-      });
+        whatsapp: aiPromptsData.whatsapp || 'Maak Wegbeheer melding voor whatsapp'
+      };
+      console.log('Setting AI prompts state:', newPrompts);
+      setAiPrompts(newPrompts);
     }
   }, [aiPromptsData]);
 
   // Save AI prompts mutation
   const saveAiPromptsMutation = useMutation({
     mutationFn: async (prompts: typeof aiPrompts) => {
+      console.log('Saving AI prompts:', prompts);
       const response = await apiRequest("PUT", "/api/settings/ai-prompts", prompts);
       if (!response.ok) {
         const errorData = await response.json();
+        console.error('Save AI prompts error response:', errorData);
         throw new Error(errorData.error || errorData.message || 'Onbekende fout');
       }
-      return response.json();
+      const result = await response.json();
+      console.log('Save AI prompts success:', result);
+      return result;
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
+      console.log('AI prompts saved successfully:', data);
       toast({
         title: "AI Prompts Opgeslagen",
         description: "De aangepaste AI prompts zijn succesvol opgeslagen",

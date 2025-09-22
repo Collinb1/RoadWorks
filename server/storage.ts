@@ -542,25 +542,40 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async getAiPrompts(): Promise<{ email: string; text: string; file: string; whatsapp?: string } | null> {
+  async getAiPrompts(): Promise<{ email: string; text: string; file: string; whatsapp: string } | null> {
     try {
-      // For simplicity, store as JSON in a simple key-value approach
-      // You could create a dedicated table for settings if needed
+      console.log('Fetching AI prompts from database...');
+      
       const result = await getDb().select()
         .from(notifications)
         .where(eq(notifications.title, '__AI_PROMPTS_SETTINGS__'))
         .limit(1);
 
+      console.log('AI prompts query result:', result.length, 'records found');
+
       if (result.length > 0 && result[0].description) {
-        const parsed = JSON.parse(result[0].description);
-        return {
-          email: parsed.email || '',
-          text: parsed.text || '',
-          file: parsed.file || '',
-          whatsapp: parsed.whatsapp || ''
-        };
+        console.log('Raw AI prompts description:', result[0].description);
+        
+        try {
+          const parsed = JSON.parse(result[0].description);
+          console.log('Parsed AI prompts:', parsed);
+          
+          const prompts = {
+            email: parsed.email || '',
+            text: parsed.text || '',
+            file: parsed.file || '',
+            whatsapp: parsed.whatsapp || ''
+          };
+          
+          console.log('Returning AI prompts:', prompts);
+          return prompts;
+        } catch (parseError) {
+          console.error('Error parsing AI prompts JSON:', parseError);
+          return null;
+        }
       }
 
+      console.log('No AI prompts found in database');
       return null;
     } catch (error) {
       console.error('Error fetching AI prompts:', error);
@@ -570,7 +585,14 @@ export class DatabaseStorage implements IStorage {
 
   async saveAiPrompts(prompts: { email: string; text: string; file: string; whatsapp?: string }): Promise<void> {
     try {
-      const promptsJson = JSON.stringify(prompts);
+      const promptsJson = JSON.stringify({
+        email: prompts.email || '',
+        text: prompts.text || '',
+        file: prompts.file || '',
+        whatsapp: prompts.whatsapp || ''
+      });
+
+      console.log('Saving AI prompts:', promptsJson);
 
       // Check if settings record exists
       const existing = await getDb().select()
@@ -580,6 +602,7 @@ export class DatabaseStorage implements IStorage {
 
       if (existing.length > 0) {
         // Update existing
+        console.log('Updating existing AI prompts record');
         await getDb().update(notifications)
           .set({ 
             description: promptsJson,
@@ -587,7 +610,8 @@ export class DatabaseStorage implements IStorage {
           })
           .where(eq(notifications.title, '__AI_PROMPTS_SETTINGS__'));
       } else {
-        // Create a new settings table for AI prompts
+        // Create a new settings record for AI prompts
+        console.log('Creating new AI prompts record');
         await getDb().insert(notifications).values({
           id: randomUUID(),
           title: '__AI_PROMPTS_SETTINGS__',
@@ -601,9 +625,11 @@ export class DatabaseStorage implements IStorage {
           source: 'system',
           createdAt: new Date(),
           updatedAt: new Date(),
-          createdById: null, // Assuming this is a system-level setting
+          createdById: null,
         });
       }
+
+      console.log('AI prompts saved successfully');
     } catch (error) {
       console.error('Error saving AI prompts:', error);
       throw error;

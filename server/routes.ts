@@ -1515,13 +1515,17 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
 
   app.get('/api/settings/ai-prompts', async (req: Request, res: Response) => {
     try {
+      console.log('GET /api/settings/ai-prompts - Fetching AI prompts...');
+      
       // Try to get saved prompts first
       const savedPrompts = await storage.getAiPrompts();
       
       if (savedPrompts) {
+        console.log('Returning saved AI prompts');
         res.json(savedPrompts);
       } else {
         // Return default AI prompts if none saved
+        console.log('No saved prompts found, returning defaults');
         const defaultPrompts = {
           email: 'Extract road work information from email content',
           text: 'Extract road work information from text',
@@ -1540,20 +1544,34 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
 
   app.put('/api/settings/ai-prompts', async (req: Request, res: Response) => {
     try {
+      console.log('PUT /api/settings/ai-prompts - Request body:', req.body);
+      
       const { email, text, file, whatsapp } = req.body;
 
       if (!email || !text || !file) {
+        console.log('Validation failed: missing required fields');
         return res.status(400).json({ 
           error: 'Email, text en file prompts zijn verplicht' 
         });
       }
 
-      await storage.saveAiPrompts({ email, text, file, whatsapp: whatsapp || '' });
+      const promptsToSave = { 
+        email: email.trim(), 
+        text: text.trim(), 
+        file: file.trim(), 
+        whatsapp: (whatsapp || '').trim()
+      };
+
+      console.log('Saving AI prompts:', promptsToSave);
+      
+      await storage.saveAiPrompts(promptsToSave);
+
+      console.log('AI prompts saved successfully');
 
       res.json({ 
         success: true,
-        message: 'AI prompts saved successfully',
-        prompts: { email, text, file, whatsapp }
+        message: 'AI prompts opgeslagen',
+        prompts: promptsToSave
       });
     } catch (error) {
       console.error('Error saving AI prompts:', error);
