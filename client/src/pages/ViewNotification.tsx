@@ -194,6 +194,37 @@ export default function ViewNotification() {
     },
   });
 
+  // Save WhatsApp template mutation
+  const saveWhatsAppTemplateMutation = useMutation({
+    mutationFn: async (template: string) => {
+      const response = await fetch(`/api/notifications/${id}/whatsapp-template`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ template }),
+      });
+      if (!response.ok) {
+        throw new Error('Failed to save WhatsApp template');
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/notifications/${id}`] });
+      toast({
+        title: "Template opgeslagen",
+        description: "WhatsApp template is succesvol opgeslagen.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Fout",
+        description: "Kon template niet opslaan: " + error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   // Initialize WhatsApp template - prefer stored template from notification, fallback to JSON feed
   useEffect(() => {
     if (notification && !editableTemplate) {
@@ -748,6 +779,15 @@ export default function ViewNotification() {
                     />
 
                     <div className="flex flex-col sm:flex-row gap-2">
+                      <Button
+                        className="flex-1 bg-blue-600 hover:bg-blue-700 text-white"
+                        onClick={() => saveWhatsAppTemplateMutation.mutate(editableTemplate)}
+                        disabled={saveWhatsAppTemplateMutation.isPending}
+                      >
+                        <i className="fas fa-save mr-2"></i>
+                        {saveWhatsAppTemplateMutation.isPending ? 'Opslaan...' : 'Opslaan Template'}
+                      </Button>
+
                       <Button
                         className="flex-1 bg-green-600 hover:bg-green-700 text-white"
                         onClick={() => {

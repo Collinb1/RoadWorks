@@ -278,6 +278,36 @@ export async function registerRoutes(app: Express) {
     }
   });
 
+  // API endpoint to update WhatsApp template
+  app.put('/api/notifications/:id/whatsapp-template', async (req: Request, res: Response) => {
+    const id = req.params.id;
+    try {
+      const { template } = req.body;
+
+      if (!template || typeof template !== 'string') {
+        return res.status(400).json({ message: 'Template is required' });
+      }
+
+      const notification = await storage.getNotificationById(id);
+      if (!notification) {
+        return res.status(404).json({ message: 'Notification not found' });
+      }
+
+      const updatedNotification = await storage.updateNotification(id, {
+        whatsappTemplate: template
+      });
+
+      res.json({ 
+        success: true, 
+        message: 'WhatsApp template updated successfully',
+        whatsappTemplate: template
+      });
+    } catch (error) {
+      console.error(`Error updating WhatsApp template for notification ${id}:`, error);
+      res.status(500).json({ message: 'Failed to update WhatsApp template' });
+    }
+  });
+
   // Public API endpoint to get WhatsApp message data
   app.get('/api/public/notifications/:id/whatsapp', async (req: Request, res: Response) => {
     const id = req.params.id;
