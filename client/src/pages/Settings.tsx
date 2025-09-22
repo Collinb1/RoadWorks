@@ -66,9 +66,6 @@ export default function Settings() {
       return response.json();
     },
     retry: false,
-    onError: (error) => {
-      console.log("Could not load AI settings:", error);
-    }
   });
 
 
@@ -482,7 +479,7 @@ export default function Settings() {
                     </>
                   )}
                 </Button>
-              </div></div>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
