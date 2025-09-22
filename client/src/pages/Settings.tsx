@@ -325,6 +325,28 @@ export default function Settings() {
               </div>
 
               <div className="space-y-2">
+                <Label>Iframe Pagina</Label>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => window.open('/iframe', '_blank')}
+                    className="flex-1"
+                  >
+                    <i className="fas fa-window-maximize mr-2"></i>
+                    Open Iframe Pagina
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => copyToClipboard(`${window.location.origin}/iframe`)}
+                    className="flex-shrink-0"
+                  >
+                    <i className="fas fa-copy mr-2"></i>
+                    Kopieer Link
+                  </Button>
+                </div>
+              </div>
+
+              <div className="space-y-2">
                 <Label>Iframe Widget</Label>
                 <div className="flex gap-2">
                   <Button

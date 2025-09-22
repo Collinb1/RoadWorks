@@ -29,8 +29,8 @@ function Router() {
     <Switch>
       {/* Public routes - accessible without authentication */}
       <Route path="/public/overview" component={PublicOverview} />
-      <Route path="/public/narrowcasting" component={PublicNarrowCasting} />
-      <Route path="/public/iframe" component={lazy(() => import("./pages/PublicIframe"))} />
+      <Route path="/narrowcasting" component={PublicNarrowCasting} />
+      <Route path="/iframe" component={lazy(() => import("./pages/PublicIframe"))} />
       <Route path="/public/notification/:id" component={PublicNotification} />
       <Route path="/public/whatsapp/:id" component={PublicWhatsApp} />
       <Route path="/public/whatsapp/:id/plain" component={PublicWhatsAppPlain} />
