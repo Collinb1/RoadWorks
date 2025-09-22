@@ -179,18 +179,18 @@ export default function Settings() {
   useEffect(() => {
     const loadSettings = async () => {
       try {
-        // Load AI settings
-        const aiResponse = await apiRequest("GET", "/api/settings/ai");
-        const aiData = await aiResponse.json();
-        if (aiData) {
+        // Load AI prompts
+        const aiPromptsResponse = await apiRequest("GET", "/api/settings/ai-prompts");
+        const aiPromptsData = await aiPromptsResponse.json();
+        if (aiPromptsData) {
           setAiPrompts({
-            email: aiData.email || '',
-            text: aiData.text || '',
-            file: aiData.file || ''
+            email: aiPromptsData.email || '',
+            text: aiPromptsData.text || '',
+            file: aiPromptsData.file || ''
           });
         }
       } catch (error) {
-        console.log("Could not load AI settings:", error);
+        console.log("Could not load AI prompts:", error);
       }
     };
     loadSettings();

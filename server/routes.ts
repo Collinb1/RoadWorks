@@ -1515,18 +1515,49 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
 
   app.get('/api/settings/ai-prompts', async (req: Request, res: Response) => {
     try {
-      // Return default AI prompts
-      const defaultPrompts = {
-        email: 'Extract road work information from email content',
-        text: 'Extract road work information from text',
-        file: 'Extract road work information from document'
-      };
-
-      res.json(defaultPrompts);
+      // Try to get saved prompts first
+      const savedPrompts = await storage.getAiPrompts();
+      
+      if (savedPrompts) {
+        res.json(savedPrompts);
+      } else {
+        // Return default AI prompts if none saved
+        const defaultPrompts = {
+          email: 'Extract road work information from email content',
+          text: 'Extract road work information from text',
+          file: 'Extract road work information from document'
+        };
+        res.json(defaultPrompts);
+      }
     } catch (error) {
       console.error('Error fetching AI prompts:', error);
       res.status(500).json({ 
         error: error instanceof Error ? error.message : 'Unknown error' 
+      });
+    }
+  });
+
+  app.put('/api/settings/ai-prompts', async (req: Request, res: Response) => {
+    try {
+      const { email, text, file } = req.body;
+
+      if (!email || !text || !file) {
+        return res.status(400).json({ 
+          error: 'All prompt fields (email, text, file) are required' 
+        });
+      }
+
+      await storage.saveAiPrompts({ email, text, file });
+
+      res.json({ 
+        success: true,
+        message: 'AI prompts saved successfully',
+        prompts: { email, text, file }
+      });
+    } catch (error) {
+      console.error('Error saving AI prompts:', error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : 'Failed to save AI prompts' 
       });
     }
   });
