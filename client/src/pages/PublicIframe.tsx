@@ -158,7 +158,7 @@ export default function PublicIframe() {
                 className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition-shadow cursor-pointer"
                 onClick={() => window.open(`/notification/${notification.id}`, '_blank')}
               >
-                <div className="p-4"></div>
+                <div className="p-4">
                   <div className="flex items-start justify-between mb-3">
                     <h3 className="font-medium text-gray-900 text-sm leading-tight pr-3 hover:text-blue-600 transition-colors">
                       {notification.title}
