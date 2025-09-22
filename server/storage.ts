@@ -542,7 +542,7 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async getAiPrompts() {
+  async getAiPrompts(): Promise<{ email: string; text: string; file: string; whatsapp?: string } | null> {
     try {
       // For simplicity, store as JSON in a simple key-value approach
       // You could create a dedicated table for settings if needed
@@ -552,7 +552,13 @@ export class DatabaseStorage implements IStorage {
         .limit(1);
 
       if (result.length > 0 && result[0].description) {
-        return JSON.parse(result[0].description);
+        const parsed = JSON.parse(result[0].description);
+        return {
+          email: parsed.email || '',
+          text: parsed.text || '',
+          file: parsed.file || '',
+          whatsapp: parsed.whatsapp || ''
+        };
       }
 
       return null;

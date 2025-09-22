@@ -1526,7 +1526,7 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
           email: 'Extract road work information from email content',
           text: 'Extract road work information from text',
           file: 'Extract road work information from document',
-          whatsapp: '*{title}*\n\nVan {startDateTime} tot {endDateTime} vinden er {workType} plaats aan {location}.\nHierdoor is de weg afgesloten. {alternativeRoute}\n\nBijzonderheden: {specialNotes}\n\n_Specifiek voor hulpdiensten: {emergencyAccess}_\n\nVoor meer info: {publicUrl}'
+          whatsapp: 'Maak Wegbeheer melding voor whatsapp'
         };
         res.json(defaultPrompts);
       }
