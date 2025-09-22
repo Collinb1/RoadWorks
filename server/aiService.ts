@@ -504,7 +504,7 @@ ${text}
     return this.processEmailText(text);
   }
 
-  private async generateWhatsAppTemplate(data: {
+  async generateWhatsAppTemplate(data: {
     title: string;
     location: string | null;
     startDate: Date;

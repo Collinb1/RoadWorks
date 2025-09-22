@@ -7,6 +7,7 @@ import { randomUUID } from "crypto";
 import * as fs from 'fs'; // Import the fs module
 import multer from 'multer';
 import { authenticateToken } from "./localAuth";
+import aiService from "./aiService";
 
 // Configure multer for file uploads
 const upload = multer({
@@ -321,7 +322,37 @@ export async function registerRoutes(app: Express) {
       const documents = await storage.getDocumentsByNotificationId(id);
       const baseUrl = `${req.protocol}://${req.get('host')}`;
 
-      const message = `🚨 ${notification.title || 'Urgent Notification'} 🚨
+      let message: string;
+
+      // Use existing whatsappTemplate if available, otherwise generate new one using AI
+      if (notification.whatsappTemplate && notification.whatsappTemplate.trim() !== '') {
+        message = notification.whatsappTemplate;
+      } else {
+        // Generate WhatsApp template using AI service and custom prompt
+        try {
+          const startDate = notification.startDate ? new Date(notification.startDate) : new Date();
+          const endDate = notification.endDate ? new Date(notification.endDate) : new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+          message = await aiService.generateWhatsAppTemplate({
+            title: notification.title || 'Wegwerkzaamheden',
+            location: notification.location,
+            startDate,
+            endDate,
+            workType: notification.workType || 'overig',
+            alternativeRoute: notification.alternativeRoute,
+            specialNotes: notification.specialNotes,
+            emergencyServicesAccess: notification.emergencyServicesAccess
+          }, notification.id);
+
+          // Update notification with generated template for future use
+          await storage.updateNotification(id, {
+            whatsappTemplate: message
+          });
+        } catch (aiError) {
+          console.error('AI template generation failed, using fallback template:', aiError);
+          
+          // Fallback to simple template if AI fails
+          message = `🚨 ${notification.title || 'Urgent Notification'} 🚨
 
 Details: ${notification.description || 'See details via the app.'}
 Locatie: ${notification.location || 'N/A'}
@@ -332,8 +363,9 @@ Status: ${notification.status || 'N/A'}
 Hulpdiensten: ${notification.emergencyServicesAccess || 'N/A'}
 
 Meer info: ${baseUrl}/public/notification/${notification.id}
-${documents.length > 0 ? `\nDocumenten (${documents.length}): ${documents.map(doc => `${baseUrl}/d/${doc.id}`).join('\n')}\n` : ''}
-      `;
+${documents.length > 0 ? `\nDocumenten (${documents.length}): ${documents.map(doc => `${baseUrl}/d/${doc.id}`).join('\n')}\n` : ''}`;
+        }
+      }
 
       res.json({
         notification,
