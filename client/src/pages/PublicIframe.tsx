@@ -153,15 +153,22 @@ export default function PublicIframe() {
         ) : sortedNotifications.length > 0 ? (
           <div className="space-y-3">
             {sortedNotifications.map((notification: any, index: number) => (
-              <div key={notification.id} className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition-shadow">
-                <div className="p-4">
+              <div 
+                key={notification.id} 
+                className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition-shadow cursor-pointer"
+                onClick={() => window.open(`/notification/${notification.id}`, '_blank')}
+              >
+                <div className="p-4"></div>
                   <div className="flex items-start justify-between mb-3">
-                    <h3 className="font-medium text-gray-900 text-sm leading-tight pr-3">
+                    <h3 className="font-medium text-gray-900 text-sm leading-tight pr-3 hover:text-blue-600 transition-colors">
                       {notification.title}
                     </h3>
-                    <Badge className={`${getStatusColor(notification.status)} text-xs px-2 py-1 flex-shrink-0`}>
-                      {getStatusText(notification.status)}
-                    </Badge>
+                    <div className="flex items-center space-x-2">
+                      <Badge className={`${getStatusColor(notification.status)} text-xs px-2 py-1 flex-shrink-0`}>
+                        {getStatusText(notification.status)}
+                      </Badge>
+                      <i className="fas fa-external-link-alt text-xs text-gray-400"></i>
+                    </div>
                   </div>
 
                   <div className="space-y-2 text-xs text-gray-600">
@@ -222,7 +229,13 @@ export default function PublicIframe() {
       <div className="border-t bg-white mt-6">
         <div className="px-4 py-3">
           <div className="flex justify-between items-center text-xs text-gray-500">
-            <span>RAV FL&GV - Bereikbaarheid</span>
+            <div className="flex items-center space-x-3">
+              <span>RAV FL&GV - Bereikbaarheid</span>
+              <span className="text-blue-600">
+                <i className="fas fa-mouse-pointer mr-1"></i>
+                Klik op melding voor details + kaart
+              </span>
+            </div>
             <span>
               Update: {currentTime.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })} | 
               Ververst elke 5 min
