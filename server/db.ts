@@ -8,7 +8,6 @@ neonConfig.webSocketConstructor = ws;
 
 // Make connections more resilient
 neonConfig.poolQueryViaFetch = true;
-neonConfig.fetchConnectionCache = true;
 
 if (!process.env.DATABASE_URL) {
   const error = new Error(
