@@ -519,7 +519,7 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async getAiPrompts(): Promise<{ email: string; text: string; file: string } | null> {
+  async getAiPrompts(): Promise<{ email: string; text: string; file: string; whatsapp?: string } | null> {
     try {
       // For simplicity, store as JSON in a simple key-value approach
       // You could create a dedicated table for settings if needed
@@ -539,7 +539,7 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async saveAiPrompts(prompts: { email: string; text: string; file: string }): Promise<void> {
+  async saveAiPrompts(prompts: { email: string; text: string; file: string; whatsapp?: string }): Promise<void> {
     try {
       const promptsJson = JSON.stringify(prompts);
 

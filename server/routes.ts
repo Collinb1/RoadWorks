@@ -1525,7 +1525,8 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
         const defaultPrompts = {
           email: 'Extract road work information from email content',
           text: 'Extract road work information from text',
-          file: 'Extract road work information from document'
+          file: 'Extract road work information from document',
+          whatsapp: '*{title}*\n\nVan {startDateTime} tot {endDateTime} vinden er {workType} plaats aan {location}.\nHierdoor is de weg afgesloten. {alternativeRoute}\n\nBijzonderheden: {specialNotes}\n\n_Specifiek voor hulpdiensten: {emergencyAccess}_\n\nVoor meer info: {publicUrl}'
         };
         res.json(defaultPrompts);
       }
@@ -1539,7 +1540,7 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
 
   app.put('/api/settings/ai-prompts', async (req: Request, res: Response) => {
     try {
-      const { email, text, file } = req.body;
+      const { email, text, file, whatsapp } = req.body;
 
       if (!email || !text || !file) {
         return res.status(400).json({ 
@@ -1547,12 +1548,12 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
         });
       }
 
-      await storage.saveAiPrompts({ email, text, file });
+      await storage.saveAiPrompts({ email, text, file, whatsapp: whatsapp || '' });
 
       res.json({ 
         success: true,
         message: 'AI prompts saved successfully',
-        prompts: { email, text, file }
+        prompts: { email, text, file, whatsapp }
       });
     } catch (error) {
       console.error('Error saving AI prompts:', error);

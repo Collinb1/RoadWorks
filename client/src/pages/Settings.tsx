@@ -29,7 +29,8 @@ export default function Settings() {
   const [aiPrompts, setAiPrompts] = useState({
     email: '',
     text: '',
-    file: ''
+    file: '',
+    whatsapp: ''
   });
 
   // Get email status
@@ -140,7 +141,8 @@ export default function Settings() {
       setAiPrompts({
         email: aiPromptsData.email || '',
         text: aiPromptsData.text || '',
-        file: aiPromptsData.file || ''
+        file: aiPromptsData.file || '',
+        whatsapp: aiPromptsData.whatsapp || ''
       });
     }
   }, [aiPromptsData]);
@@ -186,7 +188,8 @@ export default function Settings() {
           setAiPrompts({
             email: aiPromptsData.email || '',
             text: aiPromptsData.text || '',
-            file: aiPromptsData.file || ''
+            file: aiPromptsData.file || '',
+            whatsapp: aiPromptsData.whatsapp || ''
           });
         }
       } catch (error) {
@@ -435,6 +438,15 @@ export default function Settings() {
                     value={aiPrompts.file}
                     onChange={(e) => setAiPrompts({...aiPrompts, file: e.target.value})}
                     placeholder="Verwerk dit bestand met de volgende instructies: ..."
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="ai-whatsapp-prompt">AI Prompt voor WhatsApp</Label>
+                  <Input
+                    id="ai-whatsapp-prompt"
+                    value={aiPrompts.whatsapp}
+                    onChange={(e) => setAiPrompts({...aiPrompts, whatsapp: e.target.value})}
+                    placeholder="Verwerk dit WhatsApp bericht met de volgende instructies: ..."
                   />
                 </div>
               </div>
