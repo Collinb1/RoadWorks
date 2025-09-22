@@ -193,11 +193,11 @@ export default function Settings() {
         const aiPromptsResponse = await apiRequest("GET", "/api/settings/ai-prompts");
         const aiPromptsData = await aiPromptsResponse.json();
         if (aiPromptsData) {
-          setAiPrompts(aiPromptsData || {
-            email: '',
-            text: '',
-            file: '',
-            whatsapp: 'Maak Wegbeheer melding voor whatsapp'
+          setAiPrompts({
+            email: aiPromptsData.email || '',
+            text: aiPromptsData.text || '',
+            file: aiPromptsData.file || '',
+            whatsapp: aiPromptsData.whatsapp || ''
           });
         }
       } catch (error) {
