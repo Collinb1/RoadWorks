@@ -180,7 +180,7 @@ export default function Dashboard() {
                       Meldingen laden...
                     </div>
                   ) : notifications.length > 0 ? (
-                    notifications.slice(0, 5).map((notification: any) => (
+                    notifications.slice(0, 10).map((notification: any) => (
                       <NotificationCard
                         key={notification.id}
                         notification={notification}
