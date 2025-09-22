@@ -2,6 +2,7 @@ import OpenAI from "openai";
 import { InsertNotification } from "@shared/schema";
 import fs from "fs/promises";
 import { createRequire } from "module";
+import { storage } from "./storage";
 
 // Geocoding service for address resolution
 class GeocodingService {
@@ -315,7 +316,7 @@ Geef alleen het JSON object terug zonder extra tekst.`;
       }
 
       // Generate WhatsApp template - will be updated with actual notification ID after creation
-      const whatsappTemplate = this.generateWhatsAppTemplate({
+      const whatsappTemplate = await this.generateWhatsAppTemplate({
         title: parsedData.title || 'Wegwerkzaamheden',
         location: parsedData.location && parsedData.location !== 'null' ? parsedData.location : null,
         startDate,
@@ -503,7 +504,104 @@ ${text}
     return this.processEmailText(text);
   }
 
-  private generateWhatsAppTemplate(data: {
+  private async generateWhatsAppTemplate(data: {
+    title: string;
+    location: string | null;
+    startDate: Date;
+    endDate: Date;
+    workType: string;
+    alternativeRoute: string | null;
+    specialNotes: string | null;
+    emergencyServicesAccess: string | null;
+  }, notificationId?: string): Promise<string> {
+    try {
+      // Get the WhatsApp prompt from settings
+      const aiPrompts = await storage.getAiPrompts();
+      const whatsappPrompt = aiPrompts?.whatsapp;
+
+      // If no custom prompt is set, use the default template
+      if (!whatsappPrompt || whatsappPrompt.trim() === '') {
+        return this.generateDefaultWhatsAppTemplate(data, notificationId);
+      }
+
+      // Format dates for AI processing
+      const formatDateTime = (date: Date) => {
+        const dateStr = date.toLocaleDateString('nl-NL', { 
+          day: 'numeric', 
+          month: 'long', 
+          year: 'numeric' 
+        });
+        const timeStr = date.toLocaleTimeString('nl-NL', { 
+          hour: '2-digit', 
+          minute: '2-digit' 
+        });
+        return `${dateStr} om ${timeStr}`;
+      };
+
+      const startDateTime = formatDateTime(data.startDate);
+      const endDateTime = formatDateTime(data.endDate);
+      const publicUrl = notificationId ? `https://wegbeheer.replit.app/public/notification/${notificationId}` : 'Meer informatie beschikbaar via de wegbeheer app';
+
+      // Create structured data for AI
+      const notificationData = {
+        title: data.title,
+        description: `Van ${startDateTime} tot ${endDateTime} vinden er ${data.workType} plaats aan ${data.location || 'onbekende locatie'}.`,
+        location: data.location || 'onbekende locatie',
+        startDateTime,
+        endDateTime,
+        workType: data.workType,
+        alternativeRoute: data.alternativeRoute,
+        specialNotes: data.specialNotes,
+        emergencyServicesAccess: data.emergencyServicesAccess,
+        publicUrl
+      };
+
+      // Use AI to generate WhatsApp message based on custom prompt
+      const systemPrompt = `${whatsappPrompt}
+
+Je krijgt gestructureerde data over wegwerkzaamheden. Gebruik deze data om een WhatsApp bericht te maken volgens de gegeven instructies.
+
+BELANGRIJKE REGELS:
+1. Gebruik ALLEEN de gegeven data - verzin geen extra informatie
+2. Als data null of leeg is, vermeld het niet of gebruik een algemene formulering
+3. Houd WhatsApp-formatting aan: *vet*, _cursief_, geen HTML
+4. Maximaal 1000 karakters
+5. Gebruik Nederlandse datum/tijd formatting
+6. Voeg altijd de publicUrl toe aan het einde`;
+
+      const userPrompt = `Maak een WhatsApp bericht voor deze wegwerkzaamheden:
+
+${JSON.stringify(notificationData, null, 2)}
+
+Geef alleen het WhatsApp bericht terug, zonder extra uitleg.`;
+
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt }
+        ],
+        temperature: 0.3,
+        max_tokens: 500,
+      });
+
+      const aiTemplate = response.choices[0]?.message?.content?.trim();
+      
+      if (!aiTemplate) {
+        console.error('AI failed to generate WhatsApp template, using default');
+        return this.generateDefaultWhatsAppTemplate(data, notificationId);
+      }
+
+      return aiTemplate;
+      
+    } catch (error) {
+      console.error('Error generating AI WhatsApp template:', error);
+      // Fallback to default template on error
+      return this.generateDefaultWhatsAppTemplate(data, notificationId);
+    }
+  }
+
+  private generateDefaultWhatsAppTemplate(data: {
     title: string;
     location: string | null;
     startDate: Date;
