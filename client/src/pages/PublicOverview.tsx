@@ -4,8 +4,21 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import MapComponent from "@/components/MapComponent";
+import { useEffect } from "react";
 
 export default function PublicOverview() {
+  // Track page view
+  useEffect(() => {
+    fetch('/api/analytics/track', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        page: 'public-overview',
+        path: window.location.pathname
+      })
+    }).catch(() => {}); // Ignore errors to not break user experience
+  }, []);
+
   const { data: notifications = [], isLoading, error } = useQuery({
     queryKey: ['/api/public/notifications/active'],
     queryFn: async () => {

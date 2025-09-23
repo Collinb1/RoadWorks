@@ -8,6 +8,7 @@ import {
   shortUrls,
   workTypeCategories,
   todos,
+  analytics,
   type User,
   type UpsertUser,
   type Notification,
@@ -26,6 +27,8 @@ import {
   type WorkTypeCategory,
   type InsertTodo,
   type Todo,
+  type Analytics,
+  type InsertAnalytics,
 } from "@shared/schema";
 import { eq, desc, and, or, gte, lt, ne, count, sql, inArray } from "drizzle-orm";
 import { randomUUID } from "crypto";
@@ -115,6 +118,16 @@ export interface IStorage {
   createTodo(todoData: InsertTodo): Promise<Todo>;
   updateTodo(id: string, updates: Partial<InsertTodo>): Promise<Todo>;
   deleteTodo(id: string): Promise<void>;
+
+  // Analytics operations
+  trackPageView(data: InsertAnalytics): Promise<void>;
+  getAnalyticsSummary(days?: number): Promise<{
+    totalViews: number;
+    dailyViews: Array<{ date: string; views: number }>;
+    weeklyViews: Array<{ week: string; views: number }>;
+    monthlyViews: Array<{ month: string; views: number }>;
+    topPages: Array<{ page: string; views: number }>;
+  }>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -901,6 +914,102 @@ export class DatabaseStorage implements IStorage {
 
   async deleteTodo(id: string): Promise<void> {
     await getDb().delete(todos).where(eq(todos.id, id));
+  }
+
+  // Analytics operations
+  async trackPageView(data: InsertAnalytics): Promise<void> {
+    try {
+      await getDb().insert(analytics).values({
+        ...data,
+        date: new Date().toISOString().split('T')[0] // YYYY-MM-DD format
+      });
+    } catch (error) {
+      console.error('Error tracking page view:', error);
+      // Don't throw error to avoid breaking the user experience
+    }
+  }
+
+  async getAnalyticsSummary(days: number = 30): Promise<{
+    totalViews: number;
+    dailyViews: Array<{ date: string; views: number }>;
+    weeklyViews: Array<{ week: string; views: number }>;
+    monthlyViews: Array<{ month: string; views: number }>;
+    topPages: Array<{ page: string; views: number }>;
+  }> {
+    const endDate = new Date();
+    const startDate = new Date();
+    startDate.setDate(startDate.getDate() - days);
+
+    // Total views
+    const totalViewsResult = await getDb()
+      .select({ count: count() })
+      .from(analytics)
+      .where(gte(analytics.date, startDate.toISOString().split('T')[0]));
+
+    // Daily views
+    const dailyViewsResult = await getDb()
+      .select({
+        date: analytics.date,
+        views: count()
+      })
+      .from(analytics)
+      .where(gte(analytics.date, startDate.toISOString().split('T')[0]))
+      .groupBy(analytics.date)
+      .orderBy(analytics.date);
+
+    // Weekly views (group by week)
+    const weeklyViewsResult = await getDb()
+      .select({
+        week: sql<string>`DATE_TRUNC('week', ${analytics.timestamp})::date`,
+        views: count()
+      })
+      .from(analytics)
+      .where(gte(analytics.date, startDate.toISOString().split('T')[0]))
+      .groupBy(sql`DATE_TRUNC('week', ${analytics.timestamp})`)
+      .orderBy(sql`DATE_TRUNC('week', ${analytics.timestamp})`);
+
+    // Monthly views
+    const monthlyViewsResult = await getDb()
+      .select({
+        month: sql<string>`DATE_TRUNC('month', ${analytics.timestamp})::date`,
+        views: count()
+      })
+      .from(analytics)
+      .where(gte(analytics.date, startDate.toISOString().split('T')[0]))
+      .groupBy(sql`DATE_TRUNC('month', ${analytics.timestamp})`)
+      .orderBy(sql`DATE_TRUNC('month', ${analytics.timestamp})`);
+
+    // Top pages
+    const topPagesResult = await getDb()
+      .select({
+        page: analytics.page,
+        views: count()
+      })
+      .from(analytics)
+      .where(gte(analytics.date, startDate.toISOString().split('T')[0]))
+      .groupBy(analytics.page)
+      .orderBy(sql`count(*) DESC`)
+      .limit(10);
+
+    return {
+      totalViews: totalViewsResult[0]?.count || 0,
+      dailyViews: dailyViewsResult.map(row => ({
+        date: row.date,
+        views: row.views
+      })),
+      weeklyViews: weeklyViewsResult.map(row => ({
+        week: row.week,
+        views: row.views
+      })),
+      monthlyViews: monthlyViewsResult.map(row => ({
+        month: row.month,
+        views: row.views
+      })),
+      topPages: topPagesResult.map(row => ({
+        page: row.page,
+        views: row.views
+      }))
+    };
   }
 }
 

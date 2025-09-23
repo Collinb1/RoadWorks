@@ -41,6 +41,29 @@ const upload = multer({
 // Disabled authentication for simple password system
 const requireAuth = (req: Request, res: Response, next: Function) => next();
 
+// Analytics tracking middleware for public pages
+const trackPublicPageView = async (req: Request, res: Response, next: Function) => {
+  try {
+    const page = req.path.includes('/public/notification/') ? 'public-notification' :
+                 req.path === '/public/overview' ? 'public-overview' :
+                 req.path === '/public/iframe' ? 'public-iframe' :
+                 req.path === '/narrowcasting' ? 'public-narrowcasting' :
+                 req.path.includes('/public/whatsapp/') ? 'public-whatsapp' :
+                 'public-other';
+
+    await storage.trackPageView({
+      page,
+      path: req.path,
+      userAgent: req.get('User-Agent') || null,
+      ipAddress: req.ip || req.connection.remoteAddress || null,
+      referer: req.get('Referer') || null
+    });
+  } catch (error) {
+    console.error('Analytics tracking error:', error);
+  }
+  next();
+};
+
 export async function registerRoutes(app: Express) {
   // API Endpoint to get all notifications
   app.get('/api/notifications', requireAuth, async (req: Request, res: Response) => {
@@ -187,7 +210,7 @@ export async function registerRoutes(app: Express) {
   });
 
   // Public API endpoint to get all active notifications
-  app.get('/api/public/notifications/active', async (req: Request, res: Response) => {
+  app.get('/api/public/notifications/active', trackPublicPageView, async (req: Request, res: Response) => {
     try {
       const notifications = await storage.getNotifications();
 
@@ -209,7 +232,7 @@ export async function registerRoutes(app: Express) {
   });
 
   // Public API endpoint for narrow casting (active and planned notifications)
-  app.get('/api/public/notifications/narrowcasting', async (req: Request, res: Response) => {
+  app.get('/api/public/notifications/narrowcasting', trackPublicPageView, async (req: Request, res: Response) => {
     try {
       const notifications = await storage.getNotifications();
 
@@ -258,7 +281,7 @@ export async function registerRoutes(app: Express) {
   });
 
   // Public API endpoint to get notification details
-  app.get('/api/public/notifications/:id', async (req: Request, res: Response) => {
+  app.get('/api/public/notifications/:id', trackPublicPageView, async (req: Request, res: Response) => {
     const id = req.params.id;
     try {
       const notification = await storage.getNotificationById(id);
@@ -317,7 +340,7 @@ export async function registerRoutes(app: Express) {
   });
 
   // Public API endpoint to get WhatsApp message data
-  app.get('/api/public/notifications/:id/whatsapp', async (req: Request, res: Response) => {
+  app.get('/api/public/notifications/:id/whatsapp', trackPublicPageView, async (req: Request, res: Response) => {
     const id = req.params.id;
     try {
       const notification = await storage.getNotificationById(id);
@@ -1688,6 +1711,36 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
     } catch (error) {
       console.error('Error deleting todo:', error);
       res.status(500).json({ message: 'Failed to delete todo' });
+    }
+  });
+
+  // Analytics endpoints
+  app.get('/api/analytics/summary', requireAuth, async (req: Request, res: Response) => {
+    try {
+      const days = parseInt(req.query.days as string) || 30;
+      const summary = await storage.getAnalyticsSummary(days);
+      res.json(summary);
+    } catch (error) {
+      console.error('Error fetching analytics summary:', error);
+      res.status(500).json({ message: 'Failed to fetch analytics summary' });
+    }
+  });
+
+  // Manual page view tracking endpoint
+  app.post('/api/analytics/track', async (req: Request, res: Response) => {
+    try {
+      const { page, path } = req.body;
+      await storage.trackPageView({
+        page,
+        path,
+        userAgent: req.get('User-Agent') || null,
+        ipAddress: req.ip || req.connection.remoteAddress || null,
+        referer: req.get('Referer') || null
+      });
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Error tracking page view:', error);
+      res.status(500).json({ message: 'Failed to track page view' });
     }
   });
 

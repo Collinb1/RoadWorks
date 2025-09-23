@@ -9,8 +9,9 @@ import {
   boolean,
   decimal,
   uuid,
+  date, // Import date type
 } from "drizzle-orm/pg-core";
-import { relations } from "drizzle-orm";
+import { relations, InferSelectModel, InferInsertModel } from "drizzle-orm"; // Import InferSelectModel and InferInsertModel
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -139,6 +140,22 @@ export const todos = pgTable("todos", {
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
+
+// Analytics for tracking page views
+export const analytics = pgTable("analytics", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  page: varchar("page", { length: 255 }).notNull(), // e.g., 'public-overview', 'public-notification', 'public-iframe'
+  path: varchar("path", { length: 500 }), // full path for detailed tracking
+  userAgent: varchar("user_agent", { length: 500 }),
+  ipAddress: varchar("ip_address", { length: 45 }), // supports both IPv4 and IPv6
+  referer: varchar("referer", { length: 500 }),
+  timestamp: timestamp("timestamp").defaultNow().notNull(),
+  date: date("date").notNull(), // for easy day-based aggregation
+});
+
+export type Analytics = InferSelectModel<typeof analytics>;
+export type InsertAnalytics = InferInsertModel<typeof analytics>;
+
 
 // Define relations
 export const notificationsRelations = relations(notifications, ({ many, one }) => ({

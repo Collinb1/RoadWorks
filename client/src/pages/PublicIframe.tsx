@@ -6,6 +6,18 @@ import { useMemo, useEffect, useState } from "react";
 export default function PublicIframe() {
   const [currentTime, setCurrentTime] = useState(new Date());
 
+  // Track page view
+  useEffect(() => {
+    fetch('/api/analytics/track', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        page: 'public-iframe',
+        path: window.location.pathname
+      })
+    }).catch(() => {}); // Ignore errors to not break user experience
+  }, []);
+
   // Update time every minute
   useEffect(() => {
     const interval = setInterval(() => {

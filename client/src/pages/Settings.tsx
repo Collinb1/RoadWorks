@@ -11,6 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import CalendarFeedManager from "@/components/CalendarFeedManager";
+import AnalyticsOverview from "@/components/AnalyticsOverview";
 
 
 export default function Settings() {
@@ -267,10 +268,11 @@ export default function Settings() {
       </div>
 
       <Tabs defaultValue="feeds" className="w-full">
-        <TabsList className="grid w-full grid-cols-5">
+        <TabsList className="grid w-full grid-cols-6">
           <TabsTrigger value="feeds">API Feeds</TabsTrigger>
           <TabsTrigger value="calendar">Calendar</TabsTrigger>
           <TabsTrigger value="ai">AI Prompts</TabsTrigger>
+          <TabsTrigger value="analytics">Analytics</TabsTrigger>
           <TabsTrigger value="email">Email</TabsTrigger>
           <TabsTrigger value="system">Systeem</TabsTrigger>
         </TabsList>
@@ -422,6 +424,23 @@ export default function Settings() {
             </CardHeader>
             <CardContent>
               <CalendarFeedManager />
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="analytics">
+          <Card className="mt-6">
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <i className="fas fa-chart-bar text-purple-500 mr-2"></i>
+                Bezoekersstatistieken
+              </CardTitle>
+              <p className="text-sm text-muted-foreground">
+                Overzicht van bezoekers op publieke pagina's
+              </p>
+            </CardHeader>
+            <CardContent>
+              <AnalyticsOverview />
             </CardContent>
           </Card>
         </TabsContent>
