@@ -919,12 +919,29 @@ export class DatabaseStorage implements IStorage {
   // Analytics operations
   async trackPageView(data: InsertAnalytics): Promise<void> {
     try {
-      await getDb().insert(analytics).values({
+      const analyticsData = {
         ...data,
-        date: new Date().toISOString().split('T')[0] // YYYY-MM-DD format
-      });
+        date: new Date().toISOString().split('T')[0], // YYYY-MM-DD format
+        timestamp: new Date()
+      };
+
+      console.log('Analytics: Inserting data:', analyticsData);
+
+      const result = await getDb().insert(analytics).values(analyticsData).returning();
+      
+      console.log('Analytics: Successfully inserted:', result[0]?.id);
     } catch (error) {
-      console.error('Error tracking page view:', error);
+      console.error('Error tracking page view in database:', error);
+      console.error('Error stack:', error instanceof Error ? error.stack : String(error));
+      
+      // Log the data that failed to insert for debugging
+      console.error('Failed to insert analytics data:', {
+        page: data.page,
+        path: data.path,
+        userAgent: data.userAgent?.substring(0, 100),
+        ipAddress: data.ipAddress
+      });
+      
       // Don't throw error to avoid breaking the user experience
     }
   }

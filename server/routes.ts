@@ -1,6 +1,6 @@
 import type { Express, Request, Response } from "express";
 import { storage } from "./storage";
-import { insertNotificationSchema } from "@shared/schema";
+import { insertNotificationSchema, analytics } from "@shared/schema";
 import { z } from "zod";
 import { ObjectStorageService } from "./objectStorage";
 import { randomUUID } from "crypto";
@@ -8,6 +8,7 @@ import * as fs from 'fs'; // Import the fs module
 import multer from 'multer';
 import { authenticateToken } from "./localAuth";
 import aiService from "./aiService";
+import { count, desc } from "drizzle-orm";
 
 // Configure multer for file uploads
 const upload = multer({
@@ -51,6 +52,8 @@ const trackPublicPageView = async (req: Request, res: Response, next: Function) 
                  req.path.includes('/public/whatsapp/') ? 'public-whatsapp' :
                  'public-other';
 
+    console.log(`Analytics: Tracking page view - Page: ${page}, Path: ${req.path}, IP: ${req.ip}`);
+
     await storage.trackPageView({
       page,
       path: req.path,
@@ -58,8 +61,11 @@ const trackPublicPageView = async (req: Request, res: Response, next: Function) 
       ipAddress: req.ip || req.connection.remoteAddress || null,
       referer: req.get('Referer') || null
     });
+
+    console.log(`Analytics: Successfully tracked page view for ${page}`);
   } catch (error) {
     console.error('Analytics tracking error:', error);
+    console.error('Error details:', error instanceof Error ? error.message : String(error));
   }
   next();
 };
@@ -411,7 +417,7 @@ ${documents.length > 0 ? `\nDocumenten (${documents.length}): ${documents.map(do
   });
 
   // Public endpoint to serve WhatsApp message
-  app.get('/public/whatsapp/:id', async (req: Request, res: Response) => {
+  app.get('/public/whatsapp/:id', trackPublicPageView, async (req: Request, res: Response) => {
     const id = req.params.id;
     try {
       const notification = await storage.getNotificationById(id);
@@ -443,7 +449,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
   });
 
   // Public endpoint to serve plain WhatsApp message text
-  app.get('/public/whatsapp/:id/plain', async (req: Request, res: Response) => {
+  app.get('/public/whatsapp/:id/plain', trackPublicPageView, async (req: Request, res: Response) => {
     const id = req.params.id;
     try {
       const notification = await storage.getNotificationById(id);
@@ -1767,6 +1773,43 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
   // Test endpoint
   app.get("/api/test", (req, res) => {
     res.json({ message: "API is working!" });
+  });
+
+  // Analytics debug endpoint
+  app.get('/api/analytics/debug', requireAuth, async (req: Request, res: Response) => {
+    try {
+      // Get recent analytics entries
+      const recentEntries = await getDb()
+        .select()
+        .from(analytics)
+        .orderBy(desc(analytics.timestamp))
+        .limit(10);
+
+      // Get total count
+      const totalCount = await getDb()
+        .select({ count: count() })
+        .from(analytics);
+
+      res.json({
+        success: true,
+        totalEntries: totalCount[0]?.count || 0,
+        recentEntries: recentEntries.map(entry => ({
+          id: entry.id,
+          page: entry.page,
+          path: entry.path,
+          timestamp: entry.timestamp,
+          date: entry.date,
+          userAgent: entry.userAgent?.substring(0, 50) + '...',
+          ipAddress: entry.ipAddress
+        }))
+      });
+    } catch (error) {
+      console.error('Analytics debug error:', error);
+      res.status(500).json({
+        success: false,
+        error: error instanceof Error ? error.message : String(error)
+      });
+    }
   });
 
   // Root route handler for SPA
