@@ -191,12 +191,14 @@ export async function registerRoutes(app: Express) {
     try {
       const notifications = await storage.getNotifications();
 
-      // Filter for active notifications that haven't ended yet
+      // Filter for active notifications that haven't ended yet and exclude system notifications
       const now = new Date();
       const activeNotifications = notifications.filter(notification => 
         notification.status === 'active' && 
         notification.endDate && 
-        new Date(notification.endDate) >= now
+        new Date(notification.endDate) >= now &&
+        notification.title !== '__AI_PROMPTS_SETTINGS__' &&
+        notification.title !== '__AUTO_EXPIRATION_SETTING__'
       );
 
       res.json(activeNotifications);
@@ -211,9 +213,14 @@ export async function registerRoutes(app: Express) {
     try {
       const notifications = await storage.getNotifications();
 
-      // Filter for active notifications that haven't ended yet and planned notifications
+      // Filter for active notifications that haven't ended yet and planned notifications, exclude system notifications
       const now = new Date();
       const narrowcastingNotifications = notifications.filter(notification => {
+        // Exclude system notifications
+        if (notification.title === '__AI_PROMPTS_SETTINGS__' || notification.title === '__AUTO_EXPIRATION_SETTING__') {
+          return false;
+        }
+        
         if (notification.status === 'active') {
           return notification.endDate && new Date(notification.endDate) >= now;
         }
@@ -916,11 +923,13 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
       const now = new Date();
       const notifications = await storage.getNotifications();
 
-      // Filter for active notifications that haven't ended yet
+      // Filter for active notifications that haven't ended yet and exclude system notifications
       const activeNotifications = notifications.filter(notification => 
         notification.status === 'active' && 
         notification.endDate && 
-        new Date(notification.endDate) >= now
+        new Date(notification.endDate) >= now &&
+        notification.title !== '__AI_PROMPTS_SETTINGS__' &&
+        notification.title !== '__AUTO_EXPIRATION_SETTING__'
       );
 
       const scriptableData = activeNotifications.map(notification => {
@@ -1053,8 +1062,12 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
       const notifications = await storage.getNotifications();
       console.log(`Total notifications in database: ${notifications.length}`);
 
-      // Filter for planned notifications only (no date filter)
-      const plannedNotifications = notifications.filter(n => n.status === 'planned');
+      // Filter for planned notifications only (no date filter) and exclude system notifications
+      const plannedNotifications = notifications.filter(n => 
+        n.status === 'planned' &&
+        n.title !== '__AI_PROMPTS_SETTINGS__' &&
+        n.title !== '__AUTO_EXPIRATION_SETTING__'
+      );
       console.log(`Planned notifications: ${plannedNotifications.length}`);
 
       const scriptableData = await Promise.all(plannedNotifications.map(async notification => {

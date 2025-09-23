@@ -186,10 +186,16 @@ export class DatabaseStorage implements IStorage {
     const query = getDb()
       .select()
       .from(notifications)
+      .where(ne(notifications.title, '__AI_PROMPTS_SETTINGS__'))
       .orderBy(desc(notifications.createdAt));
 
     if (userId) {
-      return await query.where(eq(notifications.createdById, userId));
+      return await query.where(
+        and(
+          eq(notifications.createdById, userId),
+          ne(notifications.title, '__AI_PROMPTS_SETTINGS__')
+        )
+      );
     }
 
     return await query;
@@ -199,7 +205,12 @@ export class DatabaseStorage implements IStorage {
     return await getDb()
       .select()
       .from(notifications)
-      .where(eq(notifications.status, 'active'))
+      .where(
+        and(
+          eq(notifications.status, 'active'),
+          ne(notifications.title, '__AI_PROMPTS_SETTINGS__')
+        )
+      )
       .orderBy(desc(notifications.createdAt));
   }
 
@@ -250,7 +261,12 @@ export class DatabaseStorage implements IStorage {
     return await getDb()
       .select()
       .from(notifications)
-      .where(eq(notifications.status, status))
+      .where(
+        and(
+          eq(notifications.status, status),
+          ne(notifications.title, '__AI_PROMPTS_SETTINGS__')
+        )
+      )
       .orderBy(desc(notifications.createdAt));
   }
 
@@ -262,7 +278,8 @@ export class DatabaseStorage implements IStorage {
         and(
           eq(notifications.status, 'completed'),
           gte(notifications.updatedAt, startDate),
-          lt(notifications.updatedAt, endDate)
+          lt(notifications.updatedAt, endDate),
+          ne(notifications.title, '__AI_PROMPTS_SETTINGS__')
         )
       )
       .orderBy(desc(notifications.updatedAt));
@@ -289,13 +306,24 @@ export class DatabaseStorage implements IStorage {
     let activeWorksQuery = getDb()
       .select()
       .from(notifications)
-      .where(eq(notifications.status, 'active'));
+      .where(
+        and(
+          eq(notifications.status, 'active'),
+          ne(notifications.title, '__AI_PROMPTS_SETTINGS__')
+        )
+      );
 
     if (userId) {
       activeWorksQuery = getDb()
         .select()
         .from(notifications)
-        .where(and(eq(notifications.status, 'active'), eq(notifications.createdById, userId)));
+        .where(
+          and(
+            eq(notifications.status, 'active'), 
+            eq(notifications.createdById, userId),
+            ne(notifications.title, '__AI_PROMPTS_SETTINGS__')
+          )
+        );
     }
 
     const activeWorks = await activeWorksQuery;
@@ -304,13 +332,24 @@ export class DatabaseStorage implements IStorage {
     let reviewingQuery = getDb()
       .select()
       .from(notifications)
-      .where(eq(notifications.status, 'reviewing'));
+      .where(
+        and(
+          eq(notifications.status, 'reviewing'),
+          ne(notifications.title, '__AI_PROMPTS_SETTINGS__')
+        )
+      );
 
     if (userId) {
       reviewingQuery = getDb()
         .select()
         .from(notifications)
-        .where(and(eq(notifications.status, 'reviewing'), eq(notifications.createdById, userId)));
+        .where(
+          and(
+            eq(notifications.status, 'reviewing'), 
+            eq(notifications.createdById, userId),
+            ne(notifications.title, '__AI_PROMPTS_SETTINGS__')
+          )
+        );
     }
 
     const reviewing = await reviewingQuery;
@@ -322,7 +361,8 @@ export class DatabaseStorage implements IStorage {
       .where(
         and(
           eq(notifications.status, 'completed'),
-          gte(notifications.updatedAt, oneWeekAgo)
+          gte(notifications.updatedAt, oneWeekAgo),
+          ne(notifications.title, '__AI_PROMPTS_SETTINGS__')
         )
       );
 
@@ -334,7 +374,8 @@ export class DatabaseStorage implements IStorage {
           and(
             eq(notifications.status, 'completed'),
             gte(notifications.updatedAt, oneWeekAgo),
-            eq(notifications.createdById, userId)
+            eq(notifications.createdById, userId),
+            ne(notifications.title, '__AI_PROMPTS_SETTINGS__')
           )
         );
     }
