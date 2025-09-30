@@ -11,6 +11,9 @@ import { useToast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import MapComponent from "@/components/MapComponent";
 import GeocodingService from "@/lib/geocoding";
+import { Checkbox } from "@/components/ui/checkbox";
+import { FormField, FormItem, FormLabel } from "@/components/ui/form";
+
 
 interface ManualMarker {
   id: string;
@@ -92,7 +95,7 @@ export default function ViewNotification() {
   }, [notification, toast]);
 
   // Query to fetch WhatsApp template from JSON feed API
-  const { data: whatsappData, isLoading: whatsappLoading } = useQuery({
+  const { data: whatsappData, isLoading: whatsappLoading, refetch: refetchTemplate } = useQuery({
     queryKey: [`/api/public/notifications/${id}/whatsapp`],
     enabled: !!notification,
   });
@@ -202,7 +205,7 @@ export default function ViewNotification() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ template }),
+        body: JSON.JSON.stringify({ template }),
       });
       if (!response.ok) {
         throw new Error('Failed to save WhatsApp template');
@@ -449,6 +452,36 @@ export default function ViewNotification() {
       });
     },
   });
+
+  // Mutation to update notification, including navigationProcessed
+  const updateNotificationMutation = useMutation({
+    mutationFn: async ({ id, navigationProcessed }: { id: string; navigationProcessed: boolean }) => {
+      const response = await fetch(`/api/notifications/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ navigationProcessed }),
+      });
+      if (!response.ok) {
+        throw new Error('Failed to update notification');
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/notifications/${id}`] });
+      toast({
+        title: "Melding bijgewerkt",
+        description: "De status van de melding is succesvol bijgewerkt.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Fout",
+        description: "Kon melding niet bijwerken: " + error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
 
   if (isLoading) {
     return (
@@ -950,6 +983,27 @@ export default function ViewNotification() {
                     </SelectContent>
                   </Select>
                 </div>
+
+                <div className="flex items-center space-x-2 p-3 bg-blue-50 rounded-md border border-blue-200">
+                  <Checkbox
+                    id="navigationProcessed"
+                    checked={notification.navigationProcessed || false}
+                    onCheckedChange={(checked) => {
+                      updateNotificationMutation.mutate({
+                        id: id!,
+                        navigationProcessed: checked as boolean
+                      });
+                    }}
+                    disabled={updateNotificationMutation.isPending}
+                  />
+                  <label htmlFor="navigationProcessed" className="text-sm font-medium text-blue-800 cursor-pointer">
+                    Werkzaamheden verwerkt in navigatie
+                  </label>
+                  <div className="ml-auto">
+                    <i className="fas fa-route text-blue-600"></i>
+                  </div>
+                </div>
+
                 <Button
                   className="w-full"
                   variant="outline"

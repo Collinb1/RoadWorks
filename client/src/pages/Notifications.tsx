@@ -354,6 +354,12 @@ export default function Notifications() {
                           <i className="fas fa-tools mr-2 text-orange-500"></i>
                           {notification.workType}
                         </div>
+                        {notification.navigationProcessed && (
+                          <div className="flex items-center">
+                            <i className="fas fa-route mr-2 text-green-500"></i>
+                            <span className="text-green-700 text-sm font-medium">Verwerkt in navigatie</span>
+                          </div>
+                        )}
                       </div>
 
                       {notification.description && (

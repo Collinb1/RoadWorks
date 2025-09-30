@@ -46,6 +46,7 @@ const notificationSchema = z.object({
   alternativeRoute: z.string().optional(),
   specialNotes: z.string().optional(),
   emergencyServicesAccess: z.string().default(""),
+  navigationProcessed: z.boolean().default(false),
   latitude: z.string().optional(),
   longitude: z.string().optional(),
   status: z.string().optional(),
@@ -93,6 +94,7 @@ export default function EditNotification() {
       alternativeRoute: "",
       specialNotes: "",
       emergencyServicesAccess: "",
+      navigationProcessed: false,
       latitude: "",
       longitude: "",
       status: "active",
@@ -203,6 +205,7 @@ export default function EditNotification() {
         alternativeRoute: notification.alternativeRoute || "",
         specialNotes: notification.specialNotes || "",
         emergencyServicesAccess: notification.emergencyServicesAccess ?? "",
+        navigationProcessed: notification.navigationProcessed || false,
         latitude: notification.latitude || "",
         longitude: notification.longitude || "",
         status: notification.status || "active",
@@ -723,6 +726,22 @@ export default function EditNotification() {
                       </FormItem>
                     )}
                   />
+
+                  <div className="flex items-center space-x-2 p-3 bg-blue-50 rounded-md border border-blue-200">
+                    <Checkbox
+                      id="navigationProcessed"
+                      checked={form.watch('navigationProcessed') || false}
+                      onCheckedChange={(checked) => {
+                        form.setValue('navigationProcessed', checked as boolean);
+                      }}
+                    />
+                    <label htmlFor="navigationProcessed" className="text-sm font-medium text-blue-800 cursor-pointer">
+                      Werkzaamheden verwerkt in navigatie
+                    </label>
+                    <div className="ml-auto">
+                      <i className="fas fa-route text-blue-600"></i>
+                    </div>
+                  </div>
 
                   <div className="flex justify-end space-x-2">
                     <Button type="button" variant="outline" onClick={() => setLocation('/notifications')}>
