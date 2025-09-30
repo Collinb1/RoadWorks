@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import type { Notification } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
@@ -39,7 +39,7 @@ export default function Dashboard() {
 
 
   // Fetch recent notifications
-  const { data: notifications = [], isLoading: notificationsLoading, error: notificationsError } = useQuery<Notification[]>({
+  const { data: allNotifications = [], isLoading: notificationsLoading, error: notificationsError } = useQuery<Notification[]>({
     queryKey: ["/api/notifications"],
     retry: (failureCount, error) => {
       if (isUnauthorizedError(error)) {
@@ -48,6 +48,35 @@ export default function Dashboard() {
       return failureCount < 3;
     },
   });
+
+  // Sort notifications by start date - future notifications first, then by start date
+  const notifications = useMemo(() => {
+    const now = new Date();
+    return [...allNotifications]
+      .filter(notification => 
+        notification.title !== '__AI_PROMPTS_SETTINGS__' &&
+        notification.title !== '__AUTO_EXPIRATION_SETTING__'
+      )
+      .sort((a, b) => {
+        const startDateA = new Date(a.startDate);
+        const startDateB = new Date(b.startDate);
+        
+        // Check if dates are in the future
+        const aIsFuture = startDateA > now;
+        const bIsFuture = startDateB > now;
+        
+        // Future notifications first
+        if (aIsFuture && !bIsFuture) return -1;
+        if (!aIsFuture && bIsFuture) return 1;
+        
+        // If both are future or both are past, sort by start date (earliest first for future, latest first for past)
+        if (aIsFuture && bIsFuture) {
+          return startDateA.getTime() - startDateB.getTime(); // Earliest future first
+        } else {
+          return startDateB.getTime() - startDateA.getTime(); // Latest past first
+        }
+      });
+  }, [allNotifications]);
 
   // Mutation for updating expired notifications
   const updateExpiredMutation = useMutation({
