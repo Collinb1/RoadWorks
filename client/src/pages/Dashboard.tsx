@@ -52,6 +52,8 @@ export default function Dashboard() {
   // Sort notifications by start date - future notifications first, then by start date
   const notifications = useMemo(() => {
     const now = new Date();
+    now.setHours(0, 0, 0, 0); // Set to start of today for date comparison
+    
     return [...allNotifications]
       .filter(notification => 
         notification.title !== '__AI_PROMPTS_SETTINGS__' &&
@@ -60,21 +62,24 @@ export default function Dashboard() {
       .sort((a, b) => {
         const startDateA = new Date(a.startDate);
         const startDateB = new Date(b.startDate);
+        startDateA.setHours(0, 0, 0, 0);
+        startDateB.setHours(0, 0, 0, 0);
         
-        // Check if dates are in the future
-        const aIsFuture = startDateA > now;
-        const bIsFuture = startDateB > now;
+        // Check if dates are in the future (from today onwards)
+        const aIsFuture = startDateA >= now;
+        const bIsFuture = startDateB >= now;
         
         // Future notifications first
         if (aIsFuture && !bIsFuture) return -1;
         if (!aIsFuture && bIsFuture) return 1;
         
-        // If both are future or both are past, sort by start date (earliest first for future, latest first for past)
+        // If both are future, sort by start date (earliest first)
         if (aIsFuture && bIsFuture) {
-          return startDateA.getTime() - startDateB.getTime(); // Earliest future first
-        } else {
-          return startDateB.getTime() - startDateA.getTime(); // Latest past first
+          return startDateA.getTime() - startDateB.getTime();
         }
+        
+        // If both are past, sort by start date (most recent first)
+        return startDateB.getTime() - startDateA.getTime();
       });
   }, [allNotifications]);
 
