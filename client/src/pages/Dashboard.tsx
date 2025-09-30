@@ -51,8 +51,8 @@ export default function Dashboard() {
 
   // Sort notifications by start date - future notifications first, then by start date
   const notifications = useMemo(() => {
-    const now = new Date();
-    now.setHours(0, 0, 0, 0); // Set to start of today for date comparison
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
     
     return [...allNotifications]
       .filter(notification => 
@@ -62,24 +62,29 @@ export default function Dashboard() {
       .sort((a, b) => {
         const startDateA = new Date(a.startDate);
         const startDateB = new Date(b.startDate);
-        startDateA.setHours(0, 0, 0, 0);
-        startDateB.setHours(0, 0, 0, 0);
         
-        // Check if dates are in the future (from today onwards)
-        const aIsFuture = startDateA >= now;
-        const bIsFuture = startDateB >= now;
+        // Reset time for date-only comparison
+        const dateA = new Date(startDateA);
+        const dateB = new Date(startDateB);
+        dateA.setHours(0, 0, 0, 0);
+        dateB.setHours(0, 0, 0, 0);
         
-        // Future notifications first
-        if (aIsFuture && !bIsFuture) return -1;
-        if (!aIsFuture && bIsFuture) return 1;
+        // Check if dates are today or in the future
+        const aIsFutureOrToday = dateA >= today;
+        const bIsFutureOrToday = dateB >= today;
         
-        // If both are future, sort by start date (earliest first)
-        if (aIsFuture && bIsFuture) {
-          return startDateA.getTime() - startDateB.getTime();
+        // Future/today notifications first
+        if (aIsFutureOrToday && !bIsFutureOrToday) return -1;
+        if (!aIsFutureOrToday && bIsFutureOrToday) return 1;
+        
+        // Within same category (future/today or past), sort by start date
+        if (aIsFutureOrToday && bIsFutureOrToday) {
+          // For future/today: earliest first
+          return dateA.getTime() - dateB.getTime();
+        } else {
+          // For past: most recent first
+          return dateB.getTime() - dateA.getTime();
         }
-        
-        // If both are past, sort by start date (most recent first)
-        return startDateB.getTime() - startDateA.getTime();
       });
   }, [allNotifications]);
 
