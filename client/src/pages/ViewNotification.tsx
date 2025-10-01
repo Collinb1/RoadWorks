@@ -205,7 +205,7 @@ export default function ViewNotification() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.JSON.stringify({ template }),
+        body: JSON.stringify({ template }),
       });
       if (!response.ok) {
         throw new Error('Failed to save WhatsApp template');
