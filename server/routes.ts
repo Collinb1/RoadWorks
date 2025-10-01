@@ -157,8 +157,11 @@ export async function registerRoutes(app: Express) {
   app.put('/api/notifications/:id', async (req: Request, res: Response) => {
     const id = req.params.id;
     try {
+      console.log(`PUT /api/notifications/${id} - Request body:`, JSON.stringify(req.body, null, 2));
+
       const notification = await storage.getNotificationById(id);
       if (!notification) {
+        console.log(`Notification not found: ${id}`);
         return res.status(404).json({ message: 'Notification not found' });
       }
 
@@ -171,8 +174,21 @@ export async function registerRoutes(app: Express) {
         processedData.endDate = new Date(processedData.endDate);
       }
 
+      console.log(`Processed data for validation:`, JSON.stringify({
+        ...processedData,
+        startDate: processedData.startDate?.toISOString?.() || processedData.startDate,
+        endDate: processedData.endDate?.toISOString?.() || processedData.endDate
+      }, null, 2));
+
       const updateData = insertNotificationSchema.partial().parse(processedData);
+      console.log(`Validated update data:`, JSON.stringify({
+        ...updateData,
+        startDate: updateData.startDate?.toISOString?.() || updateData.startDate,
+        endDate: updateData.endDate?.toISOString?.() || updateData.endDate
+      }, null, 2));
+
       const updatedNotification = await storage.updateNotification(id, updateData);
+      console.log(`Successfully updated notification ${id}`);
 
       // Clear any cache headers to ensure feeds are refreshed
       res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
@@ -181,14 +197,25 @@ export async function registerRoutes(app: Express) {
 
       res.json(updatedNotification);
     } catch (error) {
+      console.error(`Error updating notification with id ${id}:`, error);
+      
       if (error instanceof z.ZodError) {
+        console.error('Zod validation errors:', error.errors);
         return res.status(400).json({ 
           message: 'Validation error', 
-          errors: error.errors 
+          errors: error.errors,
+          details: error.errors.map(e => `${e.path.join('.')}: ${e.message}`).join(', ')
         });
       }
-      console.error(`Error updating notification with id ${id}:`, error);
-      res.status(500).json({ message: 'Failed to update notification' });
+      
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      console.error('Update error details:', errorMessage);
+      
+      res.status(500).json({ 
+        message: 'Failed to update notification',
+        error: errorMessage,
+        timestamp: new Date().toISOString()
+      });
     }
   });
 

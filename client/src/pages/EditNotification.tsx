@@ -124,6 +124,8 @@ export default function EditNotification() {
   // All hooks must be called before any conditional returns
   const updateNotificationMutation = useMutation({
     mutationFn: async (data: z.infer<typeof notificationSchema>) => {
+      console.log('Sending update request with data:', data);
+
       const response = await fetch(`/api/notifications/${id}`, {
         method: "PUT",
         headers: {
@@ -132,12 +134,26 @@ export default function EditNotification() {
         body: JSON.stringify(data),
       });
 
+      console.log('Response status:', response.status);
+      console.log('Response headers:', Object.fromEntries(response.headers.entries()));
+
       if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`Failed to update notification: ${errorText}`);
+        let errorDetails;
+        try {
+          errorDetails = await response.json();
+        } catch {
+          errorDetails = { message: await response.text() };
+        }
+        
+        console.error('Server error response:', errorDetails);
+        
+        const errorMessage = errorDetails.details || errorDetails.message || `HTTP ${response.status}`;
+        throw new Error(errorMessage);
       }
 
-      return response.json();
+      const result = await response.json();
+      console.log('Update successful:', result);
+      return result;
     },
     onSuccess: () => {
       toast({
@@ -149,10 +165,10 @@ export default function EditNotification() {
       setLocation(`/notifications/${id}`);
     },
     onError: (error) => {
-      console.error('Update error:', error);
+      console.error('Complete update error:', error);
       toast({
-        title: "Fout",
-        description: "Kon melding niet bijwerken: " + error.message,
+        title: "Fout bij opslaan",
+        description: error.message || "Er is een onbekende fout opgetreden",
         variant: "destructive",
       });
     },
