@@ -137,6 +137,8 @@ export default function EditNotification() {
       console.log('Response status:', response.status);
       console.log('Response headers:', Object.fromEntries(response.headers.entries()));
 
+      console.log('Response ok:', response.ok);
+
       if (!response.ok) {
         let errorDetails;
         try {
@@ -151,18 +153,30 @@ export default function EditNotification() {
         throw new Error(errorMessage);
       }
 
-      const result = await response.json();
-      console.log('Update successful:', result);
-      return result;
+      let result;
+      try {
+        result = await response.json();
+        console.log('Update successful:', result);
+        return result;
+      } catch (parseError) {
+        console.error('Error parsing response JSON:', parseError);
+        // If JSON parsing fails but response was ok, consider it successful
+        return { success: true };
+      }
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
+      console.log('Mutation onSuccess called with:', data);
       toast({
-        title: "Melding bijgewerkt",
-        description: "De wijzigingen zijn succesvol opgeslagen",
+        title: "Opgeslagen",
+        description: "De melding is succesvol bijgewerkt",
       });
       queryClient.invalidateQueries({ queryKey: [`/api/notifications/${id}`] });
       queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
-      setLocation(`/notifications/${id}`);
+      
+      // Navigate back to view mode
+      setTimeout(() => {
+        setLocation(`/notifications/${id}`);
+      }, 500);
     },
     onError: (error) => {
       console.error('Complete update error:', error);
@@ -288,6 +302,9 @@ export default function EditNotification() {
   const onSubmit = (data: z.infer<typeof notificationSchema>) => {
     console.log('Form submitted with data:', data);
     console.log('Form errors:', form.formState.errors);
+    console.log('Form is valid:', form.formState.isValid);
+    console.log('Mutation status:', updateNotificationMutation.status);
+    
     updateNotificationMutation.mutate(data);
   };
 
