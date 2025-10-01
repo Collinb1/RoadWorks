@@ -286,6 +286,8 @@ export default function EditNotification() {
   // Hooks moved before conditional returns - removed from here
 
   const onSubmit = (data: z.infer<typeof notificationSchema>) => {
+    console.log('Form submitted with data:', data);
+    console.log('Form errors:', form.formState.errors);
     updateNotificationMutation.mutate(data);
   };
 
