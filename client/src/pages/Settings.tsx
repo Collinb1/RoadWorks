@@ -160,21 +160,6 @@ export default function Settings() {
     }
   });
 
-  // Update AI prompts when data changes
-  useEffect(() => {
-    console.log('AI prompts data changed:', aiPromptsData);
-    if (aiPromptsData) {
-      const newPrompts = {
-        email: aiPromptsData.email || '',
-        text: aiPromptsData.text || '',
-        file: aiPromptsData.file || '',
-        whatsapp: aiPromptsData.whatsapp || 'Maak Wegbeheer melding voor whatsapp'
-      };
-      console.log('Setting AI prompts state:', newPrompts);
-      setAiPrompts(newPrompts);
-    }
-  }, [aiPromptsData]);
-
   // Save AI prompts mutation
   const saveAiPromptsMutation = useMutation({
     mutationFn: async (prompts: typeof aiPrompts) => {
@@ -286,6 +271,21 @@ export default function Settings() {
     };
     loadSettings();
   }, []);
+
+  // Update AI prompts when data changes
+  useEffect(() => {
+    console.log('AI prompts data changed:', aiPromptsData);
+    if (aiPromptsData) {
+      const newPrompts = {
+        email: aiPromptsData.email || '',
+        text: aiPromptsData.text || '',
+        file: aiPromptsData.file || '',
+        whatsapp: aiPromptsData.whatsapp || 'Maak Wegbeheer melding voor whatsapp'
+      };
+      console.log('Setting AI prompts state:', newPrompts);
+      setAiPrompts(newPrompts);
+    }
+  }, [aiPromptsData]);
 
   // Load weblinks data when available
   useEffect(() => {
