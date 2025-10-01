@@ -1990,8 +1990,8 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
         title: '__WEBLINKS_SETTINGS__',
         description: JSON.stringify(weblinks),
         location: '',
-        startDate: new Date().toISOString(),
-        endDate: new Date().toISOString(),
+        startDate: new Date(),
+        endDate: new Date(),
         status: 'voltooid' as const
       });
 
