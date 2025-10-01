@@ -343,23 +343,35 @@ export async function registerRoutes(app: Express) {
   });
 
   // API endpoint to update WhatsApp template
-  app.put('/api/notifications/:id/whatsapp-template', async (req: Request, res: Response) => {
+  app.put('/api/notifications/:id/whatsapp-template', requireAuth, async (req: Request, res: Response) => {
     const id = req.params.id;
     try {
+      console.log(`PUT /api/notifications/${id}/whatsapp-template - Request body:`, req.body);
+
       const { template } = req.body;
 
       if (!template || typeof template !== 'string') {
+        console.log('Template validation failed:', { template, type: typeof template });
         return res.status(400).json({ message: 'Template is required' });
       }
 
       const notification = await storage.getNotificationById(id);
       if (!notification) {
+        console.log(`Notification not found: ${id}`);
         return res.status(404).json({ message: 'Notification not found' });
       }
 
+      console.log(`Updating WhatsApp template for notification ${id}`);
       const updatedNotification = await storage.updateNotification(id, {
         whatsappTemplate: template
       });
+
+      console.log(`Successfully updated WhatsApp template for notification ${id}`);
+
+      // Clear any cache headers to ensure feeds are refreshed
+      res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.set('Pragma', 'no-cache');
+      res.set('Expires', '0');
 
       res.json({ 
         success: true, 
@@ -368,7 +380,12 @@ export async function registerRoutes(app: Express) {
       });
     } catch (error) {
       console.error(`Error updating WhatsApp template for notification ${id}:`, error);
-      res.status(500).json({ message: 'Failed to update WhatsApp template' });
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      res.status(500).json({ 
+        message: 'Failed to update WhatsApp template',
+        error: errorMessage,
+        timestamp: new Date().toISOString()
+      });
     }
   });
 
