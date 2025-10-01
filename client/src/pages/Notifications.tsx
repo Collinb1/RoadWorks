@@ -28,6 +28,13 @@ export default function Notifications() {
 
   const filteredNotifications = useMemo(() => {
     return allNotifications.filter((notification) => {
+      // Exclude system notifications (AI prompts, auto-expiration, and weblinks settings)
+      if (notification.title === '__AI_PROMPTS_SETTINGS__' || 
+          notification.title === '__AUTO_EXPIRATION_SETTING__' ||
+          notification.title === '__WEBLINKS_SETTINGS__') {
+        return false;
+      }
+
       // Search filter
       const matchesSearch = searchQuery === "" || 
         notification.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
