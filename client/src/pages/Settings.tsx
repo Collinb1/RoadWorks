@@ -870,7 +870,7 @@ export default function Settings() {
                           placeholder="Bijv. Verkeersinformatie"
                         />
                       </div>
-                      
+
                       <div className="space-y-2">
                         <Label htmlFor={`url-${link.id}`}>URL</Label>
                         <Input
@@ -880,7 +880,7 @@ export default function Settings() {
                           placeholder="https://..."
                         />
                       </div>
-                      
+
                       <div className="space-y-2">
                         <Label htmlFor={`icon-${link.id}`}>Icoon</Label>
                         <Select value={link.icon} onValueChange={(value) => updateWeblink(link.id, 'icon', value)}>
@@ -915,7 +915,7 @@ export default function Settings() {
                           </SelectContent>
                         </Select>
                       </div>
-                      
+
                       <div className="space-y-2">
                         <Label htmlFor={`button-${link.id}`}>Button Tekst</Label>
                         <div className="flex gap-2">
@@ -936,7 +936,7 @@ export default function Settings() {
                         </div>
                       </div>
                     </div>
-                    
+
                     <div className="mt-4 space-y-2">
                       <Label htmlFor={`color-${link.id}`}>Button Kleur</Label>
                       <Select value={link.buttonColor} onValueChange={(value) => updateWeblink(link.id, 'buttonColor', value)}>
@@ -953,7 +953,7 @@ export default function Settings() {
                         </SelectContent>
                       </Select>
                     </div>
-                    
+
                     {/* Preview */}
                     <div className="mt-4 p-3 bg-muted/30 rounded-lg">
                       <div className="flex items-center justify-between">
@@ -981,7 +981,7 @@ export default function Settings() {
                   </Card>
                 ))}
               </div>
-              
+
               <div className="flex justify-between items-center">
                 <Button
                   variant="outline"
@@ -990,7 +990,7 @@ export default function Settings() {
                   <i className="fas fa-plus mr-2"></i>
                   Nieuwe Weblink Toevoegen
                 </Button>
-                
+
                 <Button
                   onClick={handleSaveWeblinks}
                   disabled={saveWeblinksMutation.isPending}
@@ -1008,7 +1008,7 @@ export default function Settings() {
                   )}
                 </Button>
               </div>
-              
+
               <div className="p-4 bg-muted/50 rounded-lg">
                 <div className="flex items-start space-x-2">
                   <i className="fas fa-info-circle text-blue-500 mt-0.5"></i>
