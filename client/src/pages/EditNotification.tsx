@@ -81,7 +81,7 @@ export default function EditNotification() {
     },
   });
 
-  // Main form - moved before queries to ensure hook order consistency
+  // Main form
   const form = useForm<z.infer<typeof notificationSchema>>({
     resolver: zodResolver(notificationSchema),
     defaultValues: {
@@ -100,19 +100,6 @@ export default function EditNotification() {
       status: "active",
     },
   });
-
-  // Placeholder states for form fields that were previously managed by separate useState hooks
-  // These will be managed by react-hook-form now.
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [location, setLocationField] = useState(""); // Renamed to avoid conflict with useLocation hook
-  const [workType, setWorkType] = useState("");
-  const [status, setStatus] = useState("active");
-  const [emergencyServicesAccess, setEmergencyServicesAccess] = useState("");
-  const [alternativeRoute, setAlternativeRoute] = useState("");
-  const [areaAffected, setAreaAffected] = useState(""); // Assuming this might be needed based on context, though not in schema directly
-  const [startDate, setStartDate] = useState<Date | null>(null);
-  const [endDate, setEndDate] = useState<Date | null>(null);
 
   const { data: notification, isLoading, error } = useQuery({
     queryKey: [`/api/notifications/${id}`],
@@ -137,15 +124,18 @@ export default function EditNotification() {
   // All hooks must be called before any conditional returns
   const updateNotificationMutation = useMutation({
     mutationFn: async (data: z.infer<typeof notificationSchema>) => {
-      const processedData = { ...data };
-      if (processedData.startDate) {
-        processedData.startDate = new Date(processedData.startDate).toISOString();
+      const response = await fetch(`/api/notifications/${id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(data),
+      });
+      
+      if (!response.ok) {
+        throw new Error("Failed to update notification");
       }
-      if (processedData.endDate) {
-        processedData.endDate = new Date(processedData.endDate).toISOString();
-      }
-
-      const response = await apiRequest("PUT", `/api/notifications/${id}`, processedData);
+      
       return response.json();
     },
     onSuccess: () => {
@@ -204,16 +194,12 @@ export default function EditNotification() {
         workType: notification.workType || "",
         alternativeRoute: notification.alternativeRoute || "",
         specialNotes: notification.specialNotes || "",
-        emergencyServicesAccess: notification.emergencyServicesAccess ?? "",
+        emergencyServicesAccess: notification.emergencyServicesAccess || "",
         navigationProcessed: notification.navigationProcessed || false,
         latitude: notification.latitude || "",
         longitude: notification.longitude || "",
         status: notification.status || "active",
       });
-
-      if (notification.workType) {
-        form.setValue("workType", notification.workType);
-      }
 
       if (notification.latitude && notification.longitude) {
         setSelectedCoordinates({
@@ -222,37 +208,9 @@ export default function EditNotification() {
         });
       }
     }
-  }, [notification, form, workTypes]);
+  }, [notification, form]);
 
-  // Load existing notification data
-  useEffect(() => {
-    if (id && notification) {
-      setTitle(notification.title);
-      setDescription(notification.description || "");
-      setLocationField(notification.location || ""); // Use setLocationField
-      setWorkType(notification.workType || "");
-      setStatus(notification.status || "active");
-      setEmergencyServicesAccess(notification.emergencyServicesAccess || "");
-      setAlternativeRoute(notification.alternativeRoute || "");
-      setAreaAffected(notification.areaAffected || "");
-
-      if (notification.startDate) {
-        setStartDate(new Date(notification.startDate));
-      }
-
-      if (notification.endDate) {
-        setEndDate(new Date(notification.endDate));
-      }
-
-      if (notification.latitude && notification.longitude) {
-        const lat = parseFloat(notification.latitude);
-        const lng = parseFloat(notification.longitude);
-        if (!isNaN(lat) && !isNaN(lng)) {
-          setSelectedCoordinates({ lat, lng });
-        }
-      }
-    }
-  }, [id, notification]);
+  
 
   // Load existing markers
   useEffect(() => {
