@@ -68,7 +68,8 @@ export default function Dashboard() {
     return [...allNotifications]
       .filter(notification => 
         notification.title !== '__AI_PROMPTS_SETTINGS__' &&
-        notification.title !== '__AUTO_EXPIRATION_SETTING__'
+        notification.title !== '__AUTO_EXPIRATION_SETTING__' &&
+        notification.title !== '__WEBLINKS_SETTINGS__'
       )
       .sort((a, b) => {
         const startDateA = new Date(a.startDate);
