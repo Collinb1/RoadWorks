@@ -62,8 +62,7 @@ const trackPublicPageView = async (req: Request, res: Response, next: Function) 
       path: req.path,
       userAgent: req.get('User-Agent') || null,
       ipAddress: req.ip || req.connection.remoteAddress || null,
-      referer: req.get('Referer') || null,
-      date: new Date().toISOString().split('T')[0] // YYYY-MM-DD format
+      referer: req.get('Referer') || null
     });
 
     console.log(`Analytics: Successfully tracked page view for ${page}`);
@@ -1788,8 +1787,7 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
         path,
         userAgent: req.get('User-Agent') || null,
         ipAddress: req.ip || req.connection.remoteAddress || null,
-        referer: req.get('Referer') || null,
-        date: new Date().toISOString().split('T')[0] // YYYY-MM-DD format
+        referer: req.get('Referer') || null
       });
       res.json({ success: true });
     } catch (error) {
@@ -1932,9 +1930,8 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
           title: '__AUTO_EXPIRATION_SETTING__',
           description: 'disabled',
           location: '',
-          startDate: new Date(),
-          endDate: new Date(),
-          workType: 'setting',
+          startDate: new Date().toISOString(),
+          endDate: new Date().toISOString(),
           status: 'voltooid' as const
         });
       }
@@ -1993,9 +1990,8 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
         title: '__WEBLINKS_SETTINGS__',
         description: JSON.stringify(weblinks),
         location: '',
-        startDate: new Date(),
-        endDate: new Date(),
-        workType: 'setting',
+        startDate: new Date().toISOString(),
+        endDate: new Date().toISOString(),
         status: 'voltooid' as const
       });
 
