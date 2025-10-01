@@ -160,6 +160,16 @@ export default function Settings() {
     }
   });
 
+  // Fetch weblinks
+  const { data: weblinksData } = useQuery({
+    queryKey: ['/api/settings/weblinks'],
+    queryFn: async () => {
+      const response = await fetch('/api/settings/weblinks');
+      if (!response.ok) throw new Error('Failed to fetch weblinks');
+      return response.json();
+    }
+  });
+
   // Save AI prompts mutation
   const saveAiPromptsMutation = useMutation({
     mutationFn: async (prompts: typeof aiPrompts) => {
@@ -330,16 +340,7 @@ export default function Settings() {
     }
   });
 
-  // Weblinks queries and mutations
-  const { data: weblinksData } = useQuery({
-    queryKey: ['/api/settings/weblinks'],
-    queryFn: async () => {
-      const response = await fetch('/api/settings/weblinks');
-      if (!response.ok) throw new Error('Failed to fetch weblinks');
-      return response.json();
-    }
-  });
-
+  // Weblinks mutation
   const saveWeblinksMutation = useMutation({
     mutationFn: async (links: typeof weblinks) => {
       const response = await fetch('/api/settings/weblinks', {
