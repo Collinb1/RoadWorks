@@ -34,6 +34,33 @@ export default function Settings() {
     whatsapp: ''
   });
 
+  const [weblinks, setWeblinks] = useState([
+    {
+      id: 1,
+      name: 'Verkeersinformatie',
+      url: 'https://www.rijkswaterstaat.nl/verkeersinformatie',
+      icon: 'fas fa-road',
+      buttonText: 'Open',
+      buttonColor: 'default'
+    },
+    {
+      id: 2,
+      name: 'Bereikbaarheidskaart',
+      url: 'https://www.bereikbaarheidskaart.nl',
+      icon: 'fas fa-map-marked-alt',
+      buttonText: 'Kaart',
+      buttonColor: 'green'
+    },
+    {
+      id: 3,
+      name: 'Wegwerkzaamheden',
+      url: 'https://www.wegwerkzaamheden.nl',
+      icon: 'fas fa-info-circle',
+      buttonText: 'Info',
+      buttonColor: 'blue'
+    }
+  ]);
+
   // Get email status
   const emailStatusQuery = useQuery({
     queryKey: ["/api/email/status"],
@@ -194,6 +221,43 @@ export default function Settings() {
     saveAiPromptsMutation.mutate(aiPrompts);
   };
 
+  const addWeblink = () => {
+    const newId = Math.max(...weblinks.map(w => w.id), 0) + 1;
+    setWeblinks([...weblinks, {
+      id: newId,
+      name: '',
+      url: '',
+      icon: 'fas fa-link',
+      buttonText: 'Open',
+      buttonColor: 'default'
+    }]);
+  };
+
+  const updateWeblink = (id: number, field: string, value: string) => {
+    setWeblinks(weblinks.map(link => 
+      link.id === id ? { ...link, [field]: value } : link
+    ));
+  };
+
+  const removeWeblink = (id: number) => {
+    setWeblinks(weblinks.filter(link => link.id !== id));
+  };
+
+  const handleSaveWeblinks = () => {
+    // Validate required fields
+    const invalidLinks = weblinks.filter(link => !link.name.trim() || !link.url.trim());
+    if (invalidLinks.length > 0) {
+      toast({
+        title: "Validatiefout",
+        description: "Alle weblinks moeten een naam en URL hebben",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    saveWeblinksMutation.mutate(weblinks);
+  };
+
   // Load current settings on component mount
   useEffect(() => {
     const loadSettings = async () => {
@@ -222,6 +286,13 @@ export default function Settings() {
     };
     loadSettings();
   }, []);
+
+  // Load weblinks data when available
+  useEffect(() => {
+    if (weblinksData?.weblinks) {
+      setWeblinks(weblinksData.weblinks);
+    }
+  }, [weblinksData]);
 
   // Auto-expiration setting
   const { data: autoExpirationData } = useQuery({
@@ -259,6 +330,42 @@ export default function Settings() {
     }
   });
 
+  // Weblinks queries and mutations
+  const { data: weblinksData } = useQuery({
+    queryKey: ['/api/settings/weblinks'],
+    queryFn: async () => {
+      const response = await fetch('/api/settings/weblinks');
+      if (!response.ok) throw new Error('Failed to fetch weblinks');
+      return response.json();
+    }
+  });
+
+  const saveWeblinksMutation = useMutation({
+    mutationFn: async (links: typeof weblinks) => {
+      const response = await fetch('/api/settings/weblinks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ weblinks: links })
+      });
+      if (!response.ok) throw new Error('Failed to save weblinks');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/settings/weblinks'] });
+      toast({
+        title: "Succes",
+        description: "Weblinks zijn opgeslagen",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Fout",
+        description: "Kon weblinks niet opslaan",
+        variant: "destructive",
+      });
+    }
+  });
+
 
   return (
     <div className="max-w-4xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
@@ -268,12 +375,13 @@ export default function Settings() {
       </div>
 
       <Tabs defaultValue="feeds" className="w-full">
-        <TabsList className="grid w-full grid-cols-6">
+        <TabsList className="grid w-full grid-cols-7">
           <TabsTrigger value="feeds">API Feeds</TabsTrigger>
           <TabsTrigger value="calendar">Calendar</TabsTrigger>
           <TabsTrigger value="ai">AI Prompts</TabsTrigger>
           <TabsTrigger value="analytics">Analytics</TabsTrigger>
           <TabsTrigger value="email">Email</TabsTrigger>
+          <TabsTrigger value="weblinks">Weblinks</TabsTrigger>
           <TabsTrigger value="system">Systeem</TabsTrigger>
         </TabsList>
 
@@ -732,6 +840,188 @@ export default function Settings() {
                   <i className="fas fa-external-link-alt mr-2"></i>
                   Email Beheer
                 </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="weblinks">
+          <Card className="mt-6">
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <i className="fas fa-external-link-alt text-blue-500 mr-2"></i>
+                Bereikbaarheids Weblinks
+              </CardTitle>
+              <p className="text-sm text-muted-foreground">
+                Configureer de weblinks die worden weergegeven in het dashboard
+              </p>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="space-y-4">
+                {weblinks.map((link) => (
+                  <Card key={link.id} className="p-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor={`name-${link.id}`}>Naam</Label>
+                        <Input
+                          id={`name-${link.id}`}
+                          value={link.name}
+                          onChange={(e) => updateWeblink(link.id, 'name', e.target.value)}
+                          placeholder="Bijv. Verkeersinformatie"
+                        />
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <Label htmlFor={`url-${link.id}`}>URL</Label>
+                        <Input
+                          id={`url-${link.id}`}
+                          value={link.url}
+                          onChange={(e) => updateWeblink(link.id, 'url', e.target.value)}
+                          placeholder="https://..."
+                        />
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <Label htmlFor={`icon-${link.id}`}>Icoon</Label>
+                        <Select value={link.icon} onValueChange={(value) => updateWeblink(link.id, 'icon', value)}>
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="fas fa-road">
+                              <i className="fas fa-road mr-2"></i>
+                              Weg
+                            </SelectItem>
+                            <SelectItem value="fas fa-map-marked-alt">
+                              <i className="fas fa-map-marked-alt mr-2"></i>
+                              Kaart
+                            </SelectItem>
+                            <SelectItem value="fas fa-info-circle">
+                              <i className="fas fa-info-circle mr-2"></i>
+                              Info
+                            </SelectItem>
+                            <SelectItem value="fas fa-link">
+                              <i className="fas fa-link mr-2"></i>
+                              Link
+                            </SelectItem>
+                            <SelectItem value="fas fa-external-link-alt">
+                              <i className="fas fa-external-link-alt mr-2"></i>
+                              Externe Link
+                            </SelectItem>
+                            <SelectItem value="fas fa-globe">
+                              <i className="fas fa-globe mr-2"></i>
+                              Website
+                            </SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <Label htmlFor={`button-${link.id}`}>Button Tekst</Label>
+                        <div className="flex gap-2">
+                          <Input
+                            id={`button-${link.id}`}
+                            value={link.buttonText}
+                            onChange={(e) => updateWeblink(link.id, 'buttonText', e.target.value)}
+                            placeholder="Open"
+                          />
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => removeWeblink(link.id)}
+                            className="text-red-600 hover:text-red-800"
+                          >
+                            <i className="fas fa-trash"></i>
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="mt-4 space-y-2">
+                      <Label htmlFor={`color-${link.id}`}>Button Kleur</Label>
+                      <Select value={link.buttonColor} onValueChange={(value) => updateWeblink(link.id, 'buttonColor', value)}>
+                        <SelectTrigger className="w-48">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="default">Standaard</SelectItem>
+                          <SelectItem value="green">Groen</SelectItem>
+                          <SelectItem value="blue">Blauw</SelectItem>
+                          <SelectItem value="red">Rood</SelectItem>
+                          <SelectItem value="yellow">Geel</SelectItem>
+                          <SelectItem value="purple">Paars</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    
+                    {/* Preview */}
+                    <div className="mt-4 p-3 bg-muted/30 rounded-lg">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center">
+                          <i className={`${link.icon} text-muted-foreground mr-2`}></i>
+                          <span className="text-sm font-medium">{link.name || 'Naam'}</span>
+                        </div>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          className={
+                            link.buttonColor === 'green' ? 'bg-green-100 text-green-800 hover:bg-green-200' :
+                            link.buttonColor === 'blue' ? 'bg-blue-100 text-blue-800 hover:bg-blue-200' :
+                            link.buttonColor === 'red' ? 'bg-red-100 text-red-800 hover:bg-red-200' :
+                            link.buttonColor === 'yellow' ? 'bg-yellow-100 text-yellow-800 hover:bg-yellow-200' :
+                            link.buttonColor === 'purple' ? 'bg-purple-100 text-purple-800 hover:bg-purple-200' :
+                            ''
+                          }
+                          disabled
+                        >
+                          {link.buttonText || 'Open'}
+                        </Button>
+                      </div>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+              
+              <div className="flex justify-between items-center">
+                <Button
+                  variant="outline"
+                  onClick={addWeblink}
+                >
+                  <i className="fas fa-plus mr-2"></i>
+                  Nieuwe Weblink Toevoegen
+                </Button>
+                
+                <Button
+                  onClick={handleSaveWeblinks}
+                  disabled={saveWeblinksMutation.isPending}
+                >
+                  {saveWeblinksMutation.isPending ? (
+                    <>
+                      <i className="fas fa-spinner fa-spin mr-2"></i>
+                      Opslaan...
+                    </>
+                  ) : (
+                    <>
+                      <i className="fas fa-save mr-2"></i>
+                      Weblinks Opslaan
+                    </>
+                  )}
+                </Button>
+              </div>
+              
+              <div className="p-4 bg-muted/50 rounded-lg">
+                <div className="flex items-start space-x-2">
+                  <i className="fas fa-info-circle text-blue-500 mt-0.5"></i>
+                  <div className="text-sm text-muted-foreground">
+                    <p className="font-medium mb-1">Informatie:</p>
+                    <ul className="list-disc list-inside space-y-1">
+                      <li>Deze weblinks worden weergegeven in de "Bereikbaarheids weblinks" sectie van het dashboard</li>
+                      <li>Alle velden zijn verplicht voor elke weblink</li>
+                      <li>De preview toont hoe de weblink eruit zal zien in het dashboard</li>
+                      <li>Links openen in een nieuw tabblad wanneer gebruikers erop klikken</li>
+                    </ul>
+                  </div>
+                </div>
               </div>
             </CardContent>
           </Card>

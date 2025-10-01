@@ -9,6 +9,9 @@ import multer from 'multer';
 import { authenticateToken } from "./localAuth";
 import aiService from "./aiService";
 import { count, desc } from "drizzle-orm";
+import { eq } from "drizzle-orm"; // Import eq for comparisons
+import { notifications } from "@shared/schema"; // Import notifications table for settings
+import { getDb } from "./db"; // Import getDb for database access
 
 // Configure multer for file uploads
 const upload = multer({
@@ -116,7 +119,7 @@ export async function registerRoutes(app: Express) {
         const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         const startDate = new Date(processedData.startDate);
         const startDateOnly = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
-        
+
         // Only auto-set status if not explicitly provided
         if (!processedData.status) {
           if (startDateOnly > today) {
@@ -198,7 +201,7 @@ export async function registerRoutes(app: Express) {
       res.json(updatedNotification);
     } catch (error) {
       console.error(`Error updating notification with id ${id}:`, error);
-      
+
       if (error instanceof z.ZodError) {
         console.error('Zod validation errors:', error.errors);
         return res.status(400).json({ 
@@ -207,10 +210,10 @@ export async function registerRoutes(app: Express) {
           details: error.errors.map(e => `${e.path.join('.')}: ${e.message}`).join(', ')
         });
       }
-      
+
       const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
       console.error('Update error details:', errorMessage);
-      
+
       res.status(500).json({ 
         message: 'Failed to update notification',
         error: errorMessage,
@@ -276,7 +279,7 @@ export async function registerRoutes(app: Express) {
         if (notification.title === '__AI_PROMPTS_SETTINGS__' || notification.title === '__AUTO_EXPIRATION_SETTING__') {
           return false;
         }
-        
+
         if (notification.status === 'active') {
           return notification.endDate && new Date(notification.endDate) >= now;
         }
@@ -295,7 +298,7 @@ export async function registerRoutes(app: Express) {
           if (a.status === 'active') return -1;
           if (b.status === 'active') return 1;
         }
-        
+
         // Then sort by start date
         const dateA = new Date(a.startDate).getTime();
         const dateB = new Date(b.startDate).getTime();
@@ -305,7 +308,7 @@ export async function registerRoutes(app: Express) {
       res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
       res.set('Pragma', 'no-cache');
       res.set('Expires', '0');
-      
+
       res.json(narrowcastingNotifications);
     } catch (error) {
       console.error('Error fetching narrow casting notifications:', error);
@@ -430,7 +433,7 @@ export async function registerRoutes(app: Express) {
           });
         } catch (aiError) {
           console.error('AI template generation failed, using fallback template:', aiError);
-          
+
           // Fallback to simple template if AI fails
           message = `🚨 ${notification.title || 'Urgent Notification'} 🚨
 
@@ -605,7 +608,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
         const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         const startDate = new Date(processedResult.startDate);
         const startDateOnly = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
-        
+
         if (startDateOnly > today) {
           processedResult.status = 'planned';
           console.log(`AI: Auto-setting status to 'planned' for notification with future start date: ${startDate.toLocaleDateString()}`);
@@ -686,7 +689,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
         const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         const startDate = new Date(processedData.startDate);
         const startDateOnly = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
-        
+
         if (startDateOnly > today) {
           processedData.status = 'planned';
           console.log(`AI Save: Auto-setting status to 'planned' for notification with future start date: ${startDate.toLocaleDateString()}`);
@@ -907,7 +910,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
         const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         const startDate = new Date(processedResult.startDate);
         const startDateOnly = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
-        
+
         if (startDateOnly > today) {
           processedResult.status = 'planned';
           console.log(`AI File: Auto-setting status to 'planned' for notification with future start date: ${startDate.toLocaleDateString()}`);
@@ -1176,7 +1179,7 @@ Emergency Access: ${notification.emergencyServicesAccess || 'N/A'}
 
         // Use stored WhatsApp template from AI processing, or generate complete fallback
         let whatsappTemplate = notification.whatsappTemplate;
-        
+
         if (!whatsappTemplate) {
           // Generate complete fallback template for non-AI notifications
           const workTypeStr = notification.workType === 'overig' ? 'werkzaamheden' : notification.workType;
@@ -1481,7 +1484,6 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
 
   console.log("🛣️ Registering routes...");
 
-
   // Get short URL and redirect
   app.get("/s/:shortCode", async (req, res) => {
     try {
@@ -1634,10 +1636,10 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
   app.get('/api/settings/ai-prompts', async (req: Request, res: Response) => {
     try {
       console.log('GET /api/settings/ai-prompts - Fetching AI prompts...');
-      
+
       // Try to get saved prompts first
       const savedPrompts = await storage.getAiPrompts();
-      
+
       if (savedPrompts) {
         console.log('Returning saved AI prompts');
         res.json(savedPrompts);
@@ -1663,7 +1665,7 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
   app.put('/api/settings/ai-prompts', async (req: Request, res: Response) => {
     try {
       console.log('PUT /api/settings/ai-prompts - Request body:', req.body);
-      
+
       const { email, text, file, whatsapp } = req.body;
 
       if (!email || !text || !file) {
@@ -1681,7 +1683,7 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
       };
 
       console.log('Saving AI prompts:', promptsToSave);
-      
+
       await storage.saveAiPrompts(promptsToSave);
 
       console.log('AI prompts saved successfully');
@@ -1799,7 +1801,7 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
     try {
       // Delete all fake notifications created by AI prompts system
       const result = await storage.deleteNotificationsByTitle('__AI_PROMPTS_SETTINGS__');
-      
+
       res.json({ 
         success: true,
         message: `${result.deletedCount || 0} AI prompt notificaties opgeruimd`,
@@ -1895,5 +1897,141 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
     }
   });
 
-  return app;
-}
+  // Auto-expiration setting routes
+  app.get('/api/settings/auto-expiration', async (req, res) => {
+    try {
+      // Check if setting exists in database
+      const existingSetting = await getDb()
+        .select()
+        .from(notifications)
+        .where(eq(notifications.title, '__AUTO_EXPIRATION_SETTING__'))
+        .limit(1);
+
+      const enabled = existingSetting.length === 0 || existingSetting[0].description !== 'disabled';
+
+      res.json({ enabled });
+    } catch (error) {
+      console.error('Error fetching auto-expiration setting:', error);
+      res.status(500).json({ error: 'Failed to fetch auto-expiration setting' });
+    }
+  });
+
+  app.post('/api/settings/auto-expiration', async (req, res) => {
+    try {
+      const { enabled } = req.body;
+
+      // Remove any existing setting
+      await getDb().delete(notifications)
+        .where(eq(notifications.title, '__AUTO_EXPIRATION_SETTING__'));
+
+      if (!enabled) {
+        // Only create a record if we want to disable it (enabled is the default)
+        await getDb().insert(notifications).values({
+          title: '__AUTO_EXPIRATION_SETTING__',
+          description: 'disabled',
+          location: '',
+          startDate: new Date().toISOString(),
+          endDate: new Date().toISOString(),
+          status: 'voltooid' as const
+        });
+      }
+
+      res.json({ success: true, enabled });
+    } catch (error) {
+      console.error('Error updating auto-expiration setting:', error);
+      res.status(500).json({ error: 'Failed to update auto-expiration setting' });
+    }
+  });
+
+  // Weblinks settings routes
+  app.get('/api/settings/weblinks', async (req, res) => {
+    try {
+      // Check if weblinks setting exists in database
+      const existingSetting = await getDb()
+        .select()
+        .from(notifications)
+        .where(eq(notifications.title, '__WEBLINKS_SETTINGS__'))
+        .limit(1);
+
+      let weblinks;
+      if (existingSetting.length > 0 && existingSetting[0].description) {
+        try {
+          weblinks = JSON.parse(existingSetting[0].description);
+        } catch (e) {
+          console.error('Error parsing weblinks JSON:', e);
+          weblinks = getDefaultWeblinks();
+        }
+      } else {
+        weblinks = getDefaultWeblinks();
+      }
+
+      res.json({ weblinks });
+    } catch (error) {
+      console.error('Error fetching weblinks settings:', error);
+      res.status(500).json({ error: 'Failed to fetch weblinks settings' });
+    }
+  });
+
+  app.post('/api/settings/weblinks', async (req, res) => {
+    try {
+      const { weblinks } = req.body;
+
+      // Validate weblinks
+      if (!Array.isArray(weblinks)) {
+        return res.status(400).json({ error: 'Weblinks must be an array' });
+      }
+
+      // Remove any existing setting
+      await getDb().delete(notifications)
+        .where(eq(notifications.title, '__WEBLINKS_SETTINGS__'));
+
+      // Save new weblinks
+      await getDb().insert(notifications).values({
+        title: '__WEBLINKS_SETTINGS__',
+        description: JSON.stringify(weblinks),
+        location: '',
+        startDate: new Date().toISOString(),
+        endDate: new Date().toISOString(),
+        status: 'voltooid' as const
+      });
+
+      res.json({ success: true, weblinks });
+    } catch (error) {
+      console.error('Error saving weblinks settings:', error);
+      res.status(500).json({ error: 'Failed to save weblinks settings' });
+    }
+  });
+
+
+  console.log('✓ Routes registered successfully');
+};
+
+// Helper function for default weblinks
+function getDefaultWeblinks() {
+  return [
+    {
+      id: 1,
+      name: 'Verkeersinformatie',
+      url: 'https://www.rijkswaterstaat.nl/verkeersinformatie',
+      icon: 'fas fa-road',
+      buttonText: 'Open',
+      buttonColor: 'default'
+    },
+    {
+      id: 2,
+      name: 'Bereikbaarheidskaart',
+      url: 'https://www.bereikbaarheidskaart.nl',
+      icon: 'fas fa-map-marked-alt',
+      buttonText: 'Kaart',
+      buttonColor: 'green'
+    },
+    {
+      id: 3,
+      name: 'Wegwerkzaamheden',
+      url: 'https://www.wegwerkzaamheden.nl',
+      icon: 'fas fa-info-circle',
+      buttonText: 'Info',
+      buttonColor: 'blue'
+    }
+  ];
+};

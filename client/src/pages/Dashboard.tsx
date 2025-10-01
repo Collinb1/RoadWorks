@@ -49,6 +49,17 @@ export default function Dashboard() {
     },
   });
 
+  // Fetch weblinks settings
+  const { data: weblinksData } = useQuery({
+    queryKey: ["/api/settings/weblinks"],
+    retry: (failureCount, error) => {
+      if (isUnauthorizedError(error)) {
+        return false;
+      }
+      return failureCount < 3;
+    },
+  });
+
   // Sort notifications by start date - future notifications first, then by start date
   const notifications = useMemo(() => {
     const today = new Date();
@@ -370,52 +381,80 @@ export default function Dashboard() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
-                    <div className="flex items-center">
-                      <i className="fas fa-road text-muted-foreground mr-2"></i>
-                      <span className="text-sm font-medium">Verkeersinformatie</span>
+                  {weblinksData?.weblinks?.map((link: any) => (
+                    <div key={link.id} className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
+                      <div className="flex items-center">
+                        <i className={`${link.icon} text-muted-foreground mr-2`}></i>
+                        <span className="text-sm font-medium">{link.name}</span>
+                      </div>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        className={
+                          link.buttonColor === 'green' ? 'bg-green-100 text-green-800 hover:bg-green-200' :
+                          link.buttonColor === 'blue' ? 'bg-blue-100 text-blue-800 hover:bg-blue-200' :
+                          link.buttonColor === 'red' ? 'bg-red-100 text-red-800 hover:bg-red-200' :
+                          link.buttonColor === 'yellow' ? 'bg-yellow-100 text-yellow-800 hover:bg-yellow-200' :
+                          link.buttonColor === 'purple' ? 'bg-purple-100 text-purple-800 hover:bg-purple-200' :
+                          ''
+                        }
+                        data-testid={`button-weblink-${link.id}`}
+                        onClick={() => window.open(link.url, '_blank')}
+                      >
+                        {link.buttonText}
+                      </Button>
                     </div>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      data-testid="button-traffic-info"
-                      onClick={() => window.open('https://www.rijkswaterstaat.nl/verkeersinformatie', '_blank')}
-                    >
-                      Open
-                    </Button>
-                  </div>
+                  )) || (
+                    // Fallback to default links if no data available
+                    <>
+                      <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
+                        <div className="flex items-center">
+                          <i className="fas fa-road text-muted-foreground mr-2"></i>
+                          <span className="text-sm font-medium">Verkeersinformatie</span>
+                        </div>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          data-testid="button-traffic-info"
+                          onClick={() => window.open('https://www.rijkswaterstaat.nl/verkeersinformatie', '_blank')}
+                        >
+                          Open
+                        </Button>
+                      </div>
 
-                  <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
-                    <div className="flex items-center">
-                      <i className="fas fa-map-marked-alt text-muted-foreground mr-2"></i>
-                      <span className="text-sm font-medium">Bereikbaarheidskaart</span>
-                    </div>
-                    <Button 
-                      variant="secondary" 
-                      size="sm" 
-                      className="bg-green-100 text-green-800 hover:bg-green-200" 
-                      data-testid="button-accessibility-map"
-                      onClick={() => window.open('https://www.bereikbaarheidskaart.nl', '_blank')}
-                    >
-                      Kaart
-                    </Button>
-                  </div>
+                      <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
+                        <div className="flex items-center">
+                          <i className="fas fa-map-marked-alt text-muted-foreground mr-2"></i>
+                          <span className="text-sm font-medium">Bereikbaarheidskaart</span>
+                        </div>
+                        <Button 
+                          variant="secondary" 
+                          size="sm" 
+                          className="bg-green-100 text-green-800 hover:bg-green-200" 
+                          data-testid="button-accessibility-map"
+                          onClick={() => window.open('https://www.bereikbaarheidskaart.nl', '_blank')}
+                        >
+                          Kaart
+                        </Button>
+                      </div>
 
-                  <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
-                    <div className="flex items-center">
-                      <i className="fas fa-info-circle text-muted-foreground mr-2"></i>
-                      <span className="text-sm font-medium">Wegwerkzaamheden</span>
-                    </div>
-                    <Button 
-                      variant="secondary" 
-                      size="sm" 
-                      className="bg-blue-100 text-blue-800 hover:bg-blue-200" 
-                      data-testid="button-roadworks-info"
-                      onClick={() => window.open('https://www.wegwerkzaamheden.nl', '_blank')}
-                    >
-                      Info
-                    </Button>
-                  </div>
+                      <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
+                        <div className="flex items-center">
+                          <i className="fas fa-info-circle text-muted-foreground mr-2"></i>
+                          <span className="text-sm font-medium">Wegwerkzaamheden</span>
+                        </div>
+                        <Button 
+                          variant="secondary" 
+                          size="sm" 
+                          className="bg-blue-100 text-blue-800 hover:bg-blue-200" 
+                          data-testid="button-roadworks-info"
+                          onClick={() => window.open('https://www.wegwerkzaamheden.nl', '_blank')}
+                        >
+                          Info
+                        </Button>
+                      </div>
+                    </>
+                  )}
                 </div>
               </CardContent>
             </Card>
