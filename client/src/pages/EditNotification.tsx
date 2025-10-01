@@ -126,43 +126,19 @@ export default function EditNotification() {
     mutationFn: async (data: z.infer<typeof notificationSchema>) => {
       console.log('Sending update request with data:', data);
 
-      const response = await fetch(`/api/notifications/${id}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(data),
-      });
+      // Convert dates to ISO format for consistency
+      const formattedData = {
+        ...data,
+        startDate: new Date(data.startDate).toISOString(),
+        endDate: new Date(data.endDate).toISOString(),
+        latitude: data.latitude || selectedCoordinates?.lat?.toString(),
+        longitude: data.longitude || selectedCoordinates?.lng?.toString(),
+      };
 
-      console.log('Response status:', response.status);
-      console.log('Response headers:', Object.fromEntries(response.headers.entries()));
+      console.log('Formatted data:', formattedData);
 
-      console.log('Response ok:', response.ok);
-
-      if (!response.ok) {
-        let errorDetails;
-        try {
-          errorDetails = await response.json();
-        } catch {
-          errorDetails = { message: await response.text() };
-        }
-        
-        console.error('Server error response:', errorDetails);
-        
-        const errorMessage = errorDetails.details || errorDetails.message || `HTTP ${response.status}`;
-        throw new Error(errorMessage);
-      }
-
-      let result;
-      try {
-        result = await response.json();
-        console.log('Update successful:', result);
-        return result;
-      } catch (parseError) {
-        console.error('Error parsing response JSON:', parseError);
-        // If JSON parsing fails but response was ok, consider it successful
-        return { success: true };
-      }
+      const response = await apiRequest("PUT", `/api/notifications/${id}`, formattedData);
+      return response.json();
     },
     onSuccess: (data) => {
       console.log('Mutation onSuccess called with:', data);
