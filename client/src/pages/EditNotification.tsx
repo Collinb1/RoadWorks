@@ -133,7 +133,8 @@ export default function EditNotification() {
       });
 
       if (!response.ok) {
-        throw new Error("Failed to update notification");
+        const errorText = await response.text();
+        throw new Error(`Failed to update notification: ${errorText}`);
       }
 
       return response.json();
@@ -148,6 +149,7 @@ export default function EditNotification() {
       setLocation(`/notifications/${id}`);
     },
     onError: (error) => {
+      console.error('Update error:', error);
       toast({
         title: "Fout",
         description: "Kon melding niet bijwerken: " + error.message,
