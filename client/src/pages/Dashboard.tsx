@@ -360,48 +360,60 @@ export default function Dashboard() {
               </CardContent>
             </Card>
 
-            {/* Feeds & Export */}
+            {/* Bereikbaarheids weblinks */}
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center text-lg font-medium">
-                  <i className="fas fa-share-alt text-purple-500 mr-2"></i>
-                  Feeds & Export
+                  <i className="fas fa-external-link-alt text-blue-500 mr-2"></i>
+                  Bereikbaarheids weblinks
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
                   <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
                     <div className="flex items-center">
-                      <i className="fas fa-mobile-alt text-muted-foreground mr-2"></i>
-                      <span className="text-sm font-medium">iPhone Feed</span>
+                      <i className="fas fa-road text-muted-foreground mr-2"></i>
+                      <span className="text-sm font-medium">Verkeersinformatie</span>
                     </div>
                     <Button
                       variant="secondary"
                       size="sm"
-                      data-testid="button-json-feed"
-                      onClick={() => window.open('/api/feeds/iphone', '_blank')}
+                      data-testid="button-traffic-info"
+                      onClick={() => window.open('https://www.rijkswaterstaat.nl/verkeersinformatie', '_blank')}
                     >
-                      JSON
+                      Open
                     </Button>
                   </div>
 
                   <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
                     <div className="flex items-center">
-                      <i className="fas fa-tv text-muted-foreground mr-2"></i>
-                      <span className="text-sm font-medium">Yodeck Display</span>
+                      <i className="fas fa-map-marked-alt text-muted-foreground mr-2"></i>
+                      <span className="text-sm font-medium">Bereikbaarheidskaart</span>
                     </div>
-                    <Button variant="secondary" size="sm" className="bg-green-100 text-green-800 hover:bg-green-200" data-testid="button-yodeck-feed">
-                      Live
+                    <Button 
+                      variant="secondary" 
+                      size="sm" 
+                      className="bg-green-100 text-green-800 hover:bg-green-200" 
+                      data-testid="button-accessibility-map"
+                      onClick={() => window.open('https://www.bereikbaarheidskaart.nl', '_blank')}
+                    >
+                      Kaart
                     </Button>
                   </div>
 
                   <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
                     <div className="flex items-center">
-                      <i className="fas fa-file-pdf text-muted-foreground mr-2"></i>
-                      <span className="text-sm font-medium">PDF Export</span>
+                      <i className="fas fa-info-circle text-muted-foreground mr-2"></i>
+                      <span className="text-sm font-medium">Wegwerkzaamheden</span>
                     </div>
-                    <Button variant="secondary" size="sm" className="bg-red-100 text-red-800 hover:bg-red-200" data-testid="button-pdf-export-feed">
-                      Export
+                    <Button 
+                      variant="secondary" 
+                      size="sm" 
+                      className="bg-blue-100 text-blue-800 hover:bg-blue-200" 
+                      data-testid="button-roadworks-info"
+                      onClick={() => window.open('https://www.wegwerkzaamheden.nl', '_blank')}
+                    >
+                      Info
                     </Button>
                   </div>
                 </div>
