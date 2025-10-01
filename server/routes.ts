@@ -11,7 +11,7 @@ import aiService from "./aiService";
 import { count, desc } from "drizzle-orm";
 import { eq } from "drizzle-orm"; // Import eq for comparisons
 import { notifications } from "@shared/schema"; // Import notifications table for settings
-import { getDb } from "./db"; // Import getDb for database access
+import { db } from "./db"; // Import db for database access
 
 // Configure multer for file uploads
 const upload = multer({
@@ -62,7 +62,8 @@ const trackPublicPageView = async (req: Request, res: Response, next: Function) 
       path: req.path,
       userAgent: req.get('User-Agent') || null,
       ipAddress: req.ip || req.connection.remoteAddress || null,
-      referer: req.get('Referer') || null
+      referer: req.get('Referer') || null,
+      date: new Date().toISOString().split('T')[0] // YYYY-MM-DD format
     });
 
     console.log(`Analytics: Successfully tracked page view for ${page}`);
@@ -1787,7 +1788,8 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
         path,
         userAgent: req.get('User-Agent') || null,
         ipAddress: req.ip || req.connection.remoteAddress || null,
-        referer: req.get('Referer') || null
+        referer: req.get('Referer') || null,
+        date: new Date().toISOString().split('T')[0] // YYYY-MM-DD format
       });
       res.json({ success: true });
     } catch (error) {
@@ -1825,14 +1827,14 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
   app.get('/api/analytics/debug', requireAuth, async (req: Request, res: Response) => {
     try {
       // Get recent analytics entries
-      const recentEntries = await getDb()
+      const recentEntries = await db
         .select()
         .from(analytics)
         .orderBy(desc(analytics.timestamp))
         .limit(10);
 
       // Get total count
-      const totalCount = await getDb()
+      const totalCount = await db
         .select({ count: count() })
         .from(analytics);
 
@@ -1901,7 +1903,7 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
   app.get('/api/settings/auto-expiration', async (req, res) => {
     try {
       // Check if setting exists in database
-      const existingSetting = await getDb()
+      const existingSetting = await db
         .select()
         .from(notifications)
         .where(eq(notifications.title, '__AUTO_EXPIRATION_SETTING__'))
@@ -1921,17 +1923,18 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
       const { enabled } = req.body;
 
       // Remove any existing setting
-      await getDb().delete(notifications)
+      await db.delete(notifications)
         .where(eq(notifications.title, '__AUTO_EXPIRATION_SETTING__'));
 
       if (!enabled) {
         // Only create a record if we want to disable it (enabled is the default)
-        await getDb().insert(notifications).values({
+        await db.insert(notifications).values({
           title: '__AUTO_EXPIRATION_SETTING__',
           description: 'disabled',
           location: '',
-          startDate: new Date().toISOString(),
-          endDate: new Date().toISOString(),
+          startDate: new Date(),
+          endDate: new Date(),
+          workType: 'setting',
           status: 'voltooid' as const
         });
       }
@@ -1947,7 +1950,7 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
   app.get('/api/settings/weblinks', async (req, res) => {
     try {
       // Check if weblinks setting exists in database
-      const existingSetting = await getDb()
+      const existingSetting = await db
         .select()
         .from(notifications)
         .where(eq(notifications.title, '__WEBLINKS_SETTINGS__'))
@@ -1982,16 +1985,17 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
       }
 
       // Remove any existing setting
-      await getDb().delete(notifications)
+      await db.delete(notifications)
         .where(eq(notifications.title, '__WEBLINKS_SETTINGS__'));
 
       // Save new weblinks
-      await getDb().insert(notifications).values({
+      await db.insert(notifications).values({
         title: '__WEBLINKS_SETTINGS__',
         description: JSON.stringify(weblinks),
         location: '',
-        startDate: new Date().toISOString(),
-        endDate: new Date().toISOString(),
+        startDate: new Date(),
+        endDate: new Date(),
+        workType: 'setting',
         status: 'voltooid' as const
       });
 
