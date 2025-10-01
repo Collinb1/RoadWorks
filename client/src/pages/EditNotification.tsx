@@ -131,11 +131,11 @@ export default function EditNotification() {
         },
         body: JSON.stringify(data),
       });
-      
+
       if (!response.ok) {
         throw new Error("Failed to update notification");
       }
-      
+
       return response.json();
     },
     onSuccess: () => {
@@ -210,7 +210,7 @@ export default function EditNotification() {
     }
   }, [notification, form]);
 
-  
+
 
   // Load existing markers
   useEffect(() => {
