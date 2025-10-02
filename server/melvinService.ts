@@ -135,7 +135,11 @@ class MelvinService {
   }
 
   private async ensureAuthenticated(username: string, password: string, clientId?: string): Promise<void> {
-    if (!this.accessToken || !this.tokenExpiry || this.tokenExpiry < new Date()) {
+    // Add 5 minute safety buffer before expiry to avoid edge-case 401s
+    const bufferMs = 5 * 60 * 1000; // 5 minutes
+    const expiryWithBuffer = this.tokenExpiry ? new Date(this.tokenExpiry.getTime() - bufferMs) : null;
+    
+    if (!this.accessToken || !expiryWithBuffer || expiryWithBuffer < new Date()) {
       console.log('Melvin token expired or missing, re-authenticating...');
       await this.authenticate(username, password, clientId);
     }
@@ -191,6 +195,12 @@ class MelvinService {
     const props = feature.properties;
     const location = props.location || {};
     const period = props.periods && props.periods.length > 0 ? props.periods[0] : null;
+
+    // Skip if no valid period dates
+    if (!period || !period.startDate || !period.endDate) {
+      console.warn(`Skipping Melvin feature ${feature.id}: missing period dates`);
+      return null;
+    }
 
     // Build location string
     let locationStr = '';
