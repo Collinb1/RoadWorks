@@ -1088,7 +1088,7 @@ export default function Settings() {
                   <p className="text-xs text-muted-foreground mt-1">
                     Probeer: ndw, melvin, of vraag je NDW contactpersoon
                   </p>
-                </div></div>
+                </div>
 
                 <Button
                   className="w-full"
