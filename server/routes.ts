@@ -62,7 +62,8 @@ const trackPublicPageView = async (req: Request, res: Response, next: Function) 
       path: req.path,
       userAgent: req.get('User-Agent') || null,
       ipAddress: req.ip || req.connection.remoteAddress || null,
-      referer: req.get('Referer') || null
+      referer: req.get('Referer') || null,
+      date: new Date().toISOString().split('T')[0]
     });
 
     console.log(`Analytics: Successfully tracked page view for ${page}`);
@@ -1787,7 +1788,8 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
         path,
         userAgent: req.get('User-Agent') || null,
         ipAddress: req.ip || req.connection.remoteAddress || null,
-        referer: req.get('Referer') || null
+        referer: req.get('Referer') || null,
+        date: new Date().toISOString().split('T')[0]
       });
       res.json({ success: true });
     } catch (error) {
@@ -1930,8 +1932,9 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
           title: '__AUTO_EXPIRATION_SETTING__',
           description: 'disabled',
           location: '',
-          startDate: new Date().toISOString(),
-          endDate: new Date().toISOString(),
+          workType: 'setting',
+          startDate: new Date(),
+          endDate: new Date(),
           status: 'voltooid' as const
         });
       }
@@ -2000,6 +2003,165 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
     } catch (error) {
       console.error('Error saving weblinks settings:', error);
       res.status(500).json({ error: 'Failed to save weblinks settings' });
+    }
+  });
+
+  // Melvin API integration routes
+  app.get('/api/settings/melvin', async (req, res) => {
+    try {
+      const existingSetting = await db
+        .select()
+        .from(notifications)
+        .where(eq(notifications.title, '__MELVIN_SETTINGS__'))
+        .limit(1);
+
+      let settings = {
+        username: '',
+        clientId: 'melvin',
+        configured: false
+      };
+
+      if (existingSetting.length > 0 && existingSetting[0].description) {
+        try {
+          const saved = JSON.parse(existingSetting[0].description);
+          settings = { ...settings, ...saved };
+        } catch (e) {
+          console.error('Error parsing Melvin settings JSON:', e);
+        }
+      }
+
+      res.json(settings);
+    } catch (error) {
+      console.error('Error fetching Melvin settings:', error);
+      res.status(500).json({ error: 'Failed to fetch Melvin settings' });
+    }
+  });
+
+  app.post('/api/settings/melvin', async (req, res) => {
+    try {
+      const { username, password, clientId } = req.body;
+
+      if (!username || !password) {
+        return res.status(400).json({ error: 'Username and password are required' });
+      }
+
+      // Remove any existing setting
+      await db.delete(notifications)
+        .where(eq(notifications.title, '__MELVIN_SETTINGS__'));
+
+      // Save new settings (password not stored for security)
+      await db.insert(notifications).values({
+        title: '__MELVIN_SETTINGS__',
+        description: JSON.stringify({ 
+          username, 
+          clientId: clientId || 'melvin',
+          configured: true 
+        }),
+        location: '',
+        workType: 'setting',
+        startDate: new Date(),
+        endDate: new Date(),
+        status: 'voltooid' as const
+      });
+
+      res.json({ success: true, configured: true });
+    } catch (error) {
+      console.error('Error saving Melvin settings:', error);
+      res.status(500).json({ error: 'Failed to save Melvin settings' });
+    }
+  });
+
+  app.get('/api/melvin/areas', async (req, res) => {
+    try {
+      const { username, password, clientId } = req.query;
+
+      if (!username || !password) {
+        return res.status(400).json({ error: 'Username and password are required' });
+      }
+
+      const melvinService = (await import('./melvinService')).default;
+      const areas = await melvinService.getAreas(
+        username as string, 
+        password as string, 
+        clientId as string
+      );
+
+      res.json({ areas });
+    } catch (error) {
+      console.error('Error fetching Melvin areas:', error);
+      res.status(500).json({ error: error instanceof Error ? error.message : 'Failed to fetch areas' });
+    }
+  });
+
+  app.post('/api/melvin/import', async (req, res) => {
+    try {
+      const { username, password, clientId, params } = req.body;
+
+      if (!username || !password) {
+        return res.status(400).json({ error: 'Username and password are required' });
+      }
+
+      const melvinService = (await import('./melvinService')).default;
+      
+      // Export data from Melvin
+      const geoJsonData = await melvinService.exportData(
+        params,
+        username,
+        password,
+        clientId
+      );
+
+      // Map Melvin features to notifications
+      const notifications = geoJsonData.features
+        .map(feature => melvinService.mapMelvinToNotification(feature))
+        .filter(n => n !== null);
+
+      // Import notifications into database
+      let imported = 0;
+      let skipped = 0;
+
+      for (const notif of notifications) {
+        if (!notif) continue;
+
+        // Check if already exists by external ID
+        const existing = await storage.getNotifications();
+        const exists = existing.some(n => 
+          n.title === notif.title || 
+          (n.specialNotes && n.specialNotes.includes(notif.externalId || ''))
+        );
+
+        if (exists) {
+          skipped++;
+          continue;
+        }
+
+        // Create notification
+        await storage.createNotification({
+          title: notif.title,
+          description: notif.description,
+          location: notif.location,
+          startDate: notif.startDate,
+          endDate: notif.endDate,
+          workType: notif.workType,
+          status: notif.status,
+          source: 'melvin',
+          specialNotes: notif.specialNotes,
+          latitude: notif.latitude,
+          longitude: notif.longitude
+        });
+
+        imported++;
+      }
+
+      res.json({ 
+        success: true, 
+        imported, 
+        skipped,
+        total: notifications.length 
+      });
+    } catch (error) {
+      console.error('Error importing Melvin data:', error);
+      res.status(500).json({ error: error instanceof Error ? error.message : 'Failed to import data' });
     }
   });
 
