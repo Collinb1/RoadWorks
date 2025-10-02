@@ -1122,7 +1122,6 @@ export default function Settings() {
                         }
                       })
                     })
-                      .then(res => res.json())
                       .then(async res => {
                         const data = await res.json();
                         if (res.ok && data.success) {
