@@ -101,13 +101,15 @@ class MelvinService {
     return MelvinService.instance;
   }
 
-  async authenticate(username: string, password: string, clientId: string = 'melvin'): Promise<string> {
+  async authenticate(username: string, password: string, clientId: string = 'ndw'): Promise<string> {
     try {
       const params = new URLSearchParams();
       params.append('client_id', clientId);
       params.append('username', username);
       params.append('password', password);
       params.append('grant_type', 'password');
+
+      console.log(`Attempting Melvin authentication with client_id: ${clientId}, username: ${username}`);
 
       const response = await fetch(this.AUTH_URL, {
         method: 'POST',
@@ -119,14 +121,25 @@ class MelvinService {
 
       if (!response.ok) {
         const errorText = await response.text();
-        throw new Error(`Authentication failed: ${response.status} ${errorText}`);
+        console.error(`Authentication failed with client_id ${clientId}: ${response.status} ${errorText}`);
+        
+        // Try alternative client IDs if the first one fails
+        if (clientId === 'ndw') {
+          console.log('Trying alternative client_id: melvin');
+          return this.authenticate(username, password, 'melvin');
+        } else if (clientId === 'melvin') {
+          console.log('Trying alternative client_id: ravgooi');
+          return this.authenticate(username, password, 'ravgooi');
+        }
+        
+        throw new Error(`Authentication failed with all client IDs. Last error: ${response.status} ${errorText}`);
       }
 
       const data = await response.json() as MelvinAuthResponse;
       this.accessToken = data.access_token;
       this.tokenExpiry = new Date(Date.now() + (data.expires_in * 1000));
 
-      console.log('Melvin authentication successful, token expires at:', this.tokenExpiry);
+      console.log(`Melvin authentication successful with client_id: ${clientId}, token expires at:`, this.tokenExpiry);
       return this.accessToken;
     } catch (error) {
       console.error('Melvin authentication error:', error);

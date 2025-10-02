@@ -1061,6 +1061,7 @@ export default function Settings() {
                   <Input
                     id="melvin-username"
                     placeholder="Voer je Melvin gebruikersnaam in"
+                    defaultValue="C.barning@ravgooi.nl"
                     data-testid="input-melvin-username"
                   />
                 </div>
@@ -1071,19 +1072,23 @@ export default function Settings() {
                     id="melvin-password"
                     type="password"
                     placeholder="Voer je Melvin wachtwoord in"
+                    defaultValue="kosgen-tykhef-bitV67"
                     data-testid="input-melvin-password"
                   />
                 </div>
 
                 <div>
-                  <Label htmlFor="melvin-client-id">Client ID (optioneel)</Label>
+                  <Label htmlFor="melvin-client-id">Client ID</Label>
                   <Input
                     id="melvin-client-id"
-                    placeholder="melvin (standaard)"
-                    defaultValue="melvin"
+                    placeholder="ndw"
+                    defaultValue="ndw"
                     data-testid="input-melvin-client-id"
                   />
-                </div>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Probeer: ndw, melvin, of vraag je NDW contactpersoon
+                  </p>
+                </div></div>
 
                 <Button
                   className="w-full"
