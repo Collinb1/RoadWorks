@@ -376,13 +376,14 @@ export default function Settings() {
       </div>
 
       <Tabs defaultValue="feeds" className="w-full">
-        <TabsList className="grid w-full grid-cols-7">
+        <TabsList className="grid w-full grid-cols-8">
           <TabsTrigger value="feeds">API Feeds</TabsTrigger>
           <TabsTrigger value="calendar">Calendar</TabsTrigger>
           <TabsTrigger value="ai">AI Prompts</TabsTrigger>
           <TabsTrigger value="analytics">Analytics</TabsTrigger>
           <TabsTrigger value="email">Email</TabsTrigger>
           <TabsTrigger value="weblinks">Weblinks</TabsTrigger>
+          <TabsTrigger value="melvin">Melvin</TabsTrigger>
           <TabsTrigger value="system">Systeem</TabsTrigger>
         </TabsList>
 
@@ -1020,6 +1021,139 @@ export default function Settings() {
                       <li>Alle velden zijn verplicht voor elke weblink</li>
                       <li>De preview toont hoe de weblink eruit zal zien in het dashboard</li>
                       <li>Links openen in een nieuw tabblad wanneer gebruikers erop klikken</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="melvin">
+          <Card className="mt-6">
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <i className="fas fa-road text-orange-500 mr-2"></i>
+                Melvin NDW Integratie
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                <div className="flex items-start space-x-2">
+                  <i className="fas fa-info-circle text-blue-500 mt-0.5"></i>
+                  <div className="text-sm text-blue-900">
+                    <p className="font-medium mb-1">Over Melvin</p>
+                    <p>
+                      Melvin is het NDW (Nationale Databank Wegverkeersgegevens) systeem voor wegwerkzaamheden in Nederland. 
+                      Met deze integratie kun je automatisch wegwerkzaamheden importeren vanuit Melvin in je Wegbeheer app.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <Label htmlFor="melvin-username">Melvin Gebruikersnaam</Label>
+                  <Input
+                    id="melvin-username"
+                    placeholder="Voer je Melvin gebruikersnaam in"
+                    data-testid="input-melvin-username"
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="melvin-password">Melvin Wachtwoord</Label>
+                  <Input
+                    id="melvin-password"
+                    type="password"
+                    placeholder="Voer je Melvin wachtwoord in"
+                    data-testid="input-melvin-password"
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="melvin-client-id">Client ID (optioneel)</Label>
+                  <Input
+                    id="melvin-client-id"
+                    placeholder="melvin (standaard)"
+                    defaultValue="melvin"
+                    data-testid="input-melvin-client-id"
+                  />
+                </div>
+
+                <Button
+                  className="w-full"
+                  data-testid="button-import-melvin"
+                  onClick={() => {
+                    const username = (document.getElementById('melvin-username') as HTMLInputElement)?.value;
+                    const password = (document.getElementById('melvin-password') as HTMLInputElement)?.value;
+                    const clientId = (document.getElementById('melvin-client-id') as HTMLInputElement)?.value || 'melvin';
+
+                    if (!username || !password) {
+                      toast({
+                        title: "Validatiefout",
+                        description: "Gebruikersnaam en wachtwoord zijn verplicht",
+                        variant: "destructive",
+                      });
+                      return;
+                    }
+
+                    // Import Melvin data
+                    fetch('/api/melvin/import', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({
+                        username,
+                        password,
+                        clientId,
+                        params: {
+                          startPeriod: new Date().toISOString(),
+                          statuses: ['START', 'INITIAL', 'FINAL'],
+                          published: false
+                        }
+                      })
+                    })
+                      .then(res => res.json())
+                      .then(data => {
+                        if (data.success) {
+                          toast({
+                            title: "Import Succesvol",
+                            description: `${data.imported} meldingen geïmporteerd, ${data.skipped} overgeslagen`,
+                          });
+                          queryClient.invalidateQueries({ queryKey: ['/api/notifications'] });
+                        } else {
+                          toast({
+                            title: "Import Mislukt",
+                            description: data.error || "Er ging iets mis",
+                            variant: "destructive",
+                          });
+                        }
+                      })
+                      .catch(error => {
+                        toast({
+                          title: "Import Mislukt",
+                          description: error.message || "Er ging iets mis",
+                          variant: "destructive",
+                        });
+                      });
+                  }}
+                >
+                  <i className="fas fa-download mr-2"></i>
+                  Importeer Meldingen vanuit Melvin
+                </Button>
+              </div>
+
+              <div className="p-4 bg-muted/50 rounded-lg">
+                <div className="flex items-start space-x-2">
+                  <i className="fas fa-lightbulb text-yellow-500 mt-0.5"></i>
+                  <div className="text-sm text-muted-foreground">
+                    <p className="font-medium mb-1">Tips:</p>
+                    <ul className="list-disc list-inside space-y-1">
+                      <li>Je Melvin inloggegevens worden niet opgeslagen</li>
+                      <li>De import haalt alleen actieve en geplande meldingen op</li>
+                      <li>Dubbele meldingen worden automatisch overgeslagen</li>
+                      <li>Geïmporteerde meldingen krijgen de bron "melvin"</li>
+                      <li>Coordinaten en locatie-informatie worden automatisch overgenomen</li>
                     </ul>
                   </div>
                 </div>
