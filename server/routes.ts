@@ -2098,18 +2098,33 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
       const { username, password, clientId, params } = req.body;
 
       if (!username || !password) {
-        return res.status(400).json({ error: 'Username and password are required' });
+        return res.status(400).json({ error: 'Gebruikersnaam en wachtwoord zijn vereist' });
       }
+
+      console.log(`Melvin import started with username: ${username}, clientId: ${clientId || 'melvin'}`);
 
       const melvinService = (await import('./melvinService')).default;
       
-      // Export data from Melvin
-      const geoJsonData = await melvinService.exportData(
-        params,
-        username,
-        password,
-        clientId
-      );
+      // Export data from Melvin with proper error handling
+      let geoJsonData;
+      try {
+        geoJsonData = await melvinService.exportData(
+          params,
+          username,
+          password,
+          clientId || 'melvin'
+        );
+      } catch (authError) {
+        console.error('Melvin authentication/export error:', authError);
+        const errorMsg = authError instanceof Error ? authError.message : String(authError);
+        
+        if (errorMsg.includes('401') || errorMsg.includes('Authentication failed')) {
+          return res.status(401).json({ 
+            error: 'Melvin authenticatie mislukt. Controleer je gebruikersnaam, wachtwoord en Client ID.' 
+          });
+        }
+        throw authError;
+      }
 
       // Map Melvin features to notifications
       const notifications = geoJsonData.features

@@ -1042,10 +1042,14 @@ export default function Settings() {
                 <div className="flex items-start space-x-2">
                   <i className="fas fa-info-circle text-blue-500 mt-0.5"></i>
                   <div className="text-sm text-blue-900">
-                    <p className="font-medium mb-1">Over Melvin</p>
-                    <p>
+                    <p className="font-medium mb-1">Over Melvin NDW</p>
+                    <p className="mb-2">
                       Melvin is het NDW (Nationale Databank Wegverkeersgegevens) systeem voor wegwerkzaamheden in Nederland. 
                       Met deze integratie kun je automatisch wegwerkzaamheden importeren vanuit Melvin in je Wegbeheer app.
+                    </p>
+                    <p className="font-medium text-red-700">
+                      <i className="fas fa-exclamation-triangle mr-1"></i>
+                      Let op: Je hebt een geldig Melvin account nodig van NDW om deze functie te gebruiken.
                     </p>
                   </div>
                 </div>
@@ -1130,9 +1134,18 @@ export default function Settings() {
                         }
                       })
                       .catch(error => {
+                        console.error('Melvin import error:', error);
+                        let errorMessage = "Er ging iets mis bij het importeren";
+                        
+                        if (error.message?.includes('401') || error.message?.includes('Authentication')) {
+                          errorMessage = "Authenticatie mislukt. Controleer je Melvin gebruikersnaam en wachtwoord.";
+                        } else if (error.message) {
+                          errorMessage = error.message;
+                        }
+                        
                         toast({
                           title: "Import Mislukt",
-                          description: error.message || "Er ging iets mis",
+                          description: errorMessage,
                           variant: "destructive",
                         });
                       });
