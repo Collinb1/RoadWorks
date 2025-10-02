@@ -121,25 +121,37 @@ class MelvinService {
 
       if (!response.ok) {
         const errorText = await response.text();
-        console.error(`Authentication failed with client_id ${clientId}: ${response.status} ${errorText}`);
+        let errorJson;
+        try {
+          errorJson = JSON.parse(errorText);
+        } catch {
+          errorJson = { error: errorText };
+        }
         
-        // Try alternative client IDs if the first one fails
-        if (clientId === 'ndw') {
-          console.log('Trying alternative client_id: melvin');
+        console.error(`Melvin Auth Failed [${response.status}] with client_id "${clientId}":`, errorJson);
+        
+        // Only try alternatives on the first attempt (when recursion depth is 1)
+        const isFirstAttempt = clientId === 'ndw' || (clientId !== 'melvin' && clientId !== 'ravgooi');
+        
+        if (isFirstAttempt && clientId === 'ndw') {
+          console.log('→ Retrying with client_id: melvin');
           return this.authenticate(username, password, 'melvin');
-        } else if (clientId === 'melvin') {
-          console.log('Trying alternative client_id: ravgooi');
+        } else if (isFirstAttempt && clientId === 'melvin') {
+          console.log('→ Retrying with client_id: ravgooi');
           return this.authenticate(username, password, 'ravgooi');
         }
         
-        throw new Error(`Authentication failed with all client IDs. Last error: ${response.status} ${errorText}`);
+        const errorMsg = errorJson.error_description || errorJson.error || errorText;
+        throw new Error(`Melvin authenticatie mislukt: ${errorMsg}`);
       }
 
       const data = await response.json() as MelvinAuthResponse;
       this.accessToken = data.access_token;
       this.tokenExpiry = new Date(Date.now() + (data.expires_in * 1000));
 
-      console.log(`Melvin authentication successful with client_id: ${clientId}, token expires at:`, this.tokenExpiry);
+      const expiresInMinutes = Math.floor(data.expires_in / 60);
+      console.log(`✓ Melvin auth succesvol met client_id "${clientId}"`);
+      console.log(`  Token geldig voor ${expiresInMinutes} minuten (tot ${this.tokenExpiry.toLocaleTimeString('nl-NL')})`);
       return this.accessToken;
     } catch (error) {
       console.error('Melvin authentication error:', error);
@@ -194,7 +206,16 @@ class MelvinService {
 
     if (!response.ok) {
       const errorText = await response.text();
-      throw new Error(`Failed to export data: ${response.status} ${errorText}`);
+      let errorJson;
+      try {
+        errorJson = JSON.parse(errorText);
+      } catch {
+        errorJson = { error: errorText };
+      }
+      
+      console.error(`Melvin Export Failed [${response.status}]:`, errorJson);
+      const errorMsg = errorJson.error_description || errorJson.message || errorText;
+      throw new Error(`Melvin export mislukt: ${errorMsg}`);
     }
 
     return await response.json() as MelvinGeoJSONResponse;

@@ -1123,19 +1123,22 @@ export default function Settings() {
                       })
                     })
                       .then(res => res.json())
-                      .then(data => {
-                        if (data.success) {
+                      .then(async res => {
+                        const data = await res.json();
+                        if (res.ok && data.success) {
                           toast({
-                            title: "Import Succesvol",
+                            title: "✓ Import Succesvol",
                             description: `${data.imported} meldingen geïmporteerd, ${data.skipped} overgeslagen`,
                           });
                           queryClient.invalidateQueries({ queryKey: ['/api/notifications'] });
                         } else {
+                          const errorMsg = data.error || "Er ging iets mis bij het importeren";
                           toast({
                             title: "Import Mislukt",
-                            description: data.error || "Er ging iets mis",
+                            description: errorMsg,
                             variant: "destructive",
                           });
+                          console.error('Melvin import error:', data);
                         }
                       })
                       .catch(error => {
