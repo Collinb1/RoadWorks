@@ -2198,11 +2198,12 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
         console.log(`✓ Importing feature ${feature.id} from RAV Gooi en Vechtstreek - ${locationStr}`);
 
         // Save to pending imports
-        await storage.saveMelvinImport({
+        await storage.createMelvinImport({
           externalId: mappedNotification.externalId,
           rawData: feature,
-          mappedData: mappedNotification,
+          notificationDraft: mappedNotification,
           status: 'pending',
+          isPending: true,
         });
         imported++;
       }

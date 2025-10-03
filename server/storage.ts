@@ -98,6 +98,7 @@ export interface IStorage {
 
   // Melvin Import operations
   createMelvinImport(melvinImport: InsertMelvinImport): Promise<MelvinImport>;
+  findMelvinImportByExternalId(externalId: string): Promise<MelvinImport | undefined>;
   getPendingMelvinImports(): Promise<MelvinImport[]>;
   approveMelvinImport(id: string, userId: string): Promise<{ melvinImport: MelvinImport; notification: Notification }>;
   rejectMelvinImport(id: string, userId: string): Promise<MelvinImport>;
@@ -792,6 +793,13 @@ export class DatabaseStorage implements IStorage {
       id,
     }).returning();
     return melvinImportResult;
+  }
+
+  async findMelvinImportByExternalId(externalId: string): Promise<MelvinImport | undefined> {
+    const [existing] = await db.select().from(melvinImports)
+      .where(eq(melvinImports.externalId, externalId))
+      .limit(1);
+    return existing;
   }
 
   async getPendingMelvinImports(): Promise<MelvinImport[]> {
