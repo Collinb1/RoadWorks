@@ -2104,7 +2104,7 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
       console.log(`Melvin import started with username: ${username}, clientId: ${clientId || 'melvin-frontend-prod'}`);
 
       const melvinService = (await import('./melvinService')).default;
-      
+
       // Export data from Melvin with proper error handling
       let geoJsonData;
       try {
@@ -2117,13 +2117,13 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
       } catch (authError) {
         console.error('Melvin authentication/export error:', authError);
         const errorMsg = authError instanceof Error ? authError.message : String(authError);
-        
+
         if (errorMsg.includes('401') || errorMsg.includes('Authentication failed')) {
           return res.status(401).json({ 
             error: 'Melvin authenticatie mislukt. Controleer je gebruikersnaam, wachtwoord en Client ID.' 
           });
         }
-        
+
         if (errorMsg.includes('5000') || errorMsg.includes('limit')) {
           return res.status(400).json({ 
             error: 'Te veel resultaten (5000+ limit). Probeer met een kortere periode (bijv. 7 dagen).' 
@@ -2136,7 +2136,7 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
           try {
             const today = new Date();
             const sevenDaysFromNow = new Date(today.getTime() + (7 * 24 * 60 * 60 * 1000));
-            
+
             const simplifiedParams = {
               startPeriod: today.toISOString(),
               endPeriod: sevenDaysFromNow.toISOString(),
@@ -2161,61 +2161,56 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
         }
       }
 
-      // Create pending imports for manual review (only for Gooi en Vechtstreek with no emergency access)
+      console.log(`✓ Melvin export successful, processing ${geoJsonData.features.length} features...`);
+
       let imported = 0;
       let skipped = 0;
 
       for (const feature of geoJsonData.features) {
-        if (feature.properties.type !== 'SITUATION') {
+        const mappedNotification = melvinService.mapMelvinToNotification(feature);
+
+        if (!mappedNotification) {
           skipped++;
           continue;
         }
 
-        // Check if this feature requires approval (Gooi en Vechtstreek + no emergency access)
+        // BELANGRIJKE EXTRA CHECK: Alleen meldingen van RAV Gooi en Vechtstreek (area 39)
+        // Controleer op roadAuthority ID
+        const roadAuthorityId = feature.properties?.roadAuthority?.id;
+        const isGooiVechtstreek = roadAuthorityId === 39;
+
+        if (!isGooiVechtstreek) {
+          console.log(`⊘ Skipping feature ${feature.id}: not from RAV Gooi en Vechtstreek (roadAuthority: ${roadAuthorityId})`);
+          skipped++;
+          continue;
+        }
+
+        // Check if this notification requires approval (location-based check)
         const requiresApproval = melvinService.shouldRequireApproval(feature);
-        
+
         if (!requiresApproval) {
+          console.log(`⊘ Skipping feature ${feature.id}: not in Gooi en Vechtstreek region (location check)`);
           skipped++;
           continue;
         }
 
-        const externalId = feature.properties.situationId || feature.id;
-
-        // Check if already imported (pending, approved or existing notification)
-        const existingPending = await storage.getPendingMelvinImports();
-        const alreadyPending = existingPending.some(i => i.externalId === externalId);
-        
-        if (alreadyPending) {
+        // Check if already imported (by externalId)
+        const existing = await storage.findMelvinImportByExternalId(mappedNotification.externalId);
+        if (existing) {
+          console.log(`⊘ Skipping feature ${feature.id}: already imported`);
           skipped++;
           continue;
         }
 
-        const existingNotifications = await storage.getNotifications();
-        const alreadyExists = existingNotifications.some(n => 
-          n.specialNotes?.includes(externalId)
-        );
+        console.log(`✓ Importing feature ${feature.id} from RAV Gooi en Vechtstreek`);
 
-        if (alreadyExists) {
-          skipped++;
-          continue;
-        }
-
-        // Map to notification draft
-        const notificationDraft = melvinService.mapMelvinToNotification(feature);
-        if (!notificationDraft) {
-          skipped++;
-          continue;
-        }
-
-        // Create pending import with notification draft
-        await storage.createMelvinImport({
-          externalId,
+        // Save to pending imports
+        await storage.saveMelvinImport({
+          externalId: mappedNotification.externalId,
           rawData: feature,
-          notificationDraft: notificationDraft as any,
-          isPending: true,
-          status: 'pending'
+          mappedData: mappedNotification,
+          status: 'pending',
         });
-
         imported++;
       }
 
