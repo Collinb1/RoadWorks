@@ -2161,12 +2161,23 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
         }
       }
 
-      // Create pending imports for manual review
+      // Create pending imports for manual review (only for Gooi en Vechtstreek with no emergency access)
       let imported = 0;
       let skipped = 0;
 
       for (const feature of geoJsonData.features) {
-        if (feature.properties.type !== 'SITUATION') continue;
+        if (feature.properties.type !== 'SITUATION') {
+          skipped++;
+          continue;
+        }
+
+        // Check if this feature requires approval (Gooi en Vechtstreek + no emergency access)
+        const requiresApproval = melvinService.shouldRequireApproval(feature);
+        
+        if (!requiresApproval) {
+          skipped++;
+          continue;
+        }
 
         const externalId = feature.properties.situationId || feature.id;
 
@@ -2189,10 +2200,19 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
           continue;
         }
 
-        // Create pending import
+        // Map to notification draft
+        const notificationDraft = melvinService.mapMelvinToNotification(feature);
+        if (!notificationDraft) {
+          skipped++;
+          continue;
+        }
+
+        // Create pending import with notification draft
         await storage.createMelvinImport({
           externalId,
           rawData: feature,
+          notificationDraft: notificationDraft as any,
+          isPending: true,
           status: 'pending'
         });
 
@@ -2226,29 +2246,53 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
   app.post('/api/melvin/:id/approve', async (req: Request, res: Response) => {
     try {
       const { id } = req.params;
-      const { notificationData } = req.body;
+      const userId = req.user?.id || 'system';
 
-      await storage.approveMelvinImport(id);
-
-      // Create the notification
-      const newNotification = await storage.createNotification(notificationData);
-
-      res.json({ success: true, notification: newNotification });
+      const result = await storage.approveMelvinImport(id, userId);
+      res.json({ success: true, notification: result.notification });
     } catch (error) {
       console.error('Error approving Melvin import:', error);
       res.status(500).json({ message: 'Failed to approve Melvin import' });
     }
   });
 
-  // Reject Melvin import
+  // Reject/Delete Melvin import
   app.post('/api/melvin/:id/reject', async (req: Request, res: Response) => {
     try {
       const { id } = req.params;
-      await storage.rejectMelvinImport(id);
+      const userId = req.user?.id || 'system';
+      await storage.rejectMelvinImport(id, userId);
       res.json({ success: true });
     } catch (error) {
       console.error('Error rejecting Melvin import:', error);
       res.status(500).json({ message: 'Failed to reject Melvin import' });
+    }
+  });
+
+  // Approve all pending Melvin imports
+  app.post('/api/melvin/approve-all', async (req: Request, res: Response) => {
+    try {
+      const userId = req.user?.id || 'system';
+      const result = await storage.approveAllPendingMelvinImports(userId);
+      res.json({ 
+        success: true, 
+        approvedCount: result.approvedCount,
+        notifications: result.notifications
+      });
+    } catch (error) {
+      console.error('Error approving all Melvin imports:', error);
+      res.status(500).json({ message: 'Failed to approve all Melvin imports' });
+    }
+  });
+
+  // Delete all pending Melvin imports
+  app.post('/api/melvin/delete-all', async (req: Request, res: Response) => {
+    try {
+      const result = await storage.deleteAllPendingMelvinImports();
+      res.json({ success: true, deletedCount: result.deletedCount });
+    } catch (error) {
+      console.error('Error deleting all Melvin imports:', error);
+      res.status(500).json({ message: 'Failed to delete all Melvin imports' });
     }
   });
 
