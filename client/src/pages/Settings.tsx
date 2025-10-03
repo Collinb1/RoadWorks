@@ -1108,6 +1108,7 @@ export default function Settings() {
                     }
 
                     // Import Melvin data for Gooi en Vechtstreek region - next month
+                    // Filter: alleen werkzaamheden waarbij hulpdiensten geen doorgang hebben
                     const today = new Date();
                     const thirtyDaysFromNow = new Date(today.getTime() + (30 * 24 * 60 * 60 * 1000));
                     
@@ -1123,7 +1124,9 @@ export default function Settings() {
                           endPeriod: thirtyDaysFromNow.toISOString(),
                           areaIds: [39], // RAV Gooi en Vechtstreek
                           published: true,
-                          includeDetours: false
+                          includeDetours: false,
+                          activityTypes: ['ROAD_WORKS'],
+                          restrictionTypes: ['NO_THROUGH_TRAFFIC'] // Alleen situaties zonder doorgang
                         }
                       })
                     })

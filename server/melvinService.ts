@@ -236,6 +236,18 @@ class MelvinService {
       return null;
     }
 
+    // Filter: alleen situaties waarbij hulpdiensten GEEN doorgang hebben
+    // Check impact description voor indicaties van volledige afsluiting
+    const impactDesc = (props.impactDescription || '').toLowerCase();
+    const hasEmergencyAccess = impactDesc.includes('hulpdiensten') && 
+                                (impactDesc.includes('doorgang') || impactDesc.includes('toegang'));
+    
+    // Skip als hulpdiensten WEL doorgang hebben
+    if (hasEmergencyAccess && !impactDesc.includes('geen')) {
+      console.warn(`Skipping Melvin feature ${feature.id}: hulpdiensten hebben doorgang`);
+      return null;
+    }
+
     // Build location string
     let locationStr = '';
     if (location.road) locationStr += location.road;
@@ -251,6 +263,13 @@ class MelvinService {
     if (props.impactDescription) {
       description += (description ? '\n' : '') + `Impact: ${props.impactDescription}`;
     }
+    
+    // Add emergency services access note
+    const emergencyAccess = impactDesc.includes('hulpdiensten') && 
+                           impactDesc.includes('geen') ? 
+                           'Hulpdiensten hebben GEEN doorgang' : 
+                           'Volledige afsluiting - hulpdiensten hebben GEEN doorgang';
+    description += (description ? '\n\n' : '') + `⚠️ ${emergencyAccess}`;
 
     // Map work type
     const workTypeMap: { [key: string]: string } = {
@@ -289,6 +308,7 @@ class MelvinService {
       status,
       source: 'melvin',
       specialNotes: props.roadAuthority ? `Wegbeheerder: ${props.roadAuthority.name}` : '',
+      emergencyServicesAccess: emergencyAccess,
       latitude: latitude?.toString(),
       longitude: longitude?.toString(),
       externalId: props.situationId || feature.id,
