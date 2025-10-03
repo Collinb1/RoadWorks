@@ -222,40 +222,45 @@ class MelvinService {
   }
 
   // Check if a Melvin feature meets criteria for pending review
-  // Voor nu: ALLE meldingen uit Gooi en Vechtstreek gaan naar de wachtlijst
+  // Voor nu: ALLE meldingen uit de RAV Gooi en Vechtstreek regio gaan naar de wachtlijst
   shouldRequireApproval(feature: MelvinFeature): boolean {
     const props = feature.properties;
     const location = props.location || {};
     
-    // Check: Is dit in Regio Gooi en Vechtstreek?
-    const gooiVechtstreekRegions = [
-      'gooi',
-      'vechtstreek',
-      'huizen',
-      'blaricum',
-      'laren',
+    // Check: Is dit in de RAV Gooi en Vechtstreek regio?
+    const ravGooiVechtstreekRegions = [
+      // Gemeente Hilversum
       'hilversum',
-      'wijdemeren',
-      'weesp',
+      // Gemeente Gooise Meren
       'bussum',
       'naarden',
       'muiden',
-      'loosdrecht',
-      'nederhorst den berg',
+      'muiderberg',
+      // Gemeente Laren
+      'laren',
+      // Gemeente Blaricum
+      'blaricum',
+      // Gemeente Huizen
+      'huizen',
+      // Gemeente Wijdemeren
+      'ankeveen',
+      's-graveland',
       'kortenhoef',
-      'ankeveen'
+      'nederhorst den berg',
+      'loosdrecht',
+      'nieuw-loosdrecht'
     ];
     
     const city = (location.city || '').toLowerCase();
     const district = (location.district || '').toLowerCase();
     const road = (location.road || '').toLowerCase();
     
-    const isGooiVechtstreekRegion = gooiVechtstreekRegions.some(region => 
+    const isInRavRegion = ravGooiVechtstreekRegions.some(region => 
       city.includes(region) || district.includes(region) || road.includes(region)
     );
     
-    // Alle meldingen uit Gooi en Vechtstreek gaan naar de wachtlijst
-    return isGooiVechtstreekRegion;
+    // Alle meldingen uit RAV Gooi en Vechtstreek regio gaan naar de wachtlijst
+    return isInRavRegion;
   }
 
   mapMelvinToNotification(feature: MelvinFeature) {

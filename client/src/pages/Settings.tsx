@@ -1183,7 +1183,7 @@ export default function Settings() {
                       <li>Dubbele meldingen worden automatisch overgeslagen</li>
                       <li>Geïmporteerde meldingen krijgen de bron "melvin"</li>
                       <li>Coordinaten en locatie-informatie worden automatisch overgenomen</li>
-                      <li>Alle meldingen uit Gooi en Vechtstreek gaan naar de wachtlijst voor review</li>
+                      <li>Alleen meldingen uit de RAV Gooi en Vechtstreek gemeenten (Hilversum, Gooise Meren, Laren, Blaricum, Huizen, Wijdemeren) gaan naar de wachtlijst</li>
                     </ul>
                   </div>
                 </div>
