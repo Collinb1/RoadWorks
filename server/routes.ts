@@ -2140,7 +2140,7 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
             const simplifiedParams = {
               startPeriod: today.toISOString(),
               endPeriod: sevenDaysFromNow.toISOString(),
-              areaIds: params.areaIds || [39],
+              areaIds: [39],
               published: true
             };
 
@@ -2174,13 +2174,25 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
           continue;
         }
 
-        // BELANGRIJKE CHECK: Alleen meldingen van RAV Gooi en Vechtstreek (area 39)
-        // Controleer op roadAuthority ID
-        const roadAuthorityId = feature.properties?.roadAuthority?.id;
-        const isGooiVechtstreek = roadAuthorityId === 39;
+        // BELANGRIJKE CHECK: Alleen meldingen uit RAV Gooi en Vechtstreek gemeenten
+        const location = feature.properties?.location || {};
+        const city = (location.city || '').toLowerCase();
+        const district = (location.district || '').toLowerCase();
+        const road = (location.road || '').toLowerCase();
 
-        if (!isGooiVechtstreek) {
-          console.log(`⊘ Skipping feature ${feature.id}: not from RAV Gooi en Vechtstreek (roadAuthority: ${roadAuthorityId})`);
+        const ravGooiVechtstreekRegions = [
+          'hilversum', 'bussum', 'naarden', 'muiden', 'muiderberg',
+          'laren', 'blaricum', 'huizen', 'ankeveen', 's-graveland',
+          'kortenhoef', 'nederhorst den berg', 'loosdrecht', 'nieuw-loosdrecht'
+        ];
+
+        const isInRavRegion = ravGooiVechtstreekRegions.some(region => 
+          city.includes(region) || district.includes(region)
+        );
+
+        if (!isInRavRegion) {
+          const roadAuthorityId = feature.properties?.roadAuthority?.id;
+          console.log(`⊘ Skipping feature ${feature.id}: not from RAV Gooi en Vechtstreek region (location: ${city || district || 'unknown'}, roadAuthority: ${roadAuthorityId})`);
           skipped++;
           continue;
         }
@@ -2193,7 +2205,6 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
           continue;
         }
 
-        const location = feature.properties?.location;
         const locationStr = `${location?.road || ''} ${location?.city || ''} ${location?.district || ''}`.trim();
         console.log(`✓ Importing feature ${feature.id} from RAV Gooi en Vechtstreek - ${locationStr}`);
 

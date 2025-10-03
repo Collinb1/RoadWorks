@@ -1183,7 +1183,8 @@ export default function Settings() {
                       <li>Dubbele meldingen worden automatisch overgeslagen</li>
                       <li>Geïmporteerde meldingen krijgen de bron "melvin"</li>
                       <li>Coordinaten en locatie-informatie worden automatisch overgenomen</li>
-                      <li>Alleen meldingen uit de RAV Gooi en Vechtstreek gemeenten (Hilversum, Gooise Meren, Laren, Blaricum, Huizen, Wijdemeren) gaan naar de wachtlijst</li>
+                      <li>Alleen meldingen met plaatsnamen uit Gooi en Vechtstreek (Hilversum, Bussum, Naarden, Muiden, Laren, Blaricum, Huizen, Ankeveen, Kortenhoef, Loosdrecht, etc.) worden geïmporteerd</li>
+                      <li>Meldingen worden gefilterd op basis van de locatie (city/district veld) in plaats van wegbeheerder</li>
                     </ul>
                   </div>
                 </div>
