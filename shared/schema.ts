@@ -93,6 +93,8 @@ export const melvinImports = pgTable('melvin_imports', {
   id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
   externalId: varchar("external_id", { length: 100 }).notNull(),
   rawData: jsonb("raw_data"),
+  notificationDraft: jsonb("notification_draft"), // Draft notification data for approval
+  isPending: boolean("is_pending").default(true).notNull(), // True if awaiting approval
   status: varchar("status", { length: 50 }).default('pending'), // pending, approved, rejected
   notificationId: uuid("notification_id").references(() => notifications.id),
   reviewedById: varchar("reviewed_by_id").references(() => users.id),
