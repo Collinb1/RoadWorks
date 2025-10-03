@@ -221,6 +221,67 @@ class MelvinService {
     return await response.json() as MelvinGeoJSONResponse;
   }
 
+  // Check if a Melvin feature meets criteria for pending review
+  shouldRequireApproval(feature: MelvinFeature): boolean {
+    const props = feature.properties;
+    const location = props.location || {};
+    
+    // Check 1: Regio Gooi en Vechtstreek
+    const gooiVechtstreekRegions = [
+      'gooi',
+      'vechtstreek',
+      'huizen',
+      'blaricum',
+      'laren',
+      'hilversum',
+      'wijdemeren',
+      'weesp',
+      'bussum',
+      'naarden',
+      'muiden',
+      'loosdrecht',
+      'nederhorst den berg',
+      'kortenhoef',
+      'ankeveen'
+    ];
+    
+    const city = (location.city || '').toLowerCase();
+    const district = (location.district || '').toLowerCase();
+    const road = (location.road || '').toLowerCase();
+    
+    const isGooiVechtstreekRegion = gooiVechtstreekRegions.some(region => 
+      city.includes(region) || district.includes(region) || road.includes(region)
+    );
+    
+    if (!isGooiVechtstreekRegion) {
+      return false; // Not in Gooi en Vechtstreek, skip
+    }
+    
+    // Check 2: Hulpdiensten hebben GEEN toegang
+    const impactDesc = (props.impactDescription || '').toLowerCase();
+    const addition = (props.addition || '').toLowerCase();
+    const comment = (location.comment || '').toLowerCase();
+    
+    const combinedText = `${impactDesc} ${addition} ${comment}`;
+    
+    // Zoek naar indicaties dat hulpdiensten geen toegang hebben
+    const noEmergencyAccessIndicators = [
+      'hulpdiensten geen',
+      'geen doorgang hulpdiensten',
+      'geen toegang hulpdiensten',
+      'volledige afsluiting',
+      'volledig afgesloten',
+      'volledig gesloten',
+      'totale afsluiting'
+    ];
+    
+    const hasNoEmergencyAccess = noEmergencyAccessIndicators.some(indicator => 
+      combinedText.includes(indicator)
+    );
+    
+    return hasNoEmergencyAccess;
+  }
+
   mapMelvinToNotification(feature: MelvinFeature) {
     if (feature.properties.type !== 'SITUATION') {
       return null; // Skip non-situation features (detours, restrictions, etc.)
@@ -233,18 +294,6 @@ class MelvinService {
     // Skip if no valid period dates
     if (!period || !period.startDate || !period.endDate) {
       console.warn(`Skipping Melvin feature ${feature.id}: missing period dates`);
-      return null;
-    }
-
-    // Filter: alleen situaties waarbij hulpdiensten GEEN doorgang hebben
-    // Check impact description voor indicaties van volledige afsluiting
-    const impactDesc = (props.impactDescription || '').toLowerCase();
-    const hasEmergencyAccess = impactDesc.includes('hulpdiensten') && 
-                                (impactDesc.includes('doorgang') || impactDesc.includes('toegang'));
-    
-    // Skip als hulpdiensten WEL doorgang hebben
-    if (hasEmergencyAccess && !impactDesc.includes('geen')) {
-      console.warn(`Skipping Melvin feature ${feature.id}: hulpdiensten hebben doorgang`);
       return null;
     }
 
@@ -264,12 +313,17 @@ class MelvinService {
       description += (description ? '\n' : '') + `Impact: ${props.impactDescription}`;
     }
     
-    // Add emergency services access note
-    const emergencyAccess = impactDesc.includes('hulpdiensten') && 
-                           impactDesc.includes('geen') ? 
-                           'Hulpdiensten hebben GEEN doorgang' : 
-                           'Volledige afsluiting - hulpdiensten hebben GEEN doorgang';
-    description += (description ? '\n\n' : '') + `⚠️ ${emergencyAccess}`;
+    // Add emergency services access note if feature requires approval
+    const requiresApproval = this.shouldRequireApproval(feature);
+    let emergencyAccess = '';
+    if (requiresApproval) {
+      const impactDesc = (props.impactDescription || '').toLowerCase();
+      emergencyAccess = impactDesc.includes('hulpdiensten') && 
+                        impactDesc.includes('geen') ? 
+                        'Hulpdiensten hebben GEEN doorgang' : 
+                        'Volledige afsluiting - hulpdiensten hebben GEEN doorgang';
+      description += (description ? '\n\n' : '') + `⚠️ ${emergencyAccess}`;
+    }
 
     // Map work type
     const workTypeMap: { [key: string]: string } = {
