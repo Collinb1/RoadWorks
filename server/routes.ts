@@ -2101,7 +2101,7 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
         return res.status(400).json({ error: 'Gebruikersnaam en wachtwoord zijn vereist' });
       }
 
-      console.log(`Melvin import started with username: ${username}, clientId: ${clientId || 'melvin'}`);
+      console.log(`Melvin import started with username: ${username}, clientId: ${clientId || 'melvin-frontend-prod'}`);
 
       const melvinService = (await import('./melvinService')).default;
       
@@ -2112,7 +2112,7 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
           params,
           username,
           password,
-          clientId || 'melvin'
+          clientId || 'melvin-frontend-prod'
         );
       } catch (authError) {
         console.error('Melvin authentication/export error:', authError);
@@ -2126,10 +2126,39 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
         
         if (errorMsg.includes('5000') || errorMsg.includes('limit')) {
           return res.status(400).json({ 
-            error: 'Te veel resultaten (5000+ limit). De filters zijn nu verfijnd naar de komende 30 dagen en alleen gepubliceerde meldingen voor jouw gebied. Probeer opnieuw.' 
+            error: 'Te veel resultaten (5000+ limit). Probeer met een kortere periode (bijv. 7 dagen).' 
           });
         }
-        throw authError;
+
+        if (errorMsg.includes('Internal server error') || errorMsg.includes('500')) {
+          // Retry with simpler parameters
+          console.log('Retrying Melvin export with simplified parameters...');
+          try {
+            const today = new Date();
+            const sevenDaysFromNow = new Date(today.getTime() + (7 * 24 * 60 * 60 * 1000));
+            
+            const simplifiedParams = {
+              startPeriod: today.toISOString(),
+              endPeriod: sevenDaysFromNow.toISOString(),
+              areaIds: params.areaIds || [39],
+              published: true
+            };
+
+            geoJsonData = await melvinService.exportData(
+              simplifiedParams,
+              username,
+              password,
+              clientId || 'melvin-frontend-prod'
+            );
+          } catch (retryError) {
+            return res.status(500).json({ 
+              error: 'Melvin server fout. Probeer het later opnieuw of neem contact op met NDW support.',
+              details: errorMsg
+            });
+          }
+        } else {
+          throw authError;
+        }
       }
 
       // Map Melvin features to notifications

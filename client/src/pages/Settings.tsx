@@ -1107,10 +1107,10 @@ export default function Settings() {
                       return;
                     }
 
-                    // Import Melvin data for Gooi en Vechtstreek region - next month
+                    // Import Melvin data for Gooi en Vechtstreek region - next 7 days
                     // Filter: alleen werkzaamheden waarbij hulpdiensten geen doorgang hebben
                     const today = new Date();
-                    const thirtyDaysFromNow = new Date(today.getTime() + (30 * 24 * 60 * 60 * 1000));
+                    const sevenDaysFromNow = new Date(today.getTime() + (7 * 24 * 60 * 60 * 1000));
                     
                     fetch('/api/melvin/import', {
                       method: 'POST',
@@ -1121,12 +1121,10 @@ export default function Settings() {
                         clientId,
                         params: {
                           startPeriod: today.toISOString(),
-                          endPeriod: thirtyDaysFromNow.toISOString(),
+                          endPeriod: sevenDaysFromNow.toISOString(),
                           areaIds: [39], // RAV Gooi en Vechtstreek
                           published: true,
-                          includeDetours: false,
-                          activityTypes: ['ROAD_WORKS'],
-                          restrictionTypes: ['NO_THROUGH_TRAFFIC'] // Alleen situaties zonder doorgang
+                          includeDetours: false
                         }
                       })
                     })
@@ -1140,9 +1138,10 @@ export default function Settings() {
                           queryClient.invalidateQueries({ queryKey: ['/api/notifications'] });
                         } else {
                           const errorMsg = data.error || "Er ging iets mis bij het importeren";
+                          const details = data.details ? `\n\nDetails: ${data.details}` : '';
                           toast({
                             title: "Import Mislukt",
-                            description: errorMsg,
+                            description: errorMsg + details,
                             variant: "destructive",
                           });
                           console.error('Melvin import error:', data);
@@ -1150,10 +1149,12 @@ export default function Settings() {
                       })
                       .catch(error => {
                         console.error('Melvin import error:', error);
-                        let errorMessage = "Er ging iets mis bij het importeren";
+                        let errorMessage = "Er ging iets mis bij het importeren. Probeer het later opnieuw.";
                         
                         if (error.message?.includes('401') || error.message?.includes('Authentication')) {
                           errorMessage = "Authenticatie mislukt. Controleer je Melvin gebruikersnaam en wachtwoord.";
+                        } else if (error.message?.includes('500') || error.message?.includes('Internal server')) {
+                          errorMessage = "Melvin server fout. Probeer het later opnieuw of neem contact op met NDW support.";
                         } else if (error.message) {
                           errorMessage = error.message;
                         }
