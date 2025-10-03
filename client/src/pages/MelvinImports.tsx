@@ -32,7 +32,7 @@ interface MelvinImport {
   importedAt: string;
 }
 
-export function MelvinImports() {
+export default function MelvinImports() {
   const { toast } = useToast();
 
   // Fetch pending imports
