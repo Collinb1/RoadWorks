@@ -36,6 +36,7 @@ export default function Layout({ children }: LayoutProps) {
     { path: "/map", label: "Kaart", icon: "fas fa-map" },
     { path: "/documents", label: "Documenten", icon: "fas fa-file-alt" },
     { path: "/ndw-import", label: "NDW Import", icon: "fas fa-cloud-download-alt" },
+    { path: "/melvin-imports", label: "Melvin Import", icon: "fas fa-road" },
   ], []);
 
   const isActivePath = useCallback((path: string) => {
@@ -185,6 +186,7 @@ export default function Layout({ children }: LayoutProps) {
                        item.label === "Nieuwe Melding" ? "Nieuw" :
                        item.label === "Documenten" ? "Docs" :
                        item.label === "NDW Import" ? "NDW" :
+                       item.label === "Melvin Import" ? "Melvin" :
                        item.label}
                     </span>
                   </button>

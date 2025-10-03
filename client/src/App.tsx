@@ -10,6 +10,7 @@ import NewNotification from "@/pages/NewNotification";
 import MapView from "@/pages/MapView";
 import DocumentManager from "@/pages/DocumentManager";
 import NdwImport from "@/pages/NdwImport";
+import MelvinImports from "@/pages/MelvinImports";
 import ViewNotification from "@/pages/ViewNotification";
 import Settings from "@/pages/Settings";
 import Email from "./pages/Email";
@@ -50,6 +51,7 @@ function Router() {
               <Route path="/map" component={MapView} />
               <Route path="/documents" component={DocumentManager} />
               <Route path="/ndw-import" component={NdwImport} />
+              <Route path="/melvin-imports" component={MelvinImports} />
               <Route path="/notifications" component={Notifications} />
               <Route path="/notifications/:id" component={ViewNotification} />
               <Route path="/notifications/:id/edit" component={EditNotification} />
