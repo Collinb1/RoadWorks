@@ -26,20 +26,22 @@ export default function NdwImport() {
 
   const importMutation = useMutation({
     mutationFn: async () => {
-      return await apiRequest("POST", "/api/ndw/import");
+      // This button now redirects to Settings -> Melvin tab
+      // The actual import is done from there
+      throw new Error("Gebruik de Melvin import functionaliteit in Settings");
     },
     onSuccess: () => {
       toast({
         title: "Succes",
-        description: "NDW data succesvol geïmporteerd",
+        description: "Melvin data succesvol geïmporteerd",
       });
       queryClient.invalidateQueries({ queryKey: ["/api/ndw/pending"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/melvin/pending"] });
     },
     onError: (error) => {
       toast({
-        title: "Fout",
-        description: "Kon NDW data niet importeren: " + error.message,
-        variant: "destructive",
+        title: "Info",
+        description: "Ga naar Settings → Melvin tab om data te importeren",
       });
     },
   });
@@ -115,21 +117,11 @@ export default function NdwImport() {
                 </p>
               </div>
               <Button
-                onClick={() => importMutation.mutate()}
-                disabled={importMutation.isPending}
+                onClick={() => window.location.href = '/settings?tab=melvin'}
                 data-testid="button-import-ndw"
               >
-                {importMutation.isPending ? (
-                  <>
-                    <i className="fas fa-spinner fa-spin mr-2"></i>
-                    Importeren...
-                  </>
-                ) : (
-                  <>
-                    <i className="fas fa-download mr-2"></i>
-                    Nieuwe Data Importeren
-                  </>
-                )}
+                <i className="fas fa-cog mr-2"></i>
+                Ga naar Melvin Import
               </Button>
             </div>
           </CardContent>
