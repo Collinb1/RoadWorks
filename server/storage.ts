@@ -3,6 +3,7 @@ import {
   notifications,
   documents,
   ndwImports,
+  melvinImports,
   communicationMessages,
   markers,
   shortUrls,
@@ -29,6 +30,8 @@ import {
   type Todo,
   type Analytics,
   type InsertAnalytics,
+  type MelvinImport,
+  type InsertMelvinImport,
 } from "@shared/schema";
 import { eq, desc, and, or, gte, lt, ne, count, sql, inArray } from "drizzle-orm";
 import { randomUUID } from "crypto";
@@ -92,6 +95,12 @@ export interface IStorage {
   getPendingNdwImports(): Promise<NdwImport[]>;
   approveNdwImport(id: string, userId: string, notificationId: string): Promise<NdwImport>;
   rejectNdwImport(id: string, userId: string): Promise<NdwImport>;
+
+  // Melvin Import operations
+  createMelvinImport(melvinImport: InsertMelvinImport): Promise<MelvinImport>;
+  getPendingMelvinImports(): Promise<MelvinImport[]>;
+  approveMelvinImport(id: string, userId: string, notificationId: string): Promise<MelvinImport>;
+  rejectMelvinImport(id: string, userId: string): Promise<MelvinImport>;
 
   // Communication message operations
   createCommunicationMessage(message: InsertCommunicationMessage): Promise<CommunicationMessage>;
@@ -599,7 +608,7 @@ export class DatabaseStorage implements IStorage {
   async getAiPrompts(): Promise<{ email: string; text: string; file: string; whatsapp: string } | null> {
     try {
       console.log('Fetching AI prompts from database...');
-      
+
       const result = await getDb().select()
         .from(notifications)
         .where(eq(notifications.title, '__AI_PROMPTS_SETTINGS__'))
@@ -609,18 +618,18 @@ export class DatabaseStorage implements IStorage {
 
       if (result.length > 0 && result[0].description) {
         console.log('Raw AI prompts description:', result[0].description);
-        
+
         try {
           const parsed = JSON.parse(result[0].description);
           console.log('Parsed AI prompts:', parsed);
-          
+
           const prompts = {
             email: parsed.email || '',
             text: parsed.text || '',
             file: parsed.file || '',
             whatsapp: parsed.whatsapp || ''
           };
-          
+
           console.log('Returning AI prompts:', prompts);
           return prompts;
         } catch (parseError) {
@@ -743,45 +752,62 @@ export class DatabaseStorage implements IStorage {
     await getDb().delete(documents).where(eq(documents.id, id));
   }
 
+  // NDW Import methods
   async createNdwImport(ndwImport: InsertNdwImport): Promise<NdwImport> {
-    const [created] = await getDb()
-      .insert(ndwImports)
-      .values(ndwImport)
-      .returning();
-    return created;
+    const id = randomUUID();
+    const [ndwImportResult] = await db.insert(ndwImports).values({
+      ...ndwImport,
+      id,
+    }).returning();
+    return ndwImportResult;
   }
 
-  async getPendingNdwImports(): Promise<NdwImport[]>{
-    return await getDb()
-      .select()
-      .from(ndwImports)
-      .where(eq(ndwImports.status, 'pending'))
-      .orderBy(desc(ndwImports.importedAt));
+  async getPendingNdwImports(): Promise<NdwImport[]> {
+    return db.select().from(ndwImports).where(eq(ndwImports.status, 'pending')).orderBy(desc(ndwImports.importedAt));
   }
 
   async approveNdwImport(id: string, userId: string, notificationId: string): Promise<NdwImport> {
-    const [updated] = await getDb()
-      .update(ndwImports)
-      .set({
-        status: 'approved',
-        reviewedById: userId,
-        reviewedAt: new Date(),
-        notificationId,
-      })
+    const [updated] = await db.update(ndwImports)
+      .set({ status: 'approved', reviewedById: userId, reviewedAt: new Date(), notificationId })
       .where(eq(ndwImports.id, id))
       .returning();
     return updated;
   }
 
   async rejectNdwImport(id: string, userId: string): Promise<NdwImport> {
-    const [updated] = await getDb()
-      .update(ndwImports)
-      .set({
-        status: 'rejected',
-        reviewedById: userId,
-        reviewedAt: new Date(),
-      })
+    const [updated] = await db.update(ndwImports)
+      .set({ status: 'rejected', reviewedById: userId, reviewedAt: new Date() })
       .where(eq(ndwImports.id, id))
+      .returning();
+    return updated;
+  }
+
+  // Melvin Import methods
+  async createMelvinImport(melvinImport: InsertMelvinImport): Promise<MelvinImport> {
+    const id = randomUUID();
+    const [melvinImportResult] = await db.insert(melvinImports).values({
+      ...melvinImport,
+      id,
+    }).returning();
+    return melvinImportResult;
+  }
+
+  async getPendingMelvinImports(): Promise<MelvinImport[]> {
+    return db.select().from(melvinImports).where(eq(melvinImports.status, 'pending')).orderBy(desc(melvinImports.importedAt));
+  }
+
+  async approveMelvinImport(id: string, userId: string, notificationId: string): Promise<MelvinImport> {
+    const [updated] = await db.update(melvinImports)
+      .set({ status: 'approved', reviewedById: userId, reviewedAt: new Date(), notificationId })
+      .where(eq(melvinImports.id, id))
+      .returning();
+    return updated;
+  }
+
+  async rejectMelvinImport(id: string, userId: string): Promise<MelvinImport> {
+    const [updated] = await db.update(melvinImports)
+      .set({ status: 'rejected', reviewedById: userId, reviewedAt: new Date() })
+      .where(eq(melvinImports.id, id))
       .returning();
     return updated;
   }
@@ -928,12 +954,12 @@ export class DatabaseStorage implements IStorage {
       console.log('Analytics: Inserting data:', analyticsData);
 
       const result = await getDb().insert(analytics).values(analyticsData).returning();
-      
+
       console.log('Analytics: Successfully inserted:', result[0]?.id);
     } catch (error) {
       console.error('Error tracking page view in database:', error);
       console.error('Error stack:', error instanceof Error ? error.stack : String(error));
-      
+
       // Log the data that failed to insert for debugging
       console.error('Failed to insert analytics data:', {
         page: data.page,
@@ -941,7 +967,7 @@ export class DatabaseStorage implements IStorage {
         userAgent: data.userAgent?.substring(0, 100),
         ipAddress: data.ipAddress
       });
-      
+
       // Don't throw error to avoid breaking the user experience
     }
   }

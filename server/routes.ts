@@ -2161,43 +2161,39 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
         }
       }
 
-      // Map Melvin features to notifications
-      const notifications = geoJsonData.features
-        .map(feature => melvinService.mapMelvinToNotification(feature))
-        .filter(n => n !== null);
-
-      // Import notifications into database
+      // Create pending imports for manual review
       let imported = 0;
       let skipped = 0;
 
-      for (const notif of notifications) {
-        if (!notif) continue;
+      for (const feature of geoJsonData.features) {
+        if (feature.properties.type !== 'SITUATION') continue;
 
-        // Check if already exists by external ID
-        const existing = await storage.getNotifications();
-        const exists = existing.some(n => 
-          n.title === notif.title || 
-          (n.specialNotes && n.specialNotes.includes(notif.externalId || ''))
-        );
+        const externalId = feature.properties.situationId || feature.id;
 
-        if (exists) {
+        // Check if already imported (pending, approved or existing notification)
+        const existingPending = await storage.getPendingMelvinImports();
+        const alreadyPending = existingPending.some(i => i.externalId === externalId);
+        
+        if (alreadyPending) {
           skipped++;
           continue;
         }
 
-        // Create notification
-        await storage.createNotification({
-          title: notif.title,
-          description: notif.description,
-          location: notif.location,
-          startDate: notif.startDate,
-          endDate: notif.endDate,
-          workType: notif.workType,
-          status: notif.status,
-          source: 'melvin',
-          specialNotes: notif.specialNotes,
-          latitude: notif.latitude,
-          longitude: notif.longitude
+        const existingNotifications = await storage.getNotifications();
+        const alreadyExists = existingNotifications.some(n => 
+          n.specialNotes?.includes(externalId)
+        );
+
+        if (alreadyExists) {
+          skipped++;
+          continue;
+        }
+
+        // Create pending import
+        await storage.createMelvinImport({
+          externalId,
+          rawData: feature,
+          status: 'pending'
         });
 
         imported++;
@@ -2207,11 +2203,52 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
         success: true, 
         imported, 
         skipped,
-        total: notifications.length 
+        total: geoJsonData.features.length 
       });
     } catch (error) {
       console.error('Error importing Melvin data:', error);
       res.status(500).json({ error: error instanceof Error ? error.message : 'Failed to import data' });
+    }
+  });
+
+  // Get pending Melvin imports
+  app.get('/api/melvin/pending', async (req: Request, res: Response) => {
+    try {
+      const pendingImports = await storage.getPendingMelvinImports();
+      res.json(pendingImports);
+    } catch (error) {
+      console.error('Error fetching pending Melvin imports:', error);
+      res.status(500).json({ message: 'Failed to fetch pending Melvin imports' });
+    }
+  });
+
+  // Approve Melvin import
+  app.post('/api/melvin/:id/approve', async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const { notificationData } = req.body;
+
+      await storage.approveMelvinImport(id);
+
+      // Create the notification
+      const newNotification = await storage.createNotification(notificationData);
+
+      res.json({ success: true, notification: newNotification });
+    } catch (error) {
+      console.error('Error approving Melvin import:', error);
+      res.status(500).json({ message: 'Failed to approve Melvin import' });
+    }
+  });
+
+  // Reject Melvin import
+  app.post('/api/melvin/:id/reject', async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      await storage.rejectMelvinImport(id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Error rejecting Melvin import:', error);
+      res.status(500).json({ message: 'Failed to reject Melvin import' });
     }
   });
 

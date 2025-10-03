@@ -88,6 +88,18 @@ export const ndwImports = pgTable("ndw_imports", {
   reviewedAt: timestamp("reviewed_at"),
 });
 
+// Melvin API import log
+export const melvinImports = pgTable('melvin_imports', {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  externalId: varchar("external_id", { length: 100 }).notNull(),
+  rawData: jsonb("raw_data"),
+  status: varchar("status", { length: 50 }).default('pending'), // pending, approved, rejected
+  notificationId: uuid("notification_id").references(() => notifications.id),
+  reviewedById: varchar("reviewed_by_id").references(() => users.id),
+  importedAt: timestamp("imported_at").defaultNow(),
+  reviewedAt: timestamp("reviewed_at"),
+});
+
 // Communication messages generated
 export const communicationMessages = pgTable("communication_messages", {
   id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -196,6 +208,17 @@ export const ndwImportsRelations = relations(ndwImports, ({ one }) => ({
   }),
 }));
 
+export const melvinImportsRelations = relations(melvinImports, ({ one }) => ({
+  notification: one(notifications, {
+    fields: [melvinImports.notificationId],
+    references: [notifications.id],
+  }),
+  reviewedBy: one(users, {
+    fields: [melvinImports.reviewedById],
+    references: [users.id],
+  }),
+}));
+
 export const communicationMessagesRelations = relations(communicationMessages, ({ one }) => ({
   notification: one(notifications, {
     fields: [communicationMessages.notificationId],
@@ -250,6 +273,12 @@ export const insertNdwImportSchema = createInsertSchema(ndwImports).omit({
   reviewedAt: true,
 });
 
+export const insertMelvinImportSchema = createInsertSchema(melvinImports).omit({
+  id: true,
+  importedAt: true,
+  reviewedAt: true,
+});
+
 export const insertCommunicationMessageSchema = createInsertSchema(communicationMessages).omit({
   id: true,
   generatedAt: true,
@@ -286,6 +315,8 @@ export type InsertDocument = z.infer<typeof insertDocumentSchema>;
 export type Document = typeof documents.$inferSelect;
 export type InsertNdwImport = z.infer<typeof insertNdwImportSchema>;
 export type NdwImport = typeof ndwImports.$inferSelect;
+export type InsertMelvinImport = z.infer<typeof insertMelvinImportSchema>;
+export type MelvinImport = typeof melvinImports.$inferSelect;
 export type InsertCommunicationMessage = z.infer<typeof insertCommunicationMessageSchema>;
 export type CommunicationMessage = typeof communicationMessages.$inferSelect;
 export type InsertMarker = z.infer<typeof insertMarkerSchema>;

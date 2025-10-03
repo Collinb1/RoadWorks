@@ -1133,9 +1133,9 @@ export default function Settings() {
                         if (res.ok && data.success) {
                           toast({
                             title: "✓ Import Succesvol",
-                            description: `${data.imported} meldingen geïmporteerd, ${data.skipped} overgeslagen`,
+                            description: `${data.imported} meldingen geïmporteerd naar wachtlijst, ${data.skipped} overgeslagen`,
                           });
-                          queryClient.invalidateQueries({ queryKey: ['/api/notifications'] });
+                          queryClient.invalidateQueries({ queryKey: ['/api/melvin/pending'] });
                         } else {
                           const errorMsg = data.error || "Er ging iets mis bij het importeren";
                           const details = data.details ? `\n\nDetails: ${data.details}` : '';
