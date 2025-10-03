@@ -1081,12 +1081,12 @@ export default function Settings() {
                   <Label htmlFor="melvin-client-id">Client ID</Label>
                   <Input
                     id="melvin-client-id"
-                    placeholder="ndw"
-                    defaultValue="ndw"
+                    placeholder="melvin-frontend-prod"
+                    defaultValue="melvin-frontend-prod"
                     data-testid="input-melvin-client-id"
                   />
                   <p className="text-xs text-muted-foreground mt-1">
-                    Probeer: ndw, melvin, of vraag je NDW contactpersoon
+                    Standaard: melvin-frontend-prod
                   </p>
                 </div>
 
@@ -1107,18 +1107,23 @@ export default function Settings() {
                       return;
                     }
 
-                    // Import Melvin data
+                    // Import Melvin data with refined filters to avoid 5000+ limit
+                    const today = new Date();
+                    const thirtyDaysFromNow = new Date(today.getTime() + (30 * 24 * 60 * 60 * 1000));
+                    
                     fetch('/api/melvin/import', {
                       method: 'POST',
                       headers: { 'Content-Type': 'application/json' },
                       body: JSON.stringify({
                         username,
                         password,
-                        clientId,
+                        clientId: 'melvin-frontend-prod',
                         params: {
-                          startPeriod: new Date().toISOString(),
-                          statuses: ['START', 'INITIAL', 'FINAL'],
-                          published: false
+                          startPeriod: today.toISOString(),
+                          endPeriod: thirtyDaysFromNow.toISOString(),
+                          statuses: ['START', 'FINAL'],
+                          published: true,
+                          areaIds: [39] // RAV Gooi en Vechtstreek area ID
                         }
                       })
                     })

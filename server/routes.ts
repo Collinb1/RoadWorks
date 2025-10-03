@@ -2123,6 +2123,12 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
             error: 'Melvin authenticatie mislukt. Controleer je gebruikersnaam, wachtwoord en Client ID.' 
           });
         }
+        
+        if (errorMsg.includes('5000') || errorMsg.includes('limit')) {
+          return res.status(400).json({ 
+            error: 'Te veel resultaten (5000+ limit). De filters zijn nu verfijnd naar de komende 30 dagen en alleen gepubliceerde meldingen voor jouw gebied. Probeer opnieuw.' 
+          });
+        }
         throw authError;
       }
 
