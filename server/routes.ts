@@ -2174,22 +2174,13 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
           continue;
         }
 
-        // BELANGRIJKE EXTRA CHECK: Alleen meldingen van RAV Gooi en Vechtstreek (area 39)
+        // BELANGRIJKE CHECK: Alleen meldingen van RAV Gooi en Vechtstreek (area 39)
         // Controleer op roadAuthority ID
         const roadAuthorityId = feature.properties?.roadAuthority?.id;
         const isGooiVechtstreek = roadAuthorityId === 39;
 
         if (!isGooiVechtstreek) {
           console.log(`⊘ Skipping feature ${feature.id}: not from RAV Gooi en Vechtstreek (roadAuthority: ${roadAuthorityId})`);
-          skipped++;
-          continue;
-        }
-
-        // Check if this notification requires approval (location-based check)
-        const requiresApproval = melvinService.shouldRequireApproval(feature);
-
-        if (!requiresApproval) {
-          console.log(`⊘ Skipping feature ${feature.id}: not in Gooi en Vechtstreek region (location check)`);
           skipped++;
           continue;
         }
@@ -2202,7 +2193,9 @@ Voor meer info: ${baseUrl}/public/notification/${notification.id}`;
           continue;
         }
 
-        console.log(`✓ Importing feature ${feature.id} from RAV Gooi en Vechtstreek`);
+        const location = feature.properties?.location;
+        const locationStr = `${location?.road || ''} ${location?.city || ''} ${location?.district || ''}`.trim();
+        console.log(`✓ Importing feature ${feature.id} from RAV Gooi en Vechtstreek - ${locationStr}`);
 
         // Save to pending imports
         await storage.saveMelvinImport({
