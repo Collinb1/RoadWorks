@@ -1107,7 +1107,7 @@ export default function Settings() {
                       return;
                     }
 
-                    // Import Melvin data with refined filters to avoid 5000+ limit
+                    // Import Melvin data for Gooi en Vechtstreek region - next month
                     const today = new Date();
                     const thirtyDaysFromNow = new Date(today.getTime() + (30 * 24 * 60 * 60 * 1000));
                     
@@ -1117,13 +1117,13 @@ export default function Settings() {
                       body: JSON.stringify({
                         username,
                         password,
-                        clientId: 'melvin-frontend-prod',
+                        clientId,
                         params: {
                           startPeriod: today.toISOString(),
                           endPeriod: thirtyDaysFromNow.toISOString(),
-                          statuses: ['START', 'FINAL'],
+                          areaIds: [39], // RAV Gooi en Vechtstreek
                           published: true,
-                          areaIds: [39] // RAV Gooi en Vechtstreek area ID
+                          includeDetours: false
                         }
                       })
                     })
