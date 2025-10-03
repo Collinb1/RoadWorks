@@ -152,7 +152,7 @@ export default function MelvinImports() {
           Melvin Import Goedkeuring
         </h1>
         <p className="mt-2 text-gray-600">
-          Bekijk en keur meldingen goed uit Gooi en Vechtstreek waar hulpdiensten geen toegang hebben
+          Bekijk en keur meldingen goed uit Gooi en Vechtstreek voor handmatige review
         </p>
       </div>
 

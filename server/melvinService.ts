@@ -222,11 +222,12 @@ class MelvinService {
   }
 
   // Check if a Melvin feature meets criteria for pending review
+  // Voor nu: ALLE meldingen uit Gooi en Vechtstreek gaan naar de wachtlijst
   shouldRequireApproval(feature: MelvinFeature): boolean {
     const props = feature.properties;
     const location = props.location || {};
     
-    // Check 1: Regio Gooi en Vechtstreek
+    // Check: Is dit in Regio Gooi en Vechtstreek?
     const gooiVechtstreekRegions = [
       'gooi',
       'vechtstreek',
@@ -253,33 +254,8 @@ class MelvinService {
       city.includes(region) || district.includes(region) || road.includes(region)
     );
     
-    if (!isGooiVechtstreekRegion) {
-      return false; // Not in Gooi en Vechtstreek, skip
-    }
-    
-    // Check 2: Hulpdiensten hebben GEEN toegang
-    const impactDesc = (props.impactDescription || '').toLowerCase();
-    const addition = (props.addition || '').toLowerCase();
-    const comment = (location.comment || '').toLowerCase();
-    
-    const combinedText = `${impactDesc} ${addition} ${comment}`;
-    
-    // Zoek naar indicaties dat hulpdiensten geen toegang hebben
-    const noEmergencyAccessIndicators = [
-      'hulpdiensten geen',
-      'geen doorgang hulpdiensten',
-      'geen toegang hulpdiensten',
-      'volledige afsluiting',
-      'volledig afgesloten',
-      'volledig gesloten',
-      'totale afsluiting'
-    ];
-    
-    const hasNoEmergencyAccess = noEmergencyAccessIndicators.some(indicator => 
-      combinedText.includes(indicator)
-    );
-    
-    return hasNoEmergencyAccess;
+    // Alle meldingen uit Gooi en Vechtstreek gaan naar de wachtlijst
+    return isGooiVechtstreekRegion;
   }
 
   mapMelvinToNotification(feature: MelvinFeature) {
@@ -313,15 +289,18 @@ class MelvinService {
       description += (description ? '\n' : '') + `Impact: ${props.impactDescription}`;
     }
     
-    // Add emergency services access note if feature requires approval
-    const requiresApproval = this.shouldRequireApproval(feature);
+    // Add emergency services access note based on impact description
     let emergencyAccess = '';
-    if (requiresApproval) {
-      const impactDesc = (props.impactDescription || '').toLowerCase();
-      emergencyAccess = impactDesc.includes('hulpdiensten') && 
-                        impactDesc.includes('geen') ? 
-                        'Hulpdiensten hebben GEEN doorgang' : 
-                        'Volledige afsluiting - hulpdiensten hebben GEEN doorgang';
+    const impactDesc = (props.impactDescription || '').toLowerCase();
+    const addition = (props.addition || '').toLowerCase();
+    const comment = (location.comment || '').toLowerCase();
+    const combinedText = `${impactDesc} ${addition} ${comment}`;
+    
+    if (combinedText.includes('hulpdiensten') && combinedText.includes('geen')) {
+      emergencyAccess = 'Hulpdiensten hebben GEEN doorgang';
+      description += (description ? '\n\n' : '') + `⚠️ ${emergencyAccess}`;
+    } else if (combinedText.includes('volledige afsluiting') || combinedText.includes('volledig afgesloten')) {
+      emergencyAccess = 'Volledige afsluiting';
       description += (description ? '\n\n' : '') + `⚠️ ${emergencyAccess}`;
     }
 
