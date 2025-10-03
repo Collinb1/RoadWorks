@@ -99,8 +99,10 @@ export interface IStorage {
   // Melvin Import operations
   createMelvinImport(melvinImport: InsertMelvinImport): Promise<MelvinImport>;
   getPendingMelvinImports(): Promise<MelvinImport[]>;
-  approveMelvinImport(id: string, userId: string, notificationId: string): Promise<MelvinImport>;
+  approveMelvinImport(id: string, userId: string): Promise<{ melvinImport: MelvinImport; notification: Notification }>;
   rejectMelvinImport(id: string, userId: string): Promise<MelvinImport>;
+  deleteAllPendingMelvinImports(): Promise<{ deletedCount: number }>;
+  approveAllPendingMelvinImports(userId: string): Promise<{ approvedCount: number; notifications: Notification[] }>;
 
   // Communication message operations
   createCommunicationMessage(message: InsertCommunicationMessage): Promise<CommunicationMessage>;
@@ -793,23 +795,111 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getPendingMelvinImports(): Promise<MelvinImport[]> {
-    return db.select().from(melvinImports).where(eq(melvinImports.status, 'pending')).orderBy(desc(melvinImports.importedAt));
+    return db.select().from(melvinImports)
+      .where(and(
+        eq(melvinImports.isPending, true),
+        eq(melvinImports.status, 'pending')
+      ))
+      .orderBy(desc(melvinImports.importedAt));
   }
 
-  async approveMelvinImport(id: string, userId: string, notificationId: string): Promise<MelvinImport> {
+  async approveMelvinImport(id: string, userId: string): Promise<{ melvinImport: MelvinImport; notification: Notification }> {
+    // Get the pending import
+    const [melvinImport] = await db.select().from(melvinImports).where(eq(melvinImports.id, id));
+    if (!melvinImport) {
+      throw new Error('Melvin import not found');
+    }
+
+    if (!melvinImport.notificationDraft) {
+      throw new Error('No notification draft found for this import');
+    }
+
+    // Create notification from draft
+    const notificationData = melvinImport.notificationDraft as InsertNotification;
+    const notification = await this.createNotification({
+      ...notificationData,
+      createdById: userId,
+    });
+
+    // Update melvin import to mark as approved
     const [updated] = await db.update(melvinImports)
-      .set({ status: 'approved', reviewedById: userId, reviewedAt: new Date(), notificationId })
+      .set({ 
+        status: 'approved', 
+        isPending: false,
+        reviewedById: userId, 
+        reviewedAt: new Date(), 
+        notificationId: notification.id 
+      })
       .where(eq(melvinImports.id, id))
       .returning();
-    return updated;
+
+    return { melvinImport: updated, notification };
   }
 
   async rejectMelvinImport(id: string, userId: string): Promise<MelvinImport> {
     const [updated] = await db.update(melvinImports)
-      .set({ status: 'rejected', reviewedById: userId, reviewedAt: new Date() })
+      .set({ 
+        status: 'rejected', 
+        isPending: false,
+        reviewedById: userId, 
+        reviewedAt: new Date() 
+      })
       .where(eq(melvinImports.id, id))
       .returning();
     return updated;
+  }
+
+  async deleteAllPendingMelvinImports(): Promise<{ deletedCount: number }> {
+    const result = await db.delete(melvinImports)
+      .where(and(
+        eq(melvinImports.isPending, true),
+        eq(melvinImports.status, 'pending')
+      ))
+      .returning();
+    
+    return { deletedCount: result.length };
+  }
+
+  async approveAllPendingMelvinImports(userId: string): Promise<{ approvedCount: number; notifications: Notification[] }> {
+    // Get all pending imports
+    const pendingImports = await this.getPendingMelvinImports();
+    
+    const notifications: Notification[] = [];
+    let approvedCount = 0;
+
+    for (const melvinImport of pendingImports) {
+      try {
+        if (!melvinImport.notificationDraft) {
+          console.warn(`Skipping import ${melvinImport.id}: no notification draft`);
+          continue;
+        }
+
+        // Create notification from draft
+        const notificationData = melvinImport.notificationDraft as InsertNotification;
+        const notification = await this.createNotification({
+          ...notificationData,
+          createdById: userId,
+        });
+
+        // Update melvin import
+        await db.update(melvinImports)
+          .set({ 
+            status: 'approved', 
+            isPending: false,
+            reviewedById: userId, 
+            reviewedAt: new Date(), 
+            notificationId: notification.id 
+          })
+          .where(eq(melvinImports.id, melvinImport.id));
+
+        notifications.push(notification);
+        approvedCount++;
+      } catch (error) {
+        console.error(`Error approving import ${melvinImport.id}:`, error);
+      }
+    }
+
+    return { approvedCount, notifications };
   }
 
   async createCommunicationMessage(message: InsertCommunicationMessage): Promise<CommunicationMessage> {
