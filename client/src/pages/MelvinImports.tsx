@@ -43,9 +43,16 @@ export default function MelvinImports() {
   // Approve single import
   const approveMutation = useMutation({
     mutationFn: async (id: string) => {
-      return await apiRequest(`/api/melvin/${id}/approve`, {
+      const response = await fetch(`/api/melvin/${id}/approve`, {
         method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
       });
+      if (!response.ok) {
+        throw new Error('Failed to approve import');
+      }
+      return response.json();
     },
     onSuccess: () => {
       toast({
@@ -67,9 +74,16 @@ export default function MelvinImports() {
   // Reject/Delete single import
   const rejectMutation = useMutation({
     mutationFn: async (id: string) => {
-      return await apiRequest(`/api/melvin/${id}/reject`, {
+      const response = await fetch(`/api/melvin/${id}/reject`, {
         method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
       });
+      if (!response.ok) {
+        throw new Error('Failed to reject import');
+      }
+      return response.json();
     },
     onSuccess: () => {
       toast({
@@ -90,9 +104,16 @@ export default function MelvinImports() {
   // Approve all imports
   const approveAllMutation = useMutation({
     mutationFn: async () => {
-      return await apiRequest('/api/melvin/approve-all', {
+      const response = await fetch('/api/melvin/approve-all', {
         method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
       });
+      if (!response.ok) {
+        throw new Error('Failed to approve all imports');
+      }
+      return response.json();
     },
     onSuccess: (data: any) => {
       toast({
@@ -114,9 +135,16 @@ export default function MelvinImports() {
   // Delete all imports
   const deleteAllMutation = useMutation({
     mutationFn: async () => {
-      return await apiRequest('/api/melvin/delete-all', {
+      const response = await fetch('/api/melvin/delete-all', {
         method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
       });
+      if (!response.ok) {
+        throw new Error('Failed to delete all imports');
+      }
+      return response.json();
     },
     onSuccess: (data: any) => {
       toast({
